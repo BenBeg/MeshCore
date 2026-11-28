@@ -77,6 +77,23 @@ The current SenseCAP target has `MESH_PACKET_LOGGING` and `MESH_DEBUG` commented
 
 If a device exposes no useful serial output, capture the app's event/status screens and note that the corresponding serial evidence is unavailable. Never invent or infer packet events from an app screenshot.
 
+### Resource-audit serial capture (diagnostic image only)
+
+The CI-verified diagnostic image is built by the opt-in PlatformIO environment `SenseCap_Solar_repeater_resource_audit` with `RESOURCE_AUDIT=1`. Obtain the exact artifact from PR Build Check run [46101835937](https://github.com/BenBeg/MeshCore/actions/runs/46101835937), and record the artifact's source SHA (`5f202e9a65733157014da08eedcb86660f7b0edf`). Do not confuse this diagnostic image with the production firmware; use the production image for the final functional acceptance run after the diagnostic investigation.
+
+At 115200 baud, save the complete boot output and then capture the periodic `RESOURCE_RUNTIME` lines. The first sample is scheduled around 10 seconds after boot; subsequent samples are approximately 60 seconds apart. Fields include uptime, free packet count, peak packet use, current/peak TX queue, peak delayed-RX queue, loop-task minimum-ever free stack bytes, and newlib aggregate heap arena/used/free totals.
+
+Run and label separate captures for:
+- idle after boot, with no client traffic;
+- Repeater forwarding only;
+- Room discovery/login and low-rate post/sync;
+- concurrent Repeater forwarding plus repeated Room posts/sync;
+- storage compaction and reboot/recovery scenarios.
+
+Retain at least 10 minutes of samples per steady-state scenario and note every induced event with a timestamp. Compare packet/queue peaks and stack/heap trends across scenarios; do not treat one quiet sample as a worst-case result. `heap_free_total_bytes` is aggregate free allocator space, **not** the largest contiguous allocatable block. The loop stack metric covers only the Arduino loop task, not BLE callback or interrupt stacks. These diagnostics do not measure current consumption, forwarding latency or packet loss; collect those independently.
+
+The diagnostic firmware has passed CI compilation/linking but has not yet been run on hardware. Do not flash it or transmit until the RF/Canadian ISED compliance gate is cleared and the user explicitly authorizes hardware testing.
+
 ### Record before each run
 
 - Date/time and operator.
