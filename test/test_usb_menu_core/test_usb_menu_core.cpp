@@ -104,6 +104,8 @@ TEST(UsbMenuCore, StagesOnlySupportedRepeaterSettings) {
   EXPECT_EQ(0, cfg.powersaving_enabled);
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 0"));
   EXPECT_EQ(0, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 2"));
+  EXPECT_EQ(2, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 60"));
   EXPECT_EQ(60, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit flood.advert.interval 3"));
@@ -121,8 +123,8 @@ TEST(UsbMenuCore, RejectsInvalidOrOutOfRangeStagedValuesWithoutMutation) {
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit name "));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit repeat yes"));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit powersaving 1"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 59"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 61"));
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 1"));
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 3"));
   EXPECT_EQ(120, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 241"));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 60x"));
