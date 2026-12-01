@@ -36,6 +36,7 @@ public:
   mesh::Packet* getNextOutbound(uint32_t now) override;
   int getOutboundCount(uint32_t now) const override;
   int getOutboundTotal() const override;
+  int getInboundTotal() const override;
   int getFreeCount() const override;
 #if defined(RESOURCE_AUDIT)
   int getAuditPeakInUse() const { return audit_peak_in_use; }
