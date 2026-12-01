@@ -245,7 +245,7 @@ public:
     advert_interval = src.advert_interval; flood_advert_interval = src.flood_advert_interval;
     rx_delay_base = src.rx_delay_base; tx_delay_factor = src.tx_delay_factor;
     memcpy(guest_password, src.guest_password, sizeof(guest_password));
-    direct_tx_delay_factor = src.direct_tx_delay_factor; guard = src.guard;
+    direct_tx_delay_factor = src.direct_tx_delay_factor;
     sf = src.sf; cr = src.cr; allow_read_only = src.allow_read_only; multi_acks = src.multi_acks;
     bw = src.bw; flood_max = src.flood_max; flood_max_unscoped = src.flood_max_unscoped;
     flood_max_advert = src.flood_max_advert; interference_threshold = src.interference_threshold;
@@ -259,7 +259,6 @@ public:
     rx_boosted_gain = src.rx_boosted_gain; radio_fem_rxgain = src.radio_fem_rxgain;
     radio_fem_txgain = src.radio_fem_txgain; path_hash_mode = src.path_hash_mode;
     loop_detect = src.loop_detect; cad_enabled = src.cad_enabled;
-    memcpy(extra_sf, src.extra_sf, sizeof(extra_sf));
     custom.copyValuesFrom(src.custom);
     clearDirty();
   }
