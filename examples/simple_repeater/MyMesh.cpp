@@ -121,9 +121,13 @@ uint8_t MyMesh::handleLoginReq(const mesh::Identity& sender, const uint8_t* secr
     }
 
     client = acl.putClient(sender, 0);  // add to contacts (if not already known)
+    if (!client) {
+      MESH_DEBUG_PRINTLN("Login rejected: contact table is full of administrators");
+      return 0;
+    }
     if (sender_timestamp <= client->last_timestamp) {
       MESH_DEBUG_PRINTLN("Possible login replay attack!");
-      return 0;  // FATAL: client table is full -OR- replay attack
+      return 0;
     }
 
     MESH_DEBUG_PRINTLN("Login success!");
