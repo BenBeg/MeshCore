@@ -227,3 +227,14 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 - **Native CI:** latest test run on code commit `fd4735b84cea9e98c299cc91be0619c781a0eda4`, run [46551599702](https://github.com/BenBeg/MeshCore/actions/runs/46551599702), passed **100/100** test cases; the new queue suite passed 7/7, including both load tests.
 - **Firmware CI:** full PR build/resource matrix for this code head is still queued behind an older Actions run; no firmware build or new resource figures are claimed yet.
 - No hardware flashing or RF tests performed. Actual forwarding latency during flash writes/compaction still requires the three-device lab test.
+
+
+## 2026-12-01 — USB-C diagnostics foundation
+
+- Added src/helpers/DiagnosticCore.h: allocation-free fixed-size diagnostic events, a bounded live FIFO, a separate circular history buffer, verbosity/subsystem filtering, and saturating counters. Queue overflow drops the incoming event rather than blocking or overwriting older live events.
+- Added native tests for FIFO ordering, overflow behavior, ring wrap, verbosity/subsystem filtering, circular history retention, and saturating counters.
+- Integrated first diagnostic event sources into the combined firmware: radio RX/TX/TX-failure metadata, Room post queue rejection, and Room journal commit success/failure. Events carry timestamps and numeric metadata only; packet contents, credentials, keys and decrypted messages are not logged.
+- Added local-serial-only commands: diag on, diag off, diag level 0..4, diag filter <system|radio|repeater|room|storage|access|queue|power|all>, diag status, diag history, and diag clear. Live serial output is drained from the main loop with a bounded one-event-per-loop write and an available-output-buffer check.
+- Not yet complete: full interactive configuration menu; configuration export/import and transactional restore; independent Room credentials and persistent Room enable preference; expanded event coverage for access decisions, queue/dispatcher timing, memory/power telemetry; comprehensive self-test; RF-free diagnostic fault simulator; and end-to-end USB terminal validation. These remain planned implementation work, not delivered features.
+- Verification correction: the first diagnostic native CI run exposed a missing GoogleTest main() in the new test source (100 other cases passed). The test runner was added in commit 071dbab9; a fresh CI run against the final integrated diagnostics commit is required. Earlier successful CI on 0cd0a621 predates the diagnostic additions.
+- No hardware flashing, RF transmission, or PR merge performed. PR #1 remains draft.
