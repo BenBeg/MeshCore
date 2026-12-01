@@ -163,3 +163,26 @@ The exact pinned framework source uses `heap_3` and routes task-context allocati
 This does **not** turn `mallinfo()` into a largest-free-block measurement. It remains aggregate allocator accounting, and it does not establish that any particular future allocation will succeed. The runtime target capture is still required.
 
 The packet queues and diagnostic peak counters are not mutex-protected. The inspected Dispatcher path processes receive callbacks and queue operations synchronously in the Arduino loop task. This supports the current single-loop access model for that path, but any future task/ISR caller must be reviewed before reusing these structures concurrently.
+
+
+## Latest production build comparison (2026-12-01)
+
+**Source revision:** `5224f878bc6eb626d753f77bf9c14f3d3fde51c0`  
+**CI:** [PR Build Check run 46560236588](https://github.com/BenBeg/MeshCore/actions/runs/46560236588) — completed successfully. All 16 firmware matrix targets passed; stock, Room-only, combined and instrumented resource-audit builds passed. Both resource report artifacts were uploaded.
+
+| SenseCAP image | BIN bytes | ELF text | data | bss | linker .heap |
+|---|---:|---:|---:|---:|---:|
+| Upstream stock Repeater | 365,396 | 363,536 | 1,860 | 33,016 | 200,644 |
+| Fork Room-only | 359,540 | 357,696 | 1,844 | 36,752 | 196,924 |
+| Fork combined Repeater + Room | 387,688 | 385,824 | 1,864 | 46,676 | 186,980 |
+| Combined diagnostic audit image | 389,400 | 387,536 | 1,864 | 46,716 | 186,940 |
+
+**Combined-image delta versus upstream stock:**
+- Firmware BIN: +22,292 bytes (+6.10%).
+- ELF text: +22,288 bytes.
+- Static data + BSS: +13,664 bytes (34,876 → 48,540 bytes).
+- Linker-reserved heap: −13,664 bytes (200,644 → 186,980 bytes).
+
+The SenseCAP application FLASH region is 708,608 bytes, giving 320,920 bytes of BIN-based headroom for the combined image. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,664 bytes from the linker heap reserve into static data/BSS. This is a build-time accounting result, not a runtime free-heap measurement.
+
+**Interpretation and limits:** the combined image fits the configured linker regions with substantial flash headroom. Static RAM growth is material and reduces the linker heap reserve by about 13.7 KB. This does not prove runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior or power consumption. Runtime serial captures and the three-device lab protocol remain mandatory before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.

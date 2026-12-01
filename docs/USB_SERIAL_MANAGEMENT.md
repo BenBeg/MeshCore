@@ -145,3 +145,8 @@ Required implementation before exposing editable settings:
 - add native fault-injection tests for open, short-write, verification and slot-selection failures.
 
 This is a source-inspection finding, not a claim that the current firmware has transactional preferences. Existing CLI persistence behavior is unchanged by the diagnostics work.
+
+
+## Source-of-truth clarification
+
+The combined Repeater uses the `NodePrefs` declared in `src/helpers/CommonCLI.h`, owned by `examples/simple_repeater/MyMesh.h`, and serialized by the existing `CommonCLI` implementation. The similarly named `examples/companion_radio/NodePrefs.h` belongs to the separate Companion firmware and is not the Repeater configuration object. Persistence and management-menu changes must target the Repeater's CommonCLI preferences path.

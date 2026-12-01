@@ -265,3 +265,12 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 **Scope:** this is a correctness fix to the existing save-result contract, not the transactional two-slot persistence implementation. The current single-file `/prefs.json` writer still has platform-specific remove/overwrite behavior and is not yet safe for exposing configuration editing. The two-slot persistence gate remains in force.
 
 **Verification:** source-level change; native tests and the firmware matrix are required on the resulting commit. No hardware writes or RF tests were performed.
+
+
+## Development log — first complete SenseCAP resource comparison (2026-12-01)
+
+The PR Build Check for `5224f878bc6eb626d753f77bf9c14f3d3fde51c0` completed successfully (run [46560236588](https://github.com/BenBeg/MeshCore/actions/runs/46560236588)). All 16 firmware matrix targets and both resource-audit jobs passed. The production comparison is recorded in [docs/RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+
+The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned upstream stock Repeater (+22,292 bytes, +6.10%). Static data+BSS increases by 13,664 bytes and linker-reserved heap decreases by the same amount, to 186,980 bytes. The configured application FLASH region leaves 320,920 bytes of BIN-based headroom. These are linker/build figures only; runtime heap fragmentation, stack high-water, concurrent queue pressure, forwarding latency and sleep/power behavior remain unmeasured.
+
+**Serializer source clarification:** the combined Repeater's actual `NodePrefs` type is declared in `src/helpers/CommonCLI.h` and is used by `examples/simple_repeater/MyMesh.h`. `examples/companion_radio/NodePrefs.h` is a separate Companion application type and is not the Repeater preferences object. Persistence work must target the CommonCLI/Repeater `NodePrefs` path, preserving its existing serializer and CLI compatibility.
