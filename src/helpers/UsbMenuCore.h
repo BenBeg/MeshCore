@@ -42,8 +42,9 @@ inline bool usbConfigParseUnsigned(const char* text, unsigned min_value,
   unsigned parsed = 0;
   for (const char* p = text; *p; ++p) {
     if (*p < '0' || *p > '9') return false;
-    parsed = parsed * 10 + (unsigned)(*p - '0');
-    if (parsed > max_value) return false;
+    const unsigned digit = (unsigned)(*p - '0');
+    if (parsed > (max_value - digit) / 10) return false;
+    parsed = parsed * 10 + digit;
   }
   if (parsed < min_value || parsed > max_value) return false;
   value = parsed;
@@ -52,11 +53,10 @@ inline bool usbConfigParseUnsigned(const char* text, unsigned min_value,
 
 inline bool usbConfigValidName(const char* name) {
   if (!name || !*name || strlen(name) >= 32) return false;
-  if (name[0] == ' ' || name[strlen(name) - 1] == ' ') return false;
+  // Match the upstream CommonCLI name-character policy.
   for (const char* p = name; *p; ++p) {
-    const char c = *p;
-    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-          (c >= '0' && c <= '9') || c == ' ' || c == '-' || c == '_')) return false;
+    if (*p == '[' || *p == ']' || *p == '\\\\' || *p == ':' ||
+        *p == ',' || *p == '?' || *p == '*') return false;
   }
   return true;
 }
