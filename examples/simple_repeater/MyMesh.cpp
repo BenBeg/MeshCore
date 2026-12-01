@@ -1241,6 +1241,7 @@ void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
     client = room_acl.putClient(sender, 0);
     if (!client || timestamp <= client->last_timestamp) return;
     client->last_timestamp = timestamp;
+    room_dirty_contacts_expiry = futureMillis(100);
     client->extra.room.sync_since = sync_since;
     client->extra.room.pending_ack = 0;
     client->extra.room.push_failures = 0;
@@ -1525,6 +1526,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     }
 
     client->last_timestamp = timestamp;
+    room_dirty_contacts_expiry = futureMillis(100);
     uint32_t now = getRTCClock()->getCurrentTimeUnique();
     client->last_activity = now;
     client->extra.room.push_failures = 0;
@@ -1576,6 +1578,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     uint32_t timestamp; memcpy(&timestamp, data, 4);
     if (timestamp < client->last_timestamp) return;
     client->last_timestamp = timestamp;
+    room_dirty_contacts_expiry = futureMillis(100);
     client->last_activity = getRTCClock()->getCurrentTime();
     client->extra.room.push_failures = 0;
     room_next_push = futureMillis(100);
@@ -1585,7 +1588,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
       else memcpy(&data[5], &since, 4);
       if (since && since != client->extra.room.sync_since) {
         client->extra.room.sync_since = since;
-        room_dirty_contacts_expiry = futureMillis(5000);
+        room_dirty_contacts_expiry = futureMillis(100);
       }
       client->extra.room.pending_ack = 0;
       if (client->out_path_len != OUT_PATH_UNKNOWN) {
