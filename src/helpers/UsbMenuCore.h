@@ -31,6 +31,49 @@ struct UsbRepeaterConfig {
   uint8_t powersaving_enabled;
 };
 
+// Fixed-size staging model for independent Room Server credentials and access.
+struct UsbRoomConfig {
+  char admin_password[16];
+  char guest_password[16];
+  uint8_t allow_read_only;
+};
+
+inline bool usbRoomPasswordValid(const char* value, bool allow_empty) {
+  if (!value) return false;
+  size_t len = strlen(value);
+  if (len == 0) return allow_empty;
+  if (len > 15) return false;
+  for (const char* p = value; *p; ++p) {
+    if (*p < 0x21 || *p > 0x7E) return false;
+  }
+  return true;
+}
+
+inline bool usbRoomConfigStageMenuValue(UsbRoomConfig& config, uint8_t field,
+                                        const char* value) {
+  if (!value) return false;
+  if (field == 1) {
+    if (!usbRoomPasswordValid(value, false)) return false;
+    memset(config.admin_password, 0, sizeof(config.admin_password));
+    strncpy(config.admin_password, value, sizeof(config.admin_password) - 1);
+    return true;
+  }
+  if (field == 2) {
+    if (strcmp(value, "none") == 0) value = "";
+    if (!usbRoomPasswordValid(value, true)) return false;
+    memset(config.guest_password, 0, sizeof(config.guest_password));
+    strncpy(config.guest_password, value, sizeof(config.guest_password) - 1);
+    return true;
+  }
+  if (field == 3) {
+    if (strcmp(value, "on") == 0) config.allow_read_only = 1;
+    else if (strcmp(value, "off") == 0) config.allow_read_only = 0;
+    else return false;
+    return true;
+  }
+  return false;
+}
+
 enum UsbConfigEditResult : uint8_t {
   USB_CONFIG_EDIT_OK = 0,
   USB_CONFIG_EDIT_UNKNOWN,
