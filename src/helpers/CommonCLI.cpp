@@ -61,11 +61,14 @@ bool CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& ta
   bool ok = true;
   auto readExact = [&](void* dest, size_t len) {
     if (!ok) return false;
-    if (!nodePrefsReadExact(
-          [&](uint8_t* data, size_t count) { return file.read(data, count); },
-          (uint8_t*)dest, len)) {
-      ok = false;
-      return false;
+    size_t total = 0;
+    while (total < len) {
+      int count = file.read((uint8_t*)dest + total, len - total);
+      if (count <= 0) {
+        ok = false;
+        return false;
+      }
+      total += (size_t)count;
     }
     return true;
   };
