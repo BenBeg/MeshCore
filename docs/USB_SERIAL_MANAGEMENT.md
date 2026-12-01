@@ -178,6 +178,13 @@ save/load path described in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md).
 Transactional two-slot persistence was intentionally removed because these
 infrequently changed preferences are recoverable by reflashing and reconfiguring.
 
+Room `room.post` commands from both the local USB CLI and Room admin command
+path are copied into the bounded post queue. Journal writes/compaction and Room
+ACL saves are performed only when the radio is in RX mode and inbound/outbound
+packet queues are empty; at most one durable Room operation runs per idle loop
+pass. Room TX uses the lowest queue priority so Repeater forwarding/control
+always wins. Failed posts remain queued for a timed retry.
+
 The numbered USB configuration menu and its staged-edit workflow remain
 unimplemented. Before exposing editable settings, the menu still needs staged
 input validation, safe import/export framing, typed confirmation for defaults
