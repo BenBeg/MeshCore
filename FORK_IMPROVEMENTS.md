@@ -245,3 +245,14 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 - Moved the diag command handler out of the generic MeshCore command dispatcher into an explicit USB-serial-only method. The physical USB serial loop invokes it before the ordinary CLI; Ethernet and mesh-admin command paths do not invoke it. This closes the earlier ambiguity where sender_timestamp==0 was shared by USB serial and Ethernet CLI.
 - Added an operator-facing USB-C setup and current-command guide to docs/USB_SERIAL_MANAGEMENT.md: data-cable requirement, serial-port discovery hints for Windows/macOS/Linux, 115200 8N1, CR/CRLF, local-echo setting, available diag commands, level/filter meanings, a suggested lab session, output-drop caveat and explicit notice that the numbered config menu is still pending.
 - No configuration menu or hardware validation is claimed complete. No flash or RF transmission performed.
+
+
+## 2026-12-01 — USB configuration persistence review
+
+- Inspected the actual `NodePrefs`, `CommonCLI`, and Repeater startup/serial-dispatch paths before implementing menu writes.
+- Confirmed the existing `NodePrefs` model and `CommonCLI` serializer should remain the source of truth; avoid a parallel configuration model.
+- Identified a critical persistence hazard: the current NRF52/STM32 preference writer removes `/prefs.json` before opening its replacement. The higher-level save callback also ignores the writer's boolean result and clears the dirty state. This is not safe enough for a new guided configuration menu.
+- Documented a hard gate in `docs/USB_SERIAL_MANAGEMENT.md`: implement alternate-slot/temp-file persistence, verify by reopening, preserve the last known-good settings on every failure, and add fault-injection tests before exposing editable settings.
+- The Room service's current enable state is derived from successful distinct Room filesystem initialization; it is not yet an independent persisted user preference. Do not present it as a configurable toggle until boot/recovery semantics are designed and tested.
+- CI on commit `707a3c1217c7ae180540c2665b169063dcea0fa2`: native unit-test workflow passed. The full PR firmware/resource matrix was still running at the time of inspection; SenseCAP target was in progress. No new resource figures claimed.
+- No hardware flashing, RF transmission, or PR merge performed. PR #1 remains draft.
