@@ -1392,7 +1392,8 @@ void MyMesh::roomLoop() {
   // One durable Room post transaction per loop pass, and only while the
   // radio is back in RX mode with no queued packet awaiting TX. Dispatcher
   // therefore gets first claim on forwarding/control traffic and airtime.
-  if (_radio->isReceiving() && _mgr->getOutboundTotal() == 0) {
+  if (_radio->isReceiving() && _mgr->getOutboundTotal() == 0 &&
+      _mgr->getInboundTotal() == 0) {
     processRoomPostQueue();
   }
   if (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
