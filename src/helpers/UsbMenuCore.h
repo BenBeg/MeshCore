@@ -41,7 +41,7 @@ struct UsbRoomConfig {
 
 inline bool usbRoomPasswordValid(const char* value, bool allow_empty) {
   if (!value) return false;
-  if (allow_empty && value[0] == '\\0') return true;
+  if (allow_empty && value[0] == '\0') return true;
   return roomPasswordIsValid(value);
 }
 
