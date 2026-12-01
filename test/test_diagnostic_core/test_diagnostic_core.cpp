@@ -78,6 +78,22 @@ TEST(DiagnosticCounters, SaturatesInsteadOfWrapping) {
   EXPECT_EQ(0U, counters.room_posts_committed);
 }
 
+TEST(DiagnosticEventHistory, RetainsNewestEventsInChronologicalOrder) {
+  DiagnosticEventHistory<3> history;
+  history.push(event(1));
+  history.push(event(2));
+  history.push(event(3));
+  history.push(event(4));
+  EXPECT_EQ(3U, history.size());
+  EXPECT_EQ(1U, history.overwrittenCount());
+  DiagnosticEvent out = {};
+  ASSERT_TRUE(history.get(0, out));
+  EXPECT_EQ(2U, out.timestamp_ms);
+  ASSERT_TRUE(history.get(2, out));
+  EXPECT_EQ(4U, out.timestamp_ms);
+  EXPECT_FALSE(history.get(3, out));
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
