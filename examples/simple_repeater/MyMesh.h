@@ -364,7 +364,6 @@ public:
   void saveIdentity(const mesh::LocalIdentity& new_id) override;
   void clearStats() override;
 
-  bool isUsbMenuSensitiveInput() const { return usb_menu_state.active && usb_menu_state.page == 3 && (usb_menu_state.edit_field == 1 || usb_menu_state.edit_field == 2); }
   bool handleUsbMenuCommand(char* command, char* reply); // physical USB serial only
   bool handleDiagnosticCommand(char* command, char* reply); // USB serial only; never dispatched by network/Ethernet CLI
   void handleCommand(uint32_t sender_timestamp, char* command, char* reply);
