@@ -2213,7 +2213,6 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
     usb_staged_config.advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
     usb_staged_config.flood_advert_interval_hours = _prefs.flood_advert_interval;
     usb_staged_config.powersaving_enabled = _prefs.powersaving_enabled ? 1 : 0;
-    usb_config_staged = false;
   };
 
   const bool entering_menu = !usb_menu_state.active && strcmp(command, "menu") == 0;
@@ -2276,7 +2275,6 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
     if (strncmp(command, "edit ", 5) == 0) {
       UsbConfigEditResult result = usbConfigStageEdit(usb_staged_config, command);
       if (result == USB_CONFIG_EDIT_OK) {
-        usb_config_staged = true;
         strcpy(reply, "Staged; use show to review, apply to save, or discard to cancel");
       } else if (result == USB_CONFIG_EDIT_UNKNOWN) {
         strcpy(reply, "Unsupported setting; this editor excludes credentials, radio and Room settings");
