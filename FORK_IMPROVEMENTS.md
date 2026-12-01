@@ -304,7 +304,7 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
 
 
-## 2026-12-01 — Verification on exact current PR head
+## 2026-12-01 — Earlier exact-head verification (0df2631; superseded)
 
 - Rechecked the branch ref and PR #1: exact head is `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`; PR remains open and draft. The head commit only reconciles the resource-audit summary table with the just-built production artifact.
 - Requested historical run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) completed successfully (18/18 jobs) on `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is superseded by the exact-head verification below.
@@ -337,3 +337,14 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Inspected the exact pinned SenseCAP nRF52 Adafruit LittleFS source at framework commit `d541301665b40959682252911e57b11df3ee651a`: `FILE_O_WRITE` maps to `LFS_O_RDWR | LFS_O_CREAT` without truncation; explicit `seek(0)` rewrites the header in place. Full post-close readback remains necessary because `flush()` and `close()` expose no status.
 - Routed the USB menu's explicit save action through a new public `CommonCLI::savePrefsNow()` wrapper, preserving the same advert-interval normalization and dirty-state handling as ordinary CLI saves.
 - Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.
+
+## 2026-12-01 — Exact-head verification after migration and USB save-path hardening
+
+- Rechecked PR #1 and branch `feature/sensecap-repeater-room`: current head is `3fe0ed8b732afbe8060b865171736ac200d8f595`; PR remains **open and draft**.
+- The requested historical run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) passed 18/18, but its resource artifacts are tied to older revision `107c781291c9e5f72e4e217cfd6d27cdb35266c8`. It is superseded by the current-head results below.
+- **Native tests:** [run 46569900893](https://github.com/BenBeg/MeshCore/actions/runs/46569900893) passed **124/124** test cases. All **11** NodePrefs slot-core cases passed, including JSON-root preflight, exact-read truncation, byte-boundary payload/header fault injection and newest-slot fallback. Native job wall time was approximately **1m19s**.
+- **Firmware matrix/resource audit:** [run 46569900920](https://github.com/BenBeg/MeshCore/actions/runs/46569900920) passed **18/18 jobs** on the exact source revision: all 16 firmware targets plus both stock/fork resource-audit jobs. Matrix/resource job wall time was approximately **4m15s**.
+- Downloaded and inspected both exact-head resource archives. Stock SenseCAP Repeater BIN: **365,396 bytes**. Combined Repeater + Room production BIN: **394,744 bytes** (**+29,348 bytes / +8.03%**). Combined static data+BSS: **48,556 bytes**; linker heap reserve: **186,964 bytes**; configured application flash headroom: **313,864 bytes**. Room-only BIN: **364,644 bytes**; combined diagnostic BIN: **396,456 bytes**. See [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+- The diagnostic `.su` report shows a largest individual frame of **2,352 bytes** in `ge_double_scalarmult_vartime`; `CommonCLI::loadPrefs` and `readPrefsSlot` each report **768 bytes**. These are per-function compiler estimates, not runtime stack high-water or complete call-chain measurements.
+- A current-branch documentation scan found no remaining Canadian/ISED RF-compliance gate. The selected North American preset remains **910.525 MHz / SF7 / 62.5 kHz / CR5**.
+- No firmware was flashed, no RF transmission/testing was performed, and PR #1 was not merged or marked ready for review.
