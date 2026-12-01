@@ -238,3 +238,10 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 - Not yet complete: full interactive configuration menu; configuration export/import and transactional restore; independent Room credentials and persistent Room enable preference; expanded event coverage for access decisions, queue/dispatcher timing, memory/power telemetry; comprehensive self-test; RF-free diagnostic fault simulator; and end-to-end USB terminal validation. These remain planned implementation work, not delivered features.
 - Verification correction: the first diagnostic native CI run exposed a missing GoogleTest main() in the new test source (100 other cases passed). The test runner was added in commit 071dbab9; a fresh CI run against the final integrated diagnostics commit is required. Earlier successful CI on 0cd0a621 predates the diagnostic additions.
 - No hardware flashing, RF transmission, or PR merge performed. PR #1 remains draft.
+
+
+## 2026-12-01 — USB serial diagnostic access boundary and operator guide
+
+- Moved the diag command handler out of the generic MeshCore command dispatcher into an explicit USB-serial-only method. The physical USB serial loop invokes it before the ordinary CLI; Ethernet and mesh-admin command paths do not invoke it. This closes the earlier ambiguity where sender_timestamp==0 was shared by USB serial and Ethernet CLI.
+- Added an operator-facing USB-C setup and current-command guide to docs/USB_SERIAL_MANAGEMENT.md: data-cable requirement, serial-port discovery hints for Windows/macOS/Linux, 115200 8N1, CR/CRLF, local-echo setting, available diag commands, level/filter meanings, a suggested lab session, output-drop caveat and explicit notice that the numbered config menu is still pending.
+- No configuration menu or hardware validation is claimed complete. No flash or RF transmission performed.
