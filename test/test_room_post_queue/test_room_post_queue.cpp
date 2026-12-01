@@ -104,3 +104,14 @@ TEST(RoomPostQueueLoad, RepeatedRetriesForQueuedPostRemainOneDurableWorkItem) {
   EXPECT_EQ(999u, out.ack_hash);
   EXPECT_STREQ("post", out.text);
 }
+TEST(RoomPostQueue, SaturatedSenderCanRetryAfterCapacityIsFreed) {
+  Queue queue;
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(1, 10, 100, "one")));
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(2, 20, 200, "two")));
+  EXPECT_EQ(ROOM_POST_QUEUE_REJECTED, queue.push(makeEntry(3, 30, 300, "three")));
+
+  Entry drained = {};
+  ASSERT_TRUE(queue.pop(drained));
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(3, 30, 301, "three")));
+  EXPECT_EQ(2u, queue.size());
+}
