@@ -104,6 +104,20 @@ TEST(RoomPostQueueLoad, RepeatedRetriesForQueuedPostRemainOneDurableWorkItem) {
   EXPECT_EQ(999u, out.ack_hash);
   EXPECT_STREQ("post", out.text);
 }
+TEST(RoomStorageSchedule, RequiresIdleReceiveWindow) {
+  EXPECT_TRUE(roomStorageWindowOpen(true, 0, 0));
+  EXPECT_FALSE(roomStorageWindowOpen(false, 0, 0));
+  EXPECT_FALSE(roomStorageWindowOpen(true, 1, 0));
+  EXPECT_FALSE(roomStorageWindowOpen(true, 0, 1));
+}
+
+TEST(RoomStorageSchedule, ContactsSaveUsesOnlyAnOtherwiseIdlePass) {
+  EXPECT_TRUE(roomContactsSaveAllowed(true, false, false));
+  EXPECT_FALSE(roomContactsSaveAllowed(false, false, false));
+  EXPECT_FALSE(roomContactsSaveAllowed(true, true, false));
+  EXPECT_FALSE(roomContactsSaveAllowed(true, false, true));
+}
+
 TEST(RoomPostQueue, LocalPostsDoNotCoalesceWithClientPosts) {
   Queue queue;
   Entry client = makeEntry(9, 50, 100, "same text");
