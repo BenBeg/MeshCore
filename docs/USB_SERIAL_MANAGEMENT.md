@@ -51,24 +51,30 @@ typed destructive-action confirmations and reboot controls are not yet
 available. Do not treat a displayed status page as proof of live hardware
 telemetry or filesystem write health.
 
-### Edit existing Repeater settings from USB
+### Edit Repeater settings from USB
 
-The numbered menu is currently a read-only status/navigation layer. To edit settings today, type `exit` to return to the existing Repeater CLI, then use its normal local serial commands. These are the upstream-compatible CLI commands; they are not a new management protocol and they save through the existing `NodePrefs` serializer.
-
-Examples:
+Open the menu with `menu`, then select page `2`. Supported staged edits:
 
 ```text
-get name
-set name MyRepeater
-get repeat
-set repeat on
-set advert.interval 120
-set flood.advert.interval 24
+edit name Hill_Node
+edit repeat off
+edit advert.interval 30
+edit flood.advert.interval 24
+edit powersaving on
+show
+apply
 ```
 
-The interval values above are minutes for the local advertisement and hours for the flood advertisement. Existing CLI validation applies. These commands apply and save immediately; they do not provide staged edits, a preview, or a batch rollback. Use `menu` again to return to the status pages.
+- `edit name`: follows the existing upstream Repeater CLI's forbidden-character rules and the 31-character storage limit.
+- `edit repeat`: `on` or `off`.
+- `edit advert.interval`: `0` (disabled) or an even number from 6 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit.
+- `edit flood.advert.interval`: `0` (disabled) or 3 to 168 hours.
+- `edit powersaving`: `on` or `off`.
+- `show`: reports whether the values are staged, live-but-unsaved, or saved. It never prints passwords or keys.
+- `apply`: validates the staged model, applies it, and saves with the existing NodePrefs serializer. If persistence fails, live settings are restored and the staged edits remain available for retry or discard.
+- `discard`: drops staged edits and reloads the current live preferences.
 
-Room enable/disable and independent Room credentials are not yet exposed as USB settings. Do not change Repeater credentials expecting them to configure a separate Room password; credential separation remains an implementation item.
+This initial editor intentionally excludes credentials, identity, radio parameters, Room settings, ACLs and destructive storage operations. Those need dedicated validation and authorization. The upstream serial CLI remains available after `exit` and retains its existing immediate-save behavior.
 
 ### Submit a local Room post
 
@@ -118,7 +124,7 @@ The numeric event fields are compact diagnostic metadata, not decoded packet con
 
 ### Current limitation
 
-The numbered read-only management navigation and diagnostic commands are available in the current firmware. Editable settings, transactional backup/restore and guided self-test are still **not implemented**. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
+The numbered management navigation, staged editing for the limited Repeater setting subset, and diagnostic commands are available in the current firmware. Transactional backup/restore and guided self-test are still **not implemented**. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
 
 ## Planned top-level menu
 
@@ -214,3 +220,12 @@ a remaining persistence gate.
 ## Source-of-truth clarification
 
 The combined Repeater uses the `NodePrefs` declared in `src/helpers/CommonCLI.h`, owned by `examples/simple_repeater/MyMesh.h`, and serialized by the existing `CommonCLI` implementation. The similarly named `examples/companion_radio/NodePrefs.h` belongs to the separate Companion firmware and is not the Repeater configuration object. Persistence and management-menu changes must target the Repeater's CommonCLI preferences path.
+
+
+## Staged Repeater editor implementation — 2026-12-02
+
+The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 6–240 minutes because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.
+
+The editor does not modify live preferences while the user is staging. `apply` snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. No credentials, identity, radio parameters, Room settings or ACL data are exposed.
+
+The ordinary upstream CLI remains unchanged and continues its existing immediate-save behavior. The new editor is dispatched only from the physical USB serial path; it is not available through MeshCore admin or Ethernet command handling. Native parser tests cover supported values, malformed inputs, boundaries, unknown keys and integer overflow. Full CI on the exact implementation commit is required before considering this increment complete.
