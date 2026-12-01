@@ -1,0 +1,69 @@
+# Repeater NodePrefs persistence
+
+## Scope and compatibility
+
+The Repeater's preferences are the actual `NodePrefs` type declared in
+`src/helpers/CommonCLI.h`. Its existing `ConfigSerializer` schema and JSON
+field names remain unchanged. The new storage envelope is outside the JSON
+payload, so the phone protocol, CLI commands and preference serializer are not
+changed. This is distinct from the Companion Radio's separate preferences.
+
+## Slot layout
+
+The primary filesystem stores two snapshots:
+
+- `/prefs.0`
+- `/prefs.1`
+
+Each file contains a fixed-size `NodePrefsSlotHeader`, followed by the
+existing serialized JSON payload. Header version 1 contains a magic value,
+header size, wrap-safe generation number, bounded payload length, FNV-1a
+payload checksum and header checksum. The payload is capped at 4096 bytes.
+Checksums detect accidental corruption and incomplete writes; they are not
+cryptographic authentication.
+
+## Save transaction
+
+A save always targets the inactive slot. It removes only that slot, writes an
+invalid placeholder header, serializes the existing NodePrefs JSON through a
+short-write-aware stream, flushes and closes the file, then reopens it for an
+in-place finalized header update. It finally reopens the complete slot,
+checks exact file length and both checksums, and parses the entire JSON payload
+into a temporary NodePrefs object. Only after all checks pass does CommonCLI
+advance its active-slot/generation metadata. A failed operation leaves the
+previous active snapshot untouched and keeps the preference dirty flag set.
+
+The generic transaction-stage helper is shared with native fault-injection
+tests. Tests inject failure at inactive-slot removal, payload writing, header
+finalization and readback validation, and verify the prior active generation is
+not retired.
+
+## Boot and recovery
+
+Boot validates both slots, including a complete serializer parse, then selects
+the newest valid generation using wrap-safe serial-number ordering. The
+selected slot is loaded into a temporary NodePrefs object and copied into the
+live object only after full validation. If the selected slot fails on the
+second read, the other valid slot is attempted.
+
+If neither slot validates but either slot file exists, both files are
+preserved and the loader does not fall back to an older legacy snapshot. It
+leaves the in-memory preferences at safe constructor defaults; no automatic
+format, delete or rewrite occurs.
+
+## Legacy migration
+
+If no slot file exists, the loader may migrate the prior `/prefs.json`
+serializer format. The legacy file is retained until a new slot has been
+written, reopened, checksummed and parsed successfully. The old `/com_prefs`
+binary format is also retained as a migration source, but a file shorter than
+the documented 295-byte legacy layout is rejected. The source is removed only
+after the new slot is verified.
+
+## Remaining verification
+
+CI compilation and native helper tests do not prove that every target
+filesystem implements in-place update mode identically. Confirm `r+` or
+`FILE_O_READ | FILE_O_WRITE` behavior on each target filesystem, and perform
+sacrificial-device power interruption tests before relying on the persistence
+path in deployment. No hardware flashing or RF testing is part of this work.
