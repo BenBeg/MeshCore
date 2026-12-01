@@ -80,7 +80,7 @@ This adds a static stack-frame view to the audit without changing the production
 - **Passed:** all 16 firmware targets on `bcbd534a3021bfa4bed72495aff8ea7c637c62de`, including SenseCAP Solar Repeater and ThinkNode M5 BLE companion. The native test run on that commit had 80 successful tests but the new ACL recovery test did not compile because it used Unity headers instead of the repository's GoogleTest harness.
 - **Corrected, pending CI:** ACL recovery tests were converted to GoogleTest in `9fe734a4`. Subsequent commits `229bc2bd`, `391c0f76`, `5c99278d`, `2a1c1e43`, `26487871`, `4f941ba9`, `947418e1`, `fdaa249c`, and `bb6d2967` fix identity-path detection and harden ACL/journal recovery (stack use, second-pass integrity checks, portable generation ordering, journal fallback and fail-closed handling of existing unreadable journals). The lab protocol was updated in `003df990` to include a sacrificial-storage validation case. The current branch head has not yet received a fresh CI run, so these latest changes are not claimed as verified.
 - **Resource audit tooling added, results pending:** the new SenseCAP Resource Audit workflow builds upstream stock Repeater, fork Room-only and fork combined images, then captures linker section sizes and build artifacts. No successful run has yet been observed; flash/RAM measurements remain unverified.
-- **Still required:** production-integrated ACL filesystem load/migration/reboot tests; identity and ExtraFS failure injection; sacrificial-device power-loss testing; real-device sleep, storage and radio tests; official-client interoperability; 
+- **Still required:** production-integrated ACL filesystem load/migration/reboot tests; identity and ExtraFS failure injection; sacrificial-device power-loss testing; real-device sleep, storage and radio tests; official-client interoperability.
 - **Not done:** no device has been flashed and the pull request has not been merged.
 
 ## Storage failure-injection plan
@@ -274,3 +274,17 @@ The PR Build Check for `5224f878bc6eb626d753f77bf9c14f3d3fde51c0` completed succ
 The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned upstream stock Repeater (+22,292 bytes, +6.10%). Static data+BSS increases by 13,664 bytes and linker-reserved heap decreases by the same amount, to 186,980 bytes. The configured application FLASH region leaves 320,920 bytes of BIN-based headroom. These are linker/build figures only; runtime heap fragmentation, stack high-water, concurrent queue pressure, forwarding latency and sleep/power behavior remain unmeasured.
 
 **Serializer source clarification:** the combined Repeater's actual `NodePrefs` type is declared in `src/helpers/CommonCLI.h` and is used by `examples/simple_repeater/MyMesh.h`. `examples/companion_radio/NodePrefs.h` is a separate Companion application type and is not the Repeater preferences object. Persistence work must target the CommonCLI/Repeater `NodePrefs` path, preserving its existing serializer and CLI compatibility.
+
+
+## 2026-12-01 — Transaction-safe Repeater NodePrefs slots
+
+- Added the versioned `NodePrefsSlotHeader` envelope and native validation/generation tests. The format preserves the existing JSON serializer payload and caps it at 4096 bytes.
+- Integrated two-slot save/load into the shared `CommonCLI` persistence path used by the Repeater. Saves remove/write only the inactive slot, detect short serializer writes, finalize the header after payload close, then reopen, verify exact size/checksums and parse into a temporary `NodePrefs` before changing active-slot metadata.
+- Boot validates both slots, selects the newest generation with wrap-safe ordering, and falls back to the other valid slot if the preferred slot fails on its second read. Invalid slot files are preserved; if both are invalid, the loader does not fall back to legacy data or auto-format.
+- Added staged value-copy support so nested serializer pointers remain bound to the live `NodePrefs`; complete string buffers are initialized before parsing.
+- Legacy `/prefs.json` and `/com_prefs` are retained until a replacement slot passes readback. The binary migration rejects files shorter than its documented 295-byte layout.
+- Added native fault-injection tests for failure at inactive-slot removal, payload write, header finalization and readback; transaction sequencing is shared with production code.
+- Documentation: [PREFS_PERSISTENCE.md](./docs/PREFS_PERSISTENCE.md), [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md), and this log. Stale Canadian RF-compliance gates were removed; selected preset remains 910.525 MHz / SF7 / 62.5 kHz / CR5.
+- **Native CI:** run [46563356883](https://github.com/BenBeg/MeshCore/actions/runs/46563356883) passed **113/113** tests on commit `c2d66382220b2e0aab620febb9646c963df0c00c`. The constructor/static-layout/test refinements above were committed afterward and require fresh CI.
+- **Firmware CI:** PR Build Check run `46563356731` is queued for commit `c2d66382220b2e0aab620febb9646c963df0c00c`; no firmware matrix result is claimed yet.
+- Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
