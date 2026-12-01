@@ -16,7 +16,8 @@ enum UsbMenuAction : uint8_t {
 struct UsbMenuState {
   bool active;
   uint8_t page;
-  UsbMenuState() : active(false), page(0) {}
+  uint8_t edit_field;
+  UsbMenuState() : active(false), page(0), edit_field(0) {}
 };
 
 // Fixed-size staging model for a small, safe subset of Repeater preferences.
@@ -100,6 +101,43 @@ inline UsbConfigEditResult usbConfigStageEdit(UsbRepeaterConfig& config,
     return USB_CONFIG_EDIT_OK;
   }
   return strncmp(line, "edit ", 5) == 0 ? USB_CONFIG_EDIT_UNKNOWN : USB_CONFIG_EDIT_INVALID;
+}
+
+
+inline UsbConfigEditResult usbConfigStageMenuValue(UsbRepeaterConfig& config,
+                                                    uint8_t field,
+                                                    const char* value) {
+  if (!value) return USB_CONFIG_EDIT_INVALID;
+  if (field == 1) {
+    if (!usbConfigValidName(value)) return USB_CONFIG_EDIT_INVALID;
+    strncpy(config.name, value, sizeof(config.name) - 1);
+    config.name[sizeof(config.name) - 1] = 0;
+    return USB_CONFIG_EDIT_OK;
+  }
+  if (field == 2 || field == 5) {
+    uint8_t enabled;
+    if (strcmp(value, "on") == 0) enabled = 1;
+    else if (strcmp(value, "off") == 0) enabled = 0;
+    else return USB_CONFIG_EDIT_INVALID;
+    if (field == 2) config.repeat_enabled = enabled;
+    else config.powersaving_enabled = enabled;
+    return USB_CONFIG_EDIT_OK;
+  }
+  if (field == 3) {
+    unsigned parsed = 0;
+    if (!usbConfigParseUnsigned(value, 0, 240, parsed) ||
+        (parsed != 0 && (parsed < 2 || (parsed & 1)))) return USB_CONFIG_EDIT_INVALID;
+    config.advert_interval_minutes = (uint8_t)parsed;
+    return USB_CONFIG_EDIT_OK;
+  }
+  if (field == 4) {
+    unsigned parsed = 0;
+    if (!usbConfigParseUnsigned(value, 0, 168, parsed) ||
+        (parsed != 0 && parsed < 3)) return USB_CONFIG_EDIT_INVALID;
+    config.flood_advert_interval_hours = (uint8_t)parsed;
+    return USB_CONFIG_EDIT_OK;
+  }
+  return USB_CONFIG_EDIT_UNKNOWN;
 }
 
 // Called only by the physical USB serial line handler. Diagnostic commands
