@@ -88,6 +88,13 @@ TEST(UsbMenuCore, RejectsMalformedNavigationWithoutChangingPage) {
 }
 
 
+TEST(UsbMenuCore, MenuStateStartsWithoutPendingSetting) {
+  UsbMenuState state;
+  EXPECT_FALSE(state.active);
+  EXPECT_EQ(0, state.page);
+  EXPECT_EQ(0, state.edit_field);
+}
+
 TEST(UsbMenuCore, StagesOnlySupportedRepeaterSettings) {
   UsbRepeaterConfig cfg = {};
   strcpy(cfg.name, "Repeater");
