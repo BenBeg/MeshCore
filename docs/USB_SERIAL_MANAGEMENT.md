@@ -58,11 +58,10 @@ show
 apply
 ```
 
-- `edit name`: follows the existing upstream Repeater CLI's forbidden-character rules and the 31-character storage limit.
-- `edit repeat`: `on` or `off`.
-- `edit advert.interval`: `0` (disabled) or an even number from 2 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit. The USB-only editor intentionally permits intervals below the stock CLI's 60-minute minimum for controlled lab testing; the stock CLI behavior is unchanged.
-- `edit flood.advert.interval`: `0` (disabled) or 3 to 168 hours.
-- `edit powersaving`: `on` or `off`.
+- Name follows the upstream Repeater CLI's forbidden-character rules and 31-character storage limit.
+- Forwarding and power saving accept `on` or `off`.
+- Local advertisement accepts `0` (disabled) or an even number from 2 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit. The USB-only editor intentionally permits intervals below the stock CLI's 60-minute minimum for controlled lab testing; the stock CLI behavior is unchanged.
+- Flood advertisement accepts `0` (disabled) or 3 to 168 hours.
 - `show`: reports whether the values are staged, live-but-unsaved, or saved. It never prints passwords or keys.
 - `apply`: validates the staged model, applies it, and saves with the existing NodePrefs serializer. If persistence fails, live settings are restored and the staged edits remain available for retry or discard.
 - `discard`: drops staged edits and reloads the current live preferences.
