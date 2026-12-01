@@ -2204,14 +2204,96 @@ void MyMesh::clearStats() {
 }
 
 bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
+  if (!command || !reply) return false;
+
+  auto load_staged = [this]() {
+    memset(&usb_staged_config, 0, sizeof(usb_staged_config));
+    strncpy(usb_staged_config.name, _prefs.node_name, sizeof(usb_staged_config.name) - 1);
+    usb_staged_config.repeat_enabled = _prefs.disable_fwd ? 0 : 1;
+    usb_staged_config.advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
+    usb_staged_config.flood_advert_interval_hours = _prefs.flood_advert_interval;
+    usb_staged_config.powersaving_enabled = _prefs.powersaving_enabled ? 1 : 0;
+    usb_config_staged = false;
+  };
+
+  const bool entering_menu = !usb_menu_state.active && strcmp(command, "menu") == 0;
   UsbMenuAction action;
   uint8_t page = 0;
+
+  // Staging commands are handled only while the physical USB menu is active.
+  // They are not reachable through MeshCore admin or Ethernet command paths.
+  if (usb_menu_state.active) {
+    if (strcmp(command, "show") == 0 || strcmp(command, "status") == 0) {
+      const bool differs =
+        strcmp(usb_staged_config.name, _prefs.node_name) != 0 ||
+        usb_staged_config.repeat_enabled != (uint8_t)(!_prefs.disable_fwd) ||
+        usb_staged_config.advert_interval_minutes != (uint8_t)(_prefs.advert_interval * 2) ||
+        usb_staged_config.flood_advert_interval_hours != _prefs.flood_advert_interval ||
+        usb_staged_config.powersaving_enabled != (uint8_t)(_prefs.powersaving_enabled ? 1 : 0);
+      snprintf(reply, 160, "Config %s; name=%s repeat=%s advert=%u min flood=%u h powersaving=%s; edit name|repeat|advert.interval|flood.advert.interval|powersaving; apply/discard",
+        differs ? "STAGED (not applied)" : (_prefs.isDirty() ? "LIVE (unsaved)" : "SAVED"),
+        usb_staged_config.name,
+        usb_staged_config.repeat_enabled ? "on" : "off",
+        (unsigned)usb_staged_config.advert_interval_minutes,
+        (unsigned)usb_staged_config.flood_advert_interval_hours,
+        usb_staged_config.powersaving_enabled ? "on" : "off");
+      return true;
+    }
+
+    if (strcmp(command, "discard") == 0) {
+      load_staged();
+      strcpy(reply, "Staged edits discarded; showing current live preferences");
+      return true;
+    }
+
+    if (strcmp(command, "apply") == 0) {
+      NodePrefs previous;
+      previous.copyValuesFrom(_prefs);
+      const bool previously_dirty = _prefs.isDirty();
+
+      strncpy(_prefs.node_name, usb_staged_config.name, sizeof(_prefs.node_name) - 1);
+      _prefs.node_name[sizeof(_prefs.node_name) - 1] = 0;
+      _prefs.disable_fwd = usb_staged_config.repeat_enabled ? 0 : 1;
+      _prefs.advert_interval = (uint8_t)(usb_staged_config.advert_interval_minutes / 2);
+      _prefs.flood_advert_interval = usb_staged_config.flood_advert_interval_hours;
+      _prefs.powersaving_enabled = usb_staged_config.powersaving_enabled ? 1 : 0;
+      _prefs.markDirty();
+
+      if (!_cli.savePrefsNow()) {
+        _prefs.copyValuesFrom(previous);
+        if (previously_dirty) _prefs.markDirty();
+        strcpy(reply, "Save failed; live settings rolled back and staged edits retained. Retry apply or discard.");
+        return true;
+      }
+
+      updateAdvertTimer();
+      updateFloodAdvertTimer();
+      load_staged();
+      strcpy(reply, "Configuration applied and saved");
+      return true;
+    }
+
+    if (strncmp(command, "edit ", 5) == 0) {
+      UsbConfigEditResult result = usbConfigStageEdit(usb_staged_config, command);
+      if (result == USB_CONFIG_EDIT_OK) {
+        usb_config_staged = true;
+        strcpy(reply, "Staged; use show to review, apply to save, or discard to cancel");
+      } else if (result == USB_CONFIG_EDIT_UNKNOWN) {
+        strcpy(reply, "Unsupported setting; this editor excludes credentials, radio and Room settings");
+      } else {
+        strcpy(reply, "Invalid value; use show for supported fields and ranges");
+      }
+      return true;
+    }
+  }
+
   if (!usbMenuHandleLine(usb_menu_state, command, action, page)) return false;
+  if (entering_menu) load_staged();
 
   switch (action) {
     case USB_MENU_SHOW_HOME:
       snprintf(reply, 160,
-        "P1-Pro menu: 1 System 2 Repeater 3 Room 4 Access 5 Storage 6 Power 7 Diagnostics 8 Backup 9 Save | back/exit");
+        "P1-Pro menu: 1 System 2 Repeater config 3 Room 4 Access 5 Storage 6 Power 7 Diagnostics 8 Backup 9 Save | show/edit/apply/discard/back/exit");
       break;
     case USB_MENU_SHOW_PAGE:
       switch (page) {
@@ -2222,9 +2304,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
             room_service_enabled ? "enabled" : "disabled");
           break;
         case 2:
-          snprintf(reply, 160, "Repeater: %.3f MHz BW %.1f SF%u CR%u TX %d dBm FWD %s",
-            _prefs.freq, _prefs.bw, (unsigned)_prefs.sf, (unsigned)_prefs.cr,
-            (int)_prefs.tx_power_dbm, _prefs.disable_fwd ? "off" : "on");
+          snprintf(reply, 160, "Repeater config: edit name <text>; edit repeat on|off; edit advert.interval 0|6-240; edit flood.advert.interval 0|3-168; edit powersaving on|off; show; apply; discard");
           break;
         case 3:
           snprintf(reply, 160, "Room: %s journal %s gen %lu posts %u bytes %lu",
@@ -2234,7 +2314,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
             (unsigned)room_post_count, (unsigned long)room_journal_size);
           break;
         case 4:
-          snprintf(reply, 160, "Access: Repeater ACL %d/%d, Room ACL %d/%d",
+          snprintf(reply, 160, "Access: Repeater ACL %d/%d, Room ACL %d/%d; credentials are not editable here",
             acl.getNumClients(), MAX_CLIENTS,
             room_service_enabled ? room_acl.getNumClients() : 0, MAX_CLIENTS);
           break;
@@ -2246,7 +2326,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
             (unsigned long)room_journal_size);
           break;
         case 6:
-          snprintf(reply, 160, "Power saving: %s; battery/charger telemetry unavailable in this build",
+          snprintf(reply, 160, "Power saving: %s; stage changes with edit powersaving on|off",
             _prefs.powersaving_enabled ? "enabled" : "disabled");
           break;
         case 7:
@@ -2256,7 +2336,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
           snprintf(reply, 160, "Backup/restore is not implemented yet; secrets are never exported");
           break;
         case 9:
-          snprintf(reply, 160, "Save current preferences with 'save'; staged editing/reboot pending");
+          snprintf(reply, 160, "Use apply to save staged Repeater settings; save writes current live preferences");
           break;
         default:
           snprintf(reply, 160, "Invalid page; enter 1-9, back, help or exit");
@@ -2272,7 +2352,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       snprintf(reply, 160, "USB management menu closed; CLI restored");
       break;
     case USB_MENU_INVALID:
-      snprintf(reply, 160, "Unknown menu input; enter 1-9, back, help or exit");
+      snprintf(reply, 160, "Unknown menu input; enter 1-9, show, edit, apply, discard, back or exit");
       break;
     default:
       reply[0] = 0;
