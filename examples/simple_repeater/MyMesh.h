@@ -188,6 +188,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   bool diagnostic_live;
   UsbMenuState usb_menu_state;
   UsbRepeaterConfig usb_staged_config;
+  UsbRoomConfig usb_staged_room_config;
 #if defined(WITH_RS232_BRIDGE)
   RS232Bridge bridge;
 #elif defined(WITH_ESPNOW_BRIDGE)
