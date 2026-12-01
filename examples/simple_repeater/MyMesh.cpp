@@ -2523,7 +2523,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
         strncpy(room_prefs.guest_password, usb_staged_room_config.guest_password,
                 sizeof(room_prefs.guest_password) - 1);
         room_prefs.allow_read_only = usb_staged_room_config.allow_read_only;
-        room_prefs.markDirty();
+        room_prefs.markChanged();
         if (!saveRoomSettings()) {
           room_prefs.copyValuesFrom(previous);
           strcpy(reply, "Room save failed; live settings rolled back and staged edits retained.");
