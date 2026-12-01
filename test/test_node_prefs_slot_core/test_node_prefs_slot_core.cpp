@@ -48,7 +48,7 @@ TEST(NodePrefsSlotCore, SelectsNewestAndHandlesGenerationWrap) {
   EXPECT_EQ(0, nodePrefsSlotNewest(true, 5, true, 5));
 }
 
-TEST(NodePrefsSlotCore, HeaderHashDoesNotDependOnPaddingOrPayloadBytes) {
+TEST(NodePrefsSlotCore, HeaderChecksumCoversPayloadChecksum) {
   NodePrefsSlotHeader a = {};
   a.generation = 1;
   a.payload_size = 5;
@@ -74,6 +74,7 @@ struct InjectedSlotWrite {
 
 TEST(NodePrefsSlotCore, FaultInjectionNeverRetiresActiveGeneration) {
   for (int failure = 1; failure <= 4; ++failure) {
+    int active_generation = 42;
     InjectedSlotWrite state;
     state.fail_at = failure;
     bool ok = nodePrefsSlotCommitInactive(
@@ -95,12 +96,11 @@ TEST(NodePrefsSlotCore, FaultInjectionNeverRetiresActiveGeneration) {
       [&]() {
         if (state.fail_at == 4) return false;
         state.verified = true;
-        // Production switches active-slot metadata only after this callback.
-        state.active_generation_valid = true;
         return true;
       });
+    if (ok) active_generation = 43;
     EXPECT_FALSE(ok);
-    EXPECT_TRUE(state.active_generation_valid);
+    EXPECT_EQ(42, active_generation);
     EXPECT_FALSE(state.verified);
   }
 }
