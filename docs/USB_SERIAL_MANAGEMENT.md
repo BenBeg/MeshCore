@@ -13,7 +13,7 @@ The Repeater remains the primary application. Management, Room Server work, diag
 1. Use a USB-C **data** cable to connect the SenseCAP P1-Pro to the computer. A charge-only cable will power the board but will not create a serial port.
 2. Open a serial-terminal application (for example, PuTTY or Tera Term on Windows, or a serial terminal such as `screen` on macOS/Linux) and select the serial/COM device that appears when the board is connected.
 3. Set **115200 baud, 8 data bits, no parity, 1 stop bit (8N1)**. Use CR or CRLF line endings. Turn **local echo off** because the firmware echoes typed characters.
-4. Open the port, then press Enter once if the prompt appears inactive. The existing firmware accepts line-oriented commands; it does not yet present the planned numbered configuration menu.
+4. Open the port, then press Enter once if the prompt appears inactive. The firmware provides a numbered navigation menu and a number-selected staged settings editor.
 
 Port discovery:
 - **Windows:** Device Manager → Ports (COM & LPT); select the new COM port.
@@ -41,20 +41,19 @@ Type `menu` at the USB prompt. The numbered menu is a non-blocking navigation an
 Use `back`, `0`, `help` or `?` to return to the menu; use `exit` or
 `quit` to return to the existing CLI. Diagnostic commands such as
 `diag status` pass through to the existing diagnostic handler while the menu
-is open. On page 2, use `edit ...` to stage supported Repeater settings, `show` to review, and `apply` to save through the normal single-file `/prefs.json` path. On page 9, `save` still saves the current live preferences.
+is open. On page 2, select a setting by its number, enter the requested value, use `show` to review, and `apply` to save through the normal single-file `/prefs.json` path. On page 9, `save` still saves the current live preferences.
 
 The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until `apply`; invalid values are rejected without changing the staged value. `apply` uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, independent Room credentials, backup/restore, typed destructive-action confirmations and reboot controls are not yet available. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.
 
 ### Edit Repeater settings from USB
 
-Open the menu with `menu`, then select page `2`. Supported staged edits:
+Open the menu with `menu`, then select page `2`. Settings are selected directly by number; no edit command or setting name is required. The example selects local advertisement interval (setting 3) and stages 2 minutes. Enter 0 to disable it, or an even value from 2 to 240. Select 1 for name, 2 for forwarding, 4 for flood interval, or 5 for power saving, then enter the prompted value. Type back to cancel a pending value prompt:
 
 ```text
-edit name Hill_Node
-edit repeat off
-edit advert.interval 120
-edit flood.advert.interval 24
-edit powersaving on
+menu
+2
+3
+2
 show
 apply
 ```
@@ -204,8 +203,7 @@ packet queues are empty; at most one durable Room operation runs per idle loop
 pass. Room TX uses the lowest queue priority so Repeater forwarding/control
 always wins. Failed posts remain queued for a timed retry.
 
-The numbered USB configuration menu and its staged-edit workflow remain
-unimplemented. Before exposing editable settings, the menu still needs staged
+The numbered USB configuration menu and staged-edit workflow are implemented for the limited Repeater settings subset. The page-2 editor is menu-driven: choose a numbered setting, enter its value at the prompt, review with show, then apply or discard. Before exposing editable settings, the menu still needs staged
 input validation, safe import/export framing, typed confirmation for defaults
 and destructive actions, credential redaction, and native tests for its parser
 and configuration-transfer state machine. These are menu prerequisites, not
@@ -218,7 +216,7 @@ The combined Repeater uses the `NodePrefs` declared in `src/helpers/CommonCLI.h`
 
 ## Staged Repeater editor implementation — 2026-12-02
 
-The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 60–240 minutes because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.
+The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Users select settings by number and enter prompted values; they do not need to type edit commands or setting names. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 2–240 minutes for USB lab use because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.
 
 The editor does not modify live preferences while the user is staging. `apply` snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. No credentials, identity, radio parameters, Room settings or ACL data are exposed.
 
