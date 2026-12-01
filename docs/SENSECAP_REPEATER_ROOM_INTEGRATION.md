@@ -69,6 +69,21 @@ Room ACL persistence is also deferred to an idle storage window and is postponed
 
 Use `room.post <message>` from the existing Repeater CLI or Room-admin CLI to enqueue a local Room post. The immediate response is `Queued`, not a durable-commit confirmation. The post is appended and verified later by `roomLoop()` during an idle storage window. The command reports an error if the Room service is unavailable, the message is empty, or the bounded queue is full.
 
+### Independent Room authentication settings
+
+Room authentication settings are stored separately from Repeater preferences in `/room_prefs.json` on the dedicated Room ExtraFS. The file contains the Room administrator password, Room guest password and read-only guest-access flag. Repeater credentials and Repeater contacts remain on InternalFS and are not used by Room login.
+
+On first startup after this change, the firmware copies the existing Room access values from the legacy shared preferences into the new Room settings file. It verifies the saved file before enabling Room service. If an existing Room settings file is corrupt and no verified backup can be recovered, Room service is disabled rather than silently replacing credentials. Settings updates use a verified temporary file and backup/restore sequence.
+
+Room-admin CLI commands:
+- `password <new-password>` changes only the Room administrator password.
+- `set guest.password <new-password>` changes only the Room guest password.
+- `set allow.read.only on|off` controls unauthenticated read-only guest access.
+- `get guest.password` reports only whether a guest password is configured; it never reveals the secret.
+- `get allow.read.only` reports the current read-only access setting.
+
+Passwords use the existing 15-character storage limit. When read-only guest access is enabled, clients without a matching admin or guest password can connect with guest/read-only permissions. When disabled, a valid Room admin or guest password is required. These commands are handled by the Room-admin command path and do not modify Repeater credentials. Failed persistence restores the previous in-memory Room settings.
+
 ## Repeater behavior that must remain unchanged
 
 - Full existing flood and direct forwarding, duplicate suppression, route-path handling, retransmit timing, airtime budgeting, CAD and rate limiting.
