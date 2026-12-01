@@ -118,6 +118,7 @@ public:
            memchr(guest_password, 0, sizeof(guest_password)) != NULL &&
            allow_read_only <= 1;
   }
+  void markChanged() { markDirty(); }
   void copyValuesFrom(const RoomServerPrefs& src) {
     memcpy(admin_password, src.admin_password, sizeof(admin_password));
     memcpy(guest_password, src.guest_password, sizeof(guest_password));
