@@ -13,6 +13,7 @@ struct RoomPostQueueEntry {
   uint32_t timestamp;
   uint32_t ack_hash;
   uint8_t path_hash_size;
+  uint8_t local;
   char text[TextCapacity];
 };
 
@@ -32,6 +33,7 @@ public:
   RoomPostQueueResult push(const Entry& entry) {
     for (size_t i = 0; i < _count; i++) {
       if (_items[i].timestamp == entry.timestamp &&
+          _items[i].local == entry.local &&
           memcmp(_items[i].author, entry.author, PubKeySize) == 0) {
         if (strcmp(_items[i].text, entry.text) != 0) return ROOM_POST_QUEUE_REJECTED;
         _items[i].ack_hash = entry.ack_hash;
