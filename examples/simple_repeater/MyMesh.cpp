@@ -522,7 +522,42 @@ void MyMesh::logRxRaw(float snr, float rssi, const uint8_t raw[], int len) {
 #endif
 }
 
+void MyMesh::recordDiagnostic(uint8_t level, uint8_t subsystem, uint16_t code,
+                               uint32_t arg0, uint32_t arg1) {
+  if (!diagnostic_filter.allows(level, subsystem)) return;
+  DiagnosticEvent event = {};
+  event.timestamp_ms = millis();
+  event.level = level;
+  event.subsystem = subsystem;
+  event.code = code;
+  event.arg0 = arg0;
+  event.arg1 = arg1;
+  diagnostic_history.push(event);
+  if (diagnostic_live && !diagnostic_events.push(event)) {
+    DiagnosticCounters::increment(diagnostic_counters.queue_drops);
+  }
+}
+
+bool MyMesh::setDiagnosticSubsystem(const char* name) {
+  if (!name || strcmp(name, "all") == 0) {
+    diagnostic_filter.enableAll();
+    return true;
+  }
+  static const char* names[DIAG_SUBSYSTEM_COUNT] = {
+    "system", "radio", "repeater", "room", "storage", "access", "queue", "power"
+  };
+  for (uint8_t i = 0; i < DIAG_SUBSYSTEM_COUNT; ++i) {
+    if (strcmp(name, names[i]) == 0) {
+      diagnostic_filter.enableOnly(i);
+      return true;
+    }
+  }
+  return false;
+}
+
 void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
+  DiagnosticCounters::increment(diagnostic_counters.rx_packets);
+  recordDiagnostic(DIAG_LEVEL_DEBUG, DIAG_SUBSYSTEM_RADIO, 1, pkt->getPayloadType(), (uint32_t)len);
 #ifdef WITH_BRIDGE
   if (_prefs.bridge_pkt_src == 1) {
     bridge.sendPacket(pkt);
@@ -549,6 +584,8 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
 }
 
 void MyMesh::logTx(mesh::Packet *pkt, int len) {
+  DiagnosticCounters::increment(diagnostic_counters.tx_packets);
+  recordDiagnostic(DIAG_LEVEL_DEBUG, DIAG_SUBSYSTEM_RADIO, 2, pkt->getPayloadType(), (uint32_t)len);
 #ifdef WITH_BRIDGE
   if (_prefs.bridge_pkt_src == 0) {
     bridge.sendPacket(pkt);
@@ -574,6 +611,8 @@ void MyMesh::logTx(mesh::Packet *pkt, int len) {
 }
 
 void MyMesh::logTxFail(mesh::Packet *pkt, int len) {
+  DiagnosticCounters::increment(diagnostic_counters.rejected_packets);
+  recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_RADIO, 3, pkt->getPayloadType(), (uint32_t)len);
   if (_logging) {
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
@@ -600,6 +639,7 @@ uint32_t MyMesh::getDirectRetransmitDelay(const mesh::Packet *packet) {
 }
 
 mesh::DispatcherAction MyMesh::onRecvPacket(mesh::Packet* pkt) {
+  recordDiagnostic(DIAG_LEVEL_TRACE, DIAG_SUBSYSTEM_REPEATER, 1, pkt->getPayloadType(), pkt->payload_len);
   if (pkt->getRouteType() == ROUTE_TYPE_TRANSPORT_FLOOD) {
     recv_pkt_region = region_map.findMatch(pkt, REGION_DENY_FLOOD);
   } else if (pkt->getRouteType() == ROUTE_TYPE_FLOOD) {
@@ -1209,9 +1249,14 @@ void MyMesh::processRoomPostQueue() {
   // attempt. Otherwise persist and verify before advancing the replay guard.
   if (pending.timestamp > client->last_timestamp) {
     if (!roomAddPost(client, pending.text)) {
+      DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
+      DiagnosticCounters::increment(diagnostic_counters.storage_failures);
+      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
       MESH_DEBUG_PRINTLN("WARNING: Room post commit failed; sender must retry");
       return;
     }
+    DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
+    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
     client->last_timestamp = pending.timestamp;
   }
 
@@ -1264,6 +1309,8 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
       memcpy(pending.text, &data[5], text_len);
       pending.text[text_len] = 0;
       if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        DiagnosticCounters::increment(diagnostic_counters.queue_drops);
+        recordDiagnostic(DIAG_LEVEL_WARN, DIAG_SUBSYSTEM_QUEUE, 1, room_pending_posts.size(), ROOM_PENDING_POST_QUEUE_CAPACITY);
         MESH_DEBUG_PRINTLN("Room post queue full or conflicting retry; withholding ACK");
       }
       return;
@@ -1727,6 +1774,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   dirty_contacts_expiry = 0;
   set_radio_at = revert_radio_at = 0;
   _logging = false;
+  diagnostic_live = false;
   region_load_active = false;
   recv_pkt_region = NULL;
 
@@ -2196,6 +2244,34 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
       else strcpy(reply, "ERR room storage unavailable");
     }
 #endif
+  } else if (sender_timestamp == 0 && strncmp(command, "diag ", 5) == 0) {
+    char* arg = command + 5;
+    if (strcmp(arg, "on") == 0) { diagnostic_live = true; strcpy(reply, "Live diagnostics ON"); }
+    else if (strcmp(arg, "off") == 0) { diagnostic_live = false; strcpy(reply, "Live diagnostics OFF"); }
+    else if (strncmp(arg, "level ", 6) == 0) {
+      int level = atoi(arg + 6);
+      if (level < DIAG_LEVEL_ERROR || level > DIAG_LEVEL_TRACE) strcpy(reply, "ERR level must be 0-4");
+      else { diagnostic_filter.minimum_level = (uint8_t)level; strcpy(reply, "OK"); }
+    } else if (strncmp(arg, "filter ", 7) == 0) {
+      strcpy(reply, setDiagnosticSubsystem(arg + 7) ? "OK" : "ERR unknown subsystem");
+    } else if (strcmp(arg, "status") == 0 || strcmp(arg, "stats") == 0) {
+      snprintf(reply, 160, "live:%s history:%u stream:%u dropped:%lu rx:%lu tx:%lu room_ok:%lu room_fail:%lu storage_fail:%lu",
+        diagnostic_live ? "on" : "off", (unsigned)diagnostic_history.size(), (unsigned)diagnostic_events.size(),
+        (unsigned long)diagnostic_events.droppedCount(), (unsigned long)diagnostic_counters.rx_packets,
+        (unsigned long)diagnostic_counters.tx_packets, (unsigned long)diagnostic_counters.room_posts_committed,
+        (unsigned long)diagnostic_counters.room_posts_failed, (unsigned long)diagnostic_counters.storage_failures);
+    } else if (strcmp(arg, "history") == 0) {
+      DiagnosticEvent event = {};
+      for (size_t i = 0; i < diagnostic_history.size(); ++i) {
+        if (diagnostic_history.get(i, event)) Serial.printf("[%lu] L%u S%u C%u a=%lu b=%lu\\n",
+          (unsigned long)event.timestamp_ms, event.level, event.subsystem, event.code,
+          (unsigned long)event.arg0, (unsigned long)event.arg1);
+      }
+      strcpy(reply, "History complete");
+    } else if (strcmp(arg, "clear") == 0) {
+      diagnostic_events.clear(); diagnostic_history.clear(); diagnostic_counters.reset();
+      strcpy(reply, "Diagnostics cleared");
+    } else strcpy(reply, "diag: on|off|level 0-4|filter name|status|history|clear");
   } else if (memcmp(command, "discover.neighbors", 18) == 0) {
     const char* sub = command + 18;
     while (*sub == ' ') sub++;
