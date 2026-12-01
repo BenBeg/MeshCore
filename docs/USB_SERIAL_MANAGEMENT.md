@@ -81,7 +81,7 @@ The menu is a non-blocking serial state machine layered over the existing local 
 - Display current values, staged changes, validation errors and reboot requirements.
 - Preserve the existing NodePrefs JSON serializer and existing CLI commands where possible.
 - Validate all input before changing active preferences.
-- Persist through a verified temporary-file / read-back / replacement transaction; retain the prior valid configuration if validation or write verification fails.
+- Persist through a verified two-slot transaction; retain the prior valid configuration if validation or write verification fails. The current /prefs.json writer is not yet suitable for editable settings, and a failed save must leave the in-memory preferences dirty.
 - Export a redacted configuration by default. A separate, explicit local-console confirmation is required to export secrets.
 - Import uses a bounded transfer buffer and explicit framing/length validation; never parse an incomplete transfer or apply a partial configuration.
 - Restore defaults requires a typed confirmation and creates a recoverable backup first.

@@ -256,3 +256,12 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 - The Room service's current enable state is derived from successful distinct Room filesystem initialization; it is not yet an independent persisted user preference. Do not present it as a configurable toggle until boot/recovery semantics are designed and tested.
 - CI on commit `707a3c1217c7ae180540c2665b169063dcea0fa2`: native unit-test workflow passed. The full PR firmware/resource matrix was still running at the time of inspection; SenseCAP target was in progress. No new resource figures claimed.
 - No hardware flashing, RF transmission, or PR merge performed. PR #1 remains draft.
+
+
+## Development log — preference dirty-state preservation (2026-12-01)
+
+**Change:** the Repeater save callback now reports whether the filesystem writer succeeded. `CommonCLI` clears the in-memory preference dirty flag only after a successful save; a failed save leaves the configuration marked dirty so the failure cannot be silently treated as persisted.
+
+**Scope:** this is a correctness fix to the existing save-result contract, not the transactional two-slot persistence implementation. The current single-file `/prefs.json` writer still has platform-specific remove/overwrite behavior and is not yet safe for exposing configuration editing. The two-slot persistence gate remains in force.
+
+**Verification:** source-level change; native tests and the firmware matrix are required on the resulting commit. No hardware writes or RF tests were performed.

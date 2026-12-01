@@ -242,7 +242,8 @@ public:
 
 class CommonCLICallbacks {
 public:
-  virtual void savePrefs() = 0;
+  // Return false when persistence fails so callers retain the dirty state.
+  virtual bool savePrefs() = 0;
   virtual const char* getFirmwareVer() = 0;
   virtual const char* getBuildDate() = 0;
   virtual const char* getRole() = 0;
