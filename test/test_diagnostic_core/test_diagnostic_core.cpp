@@ -77,3 +77,8 @@ TEST(DiagnosticCounters, SaturatesInsteadOfWrapping) {
   EXPECT_EQ(0U, counters.rx_packets);
   EXPECT_EQ(0U, counters.room_posts_committed);
 }
+
+int main(int argc, char **argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}
