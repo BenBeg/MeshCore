@@ -185,7 +185,7 @@ The menu is a non-blocking serial state machine layered over the existing local 
 
 ## Implementation status — 2026-12-01
 
-The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level navigation and initial staged Repeater editor are implemented. Transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
+The fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level navigation, staged Repeater editor and independent Room settings editor are implemented. Transactional config transfer, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
 
 
 ## Configuration persistence
@@ -213,7 +213,7 @@ The combined Repeater uses the `NodePrefs` declared in `src/helpers/CommonCLI.h`
 
 The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Users select settings by number and enter prompted values; they do not need to type edit commands or setting names. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 2–240 minutes for USB lab use because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.
 
-The editor does not modify live preferences while the user is staging. `apply` snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. No credentials, identity, radio parameters, Room settings or ACL data are exposed.
+The editor does not modify live preferences while the user is staging. `apply` snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. The page-2 Repeater editor does not expose credentials, identity, radio parameters, Room settings or ACL data.
 
 The ordinary upstream CLI remains unchanged and continues its existing immediate-save behavior. The new editor is dispatched only from the physical USB serial path; it is not available through MeshCore admin or Ethernet command handling. Native parser tests cover supported values, malformed inputs, boundaries, unknown keys and integer overflow. Full CI on the exact implementation commit is required before considering this increment complete.
 
