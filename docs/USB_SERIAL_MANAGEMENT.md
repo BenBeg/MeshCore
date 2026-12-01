@@ -24,13 +24,12 @@ If no port appears, try a known data-capable cable and another USB port. Board/O
 
 ### Open the management menu
 
-Type `menu` at the USB prompt. The numbered menu is a non-blocking, read-only
-navigation layer over the existing Repeater state:
+Type `menu` at the USB prompt. The numbered menu is a non-blocking navigation and staged-configuration layer over the existing Repeater state:
 
 | Key | Page |
 |---|---|
 | `1` | System overview |
-| `2` | Repeater radio/forwarding summary |
+| `2` | Repeater configuration and staged editor |
 | `3` | Room service and journal status |
 | `4` | Repeater and Room ACL counts |
 | `5` | Filesystem and journal status |
@@ -42,14 +41,9 @@ navigation layer over the existing Repeater state:
 Use `back`, `0`, `help` or `?` to return to the menu; use `exit` or
 `quit` to return to the existing CLI. Diagnostic commands such as
 `diag status` pass through to the existing diagnostic handler while the menu
-is open. On page 9, type `save` to commit the current preferences through the
-normal single-file `/prefs.json` save path.
+is open. On page 2, use `edit ...` to stage supported Repeater settings, `show` to review, and `apply` to save through the normal single-file `/prefs.json` path. On page 9, `save` still saves the current live preferences.
 
-This first menu increment is deliberately read-only: staged configuration
-editing, Room enable/disable and independent Room credentials, backup/restore,
-typed destructive-action confirmations and reboot controls are not yet
-available. Do not treat a displayed status page as proof of live hardware
-telemetry or filesystem write health.
+The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until `apply`; invalid values are rejected without changing the staged value. `apply` uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, independent Room credentials, backup/restore, typed destructive-action confirmations and reboot controls are not yet available. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.
 
 ### Edit Repeater settings from USB
 
@@ -58,7 +52,7 @@ Open the menu with `menu`, then select page `2`. Supported staged edits:
 ```text
 edit name Hill_Node
 edit repeat off
-edit advert.interval 30
+edit advert.interval 120
 edit flood.advert.interval 24
 edit powersaving on
 show
@@ -67,7 +61,7 @@ apply
 
 - `edit name`: follows the existing upstream Repeater CLI's forbidden-character rules and the 31-character storage limit.
 - `edit repeat`: `on` or `off`.
-- `edit advert.interval`: `0` (disabled) or an even number from 6 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit.
+- `edit advert.interval`: `0` (disabled) or an even number from 60 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit.
 - `edit flood.advert.interval`: `0` (disabled) or 3 to 168 hours.
 - `edit powersaving`: `on` or `off`.
 - `show`: reports whether the values are staged, live-but-unsaved, or saved. It never prints passwords or keys.
@@ -193,7 +187,7 @@ The menu is a non-blocking serial state machine layered over the existing local 
 
 ## Implementation status — 2026-12-01
 
-The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The read-only top-level navigation is now implemented. Staged editing, transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
+The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level navigation and initial staged Repeater editor are implemented. Transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
 
 
 ## Configuration persistence
