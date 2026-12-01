@@ -132,7 +132,10 @@ The menu is a non-blocking serial state machine layered over the existing local 
 The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level menu, transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
 
 
-## Configuration persistence safety gate
+## Configuration persistence
+
+The Repeater's actual `NodePrefs` now uses verified two-slot persistence; see [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md) for the save, recovery and legacy-migration contract.
+ safety gate
 
 Source inspection found that the current upstream `CommonCLI::savePrefs(FILESYSTEM*)` implementation is not transactional: on NRF52/STM32 it removes `/prefs.json` before opening the replacement, and the higher-level save callback does not propagate the write result before clearing the dirty state. The USB menu must **not** use this path for user edits until a verified recoverable write strategy is implemented.
 
