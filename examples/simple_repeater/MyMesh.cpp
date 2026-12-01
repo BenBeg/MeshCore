@@ -1389,9 +1389,12 @@ void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
 void MyMesh::roomLoop() {
   if (!room_service_enabled) return;
 
-  // One durable Room post transaction per loop pass. Dispatcher::loop() runs
-  // before this method, giving queued Repeater traffic first scheduling access.
-  processRoomPostQueue();
+  // One durable Room post transaction per loop pass, and only while the
+  // radio is back in RX mode with no queued packet awaiting TX. Dispatcher
+  // therefore gets first claim on forwarding/control traffic and airtime.
+  if (_radio->isReceiving() && _mgr->getOutboundTotal() == 0) {
+    processRoomPostQueue();
+  }
   if (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
     if (room_acl.saveAtomic(_room_fs)) {
       room_dirty_contacts_expiry = 0;
