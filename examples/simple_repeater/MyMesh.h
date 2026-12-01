@@ -35,6 +35,7 @@
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/RegionMap.h>
 #include <helpers/RoutingPolicy.h>
+#include <helpers/RoomPostQueueCore.h>
 #include "RateLimiter.h"
 
 #ifdef WITH_BRIDGE
@@ -87,6 +88,7 @@ struct NeighbourInfo {
 #define ROOM_TX_PRIORITY 4  // lower priority than Repeater forwarding/control (queue selects the lowest value)
 #define ROOM_MAX_PENDING_TX 4
 #define ROOM_RESERVED_FREE_PACKETS 4
+#define ROOM_PENDING_POST_QUEUE_CAPACITY 2
 
 struct RoomPostInfo {
   mesh::Identity author;
@@ -140,6 +142,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint32_t room_journal_generation, room_next_sequence, room_journal_size;
   bool room_journal_ready, room_journal_needs_compact;
   RoomPostInfo room_posts[ROOM_MAX_UNSYNCED_POSTS];
+  RoomPostQueue<ROOM_PENDING_POST_QUEUE_CAPACITY, PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> room_pending_posts;
 #if defined(WITH_RS232_BRIDGE)
   RS232Bridge bridge;
 #elif defined(WITH_ESPNOW_BRIDGE)
@@ -155,6 +158,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   mesh::Packet* createSelfAdvert();
   mesh::Packet* createRoomAdvert();
   bool roomAddPost(ClientInfo* client, const char* text);
+  void processRoomPostQueue();
   bool roomStorePost(const mesh::Identity& author, const char* text);
   void loadRoomPosts();
   bool compactRoomPosts();
