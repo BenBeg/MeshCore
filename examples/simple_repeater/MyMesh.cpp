@@ -1241,14 +1241,13 @@ void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
     client = room_acl.putClient(sender, 0);
     if (!client || timestamp <= client->last_timestamp) return;
     client->last_timestamp = timestamp;
-    room_dirty_contacts_expiry = futureMillis(100);
     client->extra.room.sync_since = sync_since;
     client->extra.room.pending_ack = 0;
     client->extra.room.push_failures = 0;
     client->last_activity = getRTCClock()->getCurrentTime();
     client->permissions = (client->permissions & ~0x03) | perm;
     memcpy(client->shared_secret, secret, PUB_KEY_SIZE);
-    room_dirty_contacts_expiry = futureMillis(5000);
+    room_dirty_contacts_expiry = futureMillis(100);
   }
   if (packet->isRouteFlood() && client->out_path_len != OUT_PATH_UNKNOWN) {
     client->out_path_len = OUT_PATH_UNKNOWN;
