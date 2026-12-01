@@ -23,6 +23,14 @@ enum RoomPostQueueResult {
   ROOM_POST_QUEUE_UPDATED = 2
 };
 
+inline bool roomStorageWindowOpen(bool receiving, int outbound_count, int inbound_count) {
+  return receiving && outbound_count == 0 && inbound_count == 0;
+}
+
+inline bool roomContactsSaveAllowed(bool storage_window, bool did_storage_work, bool posts_pending) {
+  return storage_window && !did_storage_work && !posts_pending;
+}
+
 template <size_t Capacity, size_t PubKeySize, size_t TextCapacity>
 class RoomPostQueue {
 public:
