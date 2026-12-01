@@ -262,7 +262,7 @@ The lab protocol uses the selected North American preset (910.525 MHz, SF7, 62.5
 
 **Change:** the Repeater and standalone Room Server save callbacks now report whether the filesystem writer succeeded. `CommonCLI` clears the in-memory preference dirty flag only after a successful save; a failed save leaves the configuration marked dirty so the failure cannot be silently treated as persisted.
 
-**Scope at that point:** this was a correctness fix to the save-result contract, before the transactional two-slot implementation was added. The then-current single-file `/prefs.json` writer still had platform-specific remove/overwrite behavior; that writer has since been replaced by the two-slot path documented below.
+**Scope at that point:** this was a correctness fix to the save-result contract, before the transactional two-slot implementation was added. The then-current single-file `/prefs.json` writer still had platform-specific remove/overwrite behavior. A two-slot experiment was added afterward and then removed on 2026-12-01; the current implementation is again the simple single-file path described in `docs/PREFS_PERSISTENCE.md`.
 
 **Verification:** source-level change; native tests and the firmware matrix are required on the resulting commit. No hardware writes or RF tests were performed.
 
@@ -276,7 +276,7 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 **Serializer source clarification:** the combined Repeater's actual `NodePrefs` type is declared in `src/helpers/CommonCLI.h` and is used by `examples/simple_repeater/MyMesh.h`. `examples/companion_radio/NodePrefs.h` is a separate Companion application type and is not the Repeater preferences object. Persistence work must target the CommonCLI/Repeater `NodePrefs` path, preserving its existing serializer and CLI compatibility.
 
 
-## 2026-12-01 — Transaction-safe Repeater NodePrefs slots
+## 2026-12-01 — Transaction-safe Repeater NodePrefs slots (subsequently removed)
 
 - Added the versioned `NodePrefsSlotHeader` envelope and native validation/generation tests. The format preserves the existing JSON serializer payload and caps it at 4096 bytes.
 - Integrated two-slot save/load into the shared `CommonCLI` persistence path used by the Repeater. Saves remove/write only the inactive slot, detect short serializer writes, finalize the header after payload close, then reopen, verify exact size/checksums and parse into a temporary `NodePrefs` before changing active-slot metadata.
