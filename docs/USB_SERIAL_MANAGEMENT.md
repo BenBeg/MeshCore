@@ -66,7 +66,7 @@ apply
 - `apply`: validates the staged model, applies it, and saves with the existing NodePrefs serializer. If persistence fails, live settings are restored and the staged edits remain available for retry or discard.
 - `discard`: drops staged edits and reloads the current live preferences.
 
-This initial editor intentionally excludes credentials, identity, radio parameters, Room settings, ACLs and destructive storage operations. Those need dedicated validation and authorization. The upstream serial CLI remains available after `exit` and retains its existing immediate-save behavior.
+The initial Repeater editor excludes credentials, identity, radio parameters, ACLs and destructive storage operations. Room credentials and guest access use a separate page with independent staging, validation and persistence. The upstream serial CLI remains available after `exit` and retains its existing immediate-save behavior.
 
 ### Submit a local Room post
 
@@ -116,7 +116,7 @@ The numeric event fields are compact diagnostic metadata, not decoded packet con
 
 ### Current limitation
 
-The numbered management navigation, staged editing for the limited Repeater setting subset, and diagnostic commands are available in the current firmware. Transactional backup/restore and guided self-test are still **not implemented**. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
+The numbered management navigation, staged Repeater settings, independent Room authentication settings and diagnostic commands are available in the current firmware. Transactional backup/restore and guided self-test are still **not implemented**. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
 
 ## Planned top-level menu
 
@@ -202,11 +202,7 @@ packet queues are empty; at most one durable Room operation runs per idle loop
 pass. Room TX uses the lowest queue priority so Repeater forwarding/control
 always wins. Failed posts remain queued for a timed retry.
 
-The numbered USB configuration menu and staged-edit workflow are implemented for the limited Repeater settings subset. The page-2 editor is menu-driven: choose a numbered setting, enter its value at the prompt, review with show, then apply or discard. Before exposing editable settings, the menu still needs staged
-input validation, safe import/export framing, typed confirmation for defaults
-and destructive actions, credential redaction, and native tests for its parser
-and configuration-transfer state machine. These are menu prerequisites, not
-a remaining persistence gate.
+The numbered USB configuration menu has two independent staged editors. Page 2 controls the selected Repeater settings; page 3 controls Room admin password, guest password and password-free read-only guest access. Choose a numbered setting, enter its value at the prompt, review with show, then apply or discard. Room passwords are never echoed by show or the page summary. Room changes use the dedicated /room_prefs.json persistence path and roll back in-memory settings if saving fails. Native parser tests cover password length/character rules and read-only values. Transactional backup/restore, safe config import/export and typed confirmation for destructive actions remain future work.
 
 ## Source-of-truth clarification
 
@@ -220,3 +216,16 @@ The menu's page 2 now supports a fixed-size staging model for node name, forward
 The editor does not modify live preferences while the user is staging. `apply` snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. No credentials, identity, radio parameters, Room settings or ACL data are exposed.
 
 The ordinary upstream CLI remains unchanged and continues its existing immediate-save behavior. The new editor is dispatched only from the physical USB serial path; it is not available through MeshCore admin or Ethernet command handling. Native parser tests cover supported values, malformed inputs, boundaries, unknown keys and integer overflow. Full CI on the exact implementation commit is required before considering this increment complete.
+
+
+## Independent Room settings USB editor
+
+From the numbered menu, select page **3 — Room Server configuration**. The page offers:
+
+| Selection | Setting | Input |
+|---|---|---|
+| `1` | Room administrator password | 1–15 printable non-space ASCII characters |
+| `2` | Room guest password | 1–15 printable non-space ASCII characters, or `none` to clear |
+| `3` | Password-free read-only guests | `on` or `off` |
+
+The editor stages values in RAM. Use `show` to review status (passwords are reported only as configured/not set), `apply` to persist, or `discard` to reload saved settings. `back` cancels a pending value prompt. A failed save restores the previous live Room settings and retains the staged values for retry. These settings are stored independently from Repeater credentials and use the dedicated Room filesystem. The page is unavailable when Room startup/settings initialization failed; Repeater operation remains available.
