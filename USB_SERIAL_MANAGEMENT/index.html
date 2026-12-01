@@ -1,0 +1,1536 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the open source MeshCore firmware">
+      
+      
+      
+        <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/USB_SERIAL_MANAGEMENT/">
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../cli_commands/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>SenseCAP P1-Pro USB-C management and laboratory diagnostics - MeshCore Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../_stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sensecap-p1-pro-usb-c-management-and-laboratory-diagnostics" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MeshCore Docs" class="md-header__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MeshCore Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SenseCAP P1-Pro USB-C management and laboratory diagnostics
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MeshCore Docs" class="md-nav__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    MeshCore Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#purpose-and-operating-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Purpose and operating contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#using-the-usb-c-serial-interface-current-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using the USB-C serial interface (current firmware)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Using the USB-C serial interface (current firmware)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-the-management-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open the management menu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#edit-repeater-settings-from-usb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edit Repeater settings from USB
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#submit-a-local-room-post" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Submit a local Room post
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#available-live-diagnostic-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Available live diagnostic commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suggested-first-lab-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suggested first lab session
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current-limitation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current limitation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#planned-top-level-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planned top-level menu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration behavior
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#live-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-test-and-rf-free-diagnostic-test-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Self-test and RF-free diagnostic test mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-and-power-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage and power management
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verification-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification gates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-status-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation status — 2026-12-01
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration persistence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#source-of-truth-clarification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source-of-truth clarification
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#staged-repeater-editor-implementation-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Staged Repeater editor implementation — 2026-12-02
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#independent-room-settings-usb-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Independent Room settings USB editor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli_commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequently Asked Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiss_modem_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshCore KISS Modem Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nrf52_power_management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nRF52 Power Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../number_allocations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Number Allocations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packet_format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packet Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../payloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Payload Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qr_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR Codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../radio_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_binary_frames/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats Binary Frame Structures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal_chat_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal Chat CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#purpose-and-operating-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Purpose and operating contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#using-the-usb-c-serial-interface-current-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using the USB-C serial interface (current firmware)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Using the USB-C serial interface (current firmware)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-the-management-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open the management menu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#edit-repeater-settings-from-usb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edit Repeater settings from USB
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#submit-a-local-room-post" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Submit a local Room post
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#available-live-diagnostic-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Available live diagnostic commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suggested-first-lab-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suggested first lab session
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current-limitation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current limitation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#planned-top-level-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planned top-level menu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration behavior
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#live-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-test-and-rf-free-diagnostic-test-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Self-test and RF-free diagnostic test mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-and-power-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage and power management
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verification-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification gates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-status-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation status — 2026-12-01
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration persistence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#source-of-truth-clarification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source-of-truth clarification
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#staged-repeater-editor-implementation-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Staged Repeater editor implementation — 2026-12-02
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#independent-room-settings-usb-editor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Independent Room settings USB editor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/meshcore-dev/meshcore/edit/main/docs/USB_SERIAL_MANAGEMENT.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="sensecap-p1-pro-usb-c-management-and-laboratory-diagnostics">SenseCAP P1-Pro USB-C management and laboratory diagnostics</h1>
+<h2 id="purpose-and-operating-contract">Purpose and operating contract</h2>
+<p>Provide a standalone, computer-connected management interface for the SenseCAP P1-Pro combined MeshCore Repeater + Room Server. It uses the existing USB-C serial connection at 115200 baud, 8 data bits, no parity, 1 stop bit (8N1). It does not require a MeshCore phone-app change, display, network connection, or additional hardware.</p>
+<p>The Repeater remains the primary application. Management, Room Server work, diagnostic output and test facilities must never block the main loop, starve the radio dispatcher, or weaken the existing bounded Room transmit/storage policy.</p>
+<h2 id="using-the-usb-c-serial-interface-current-firmware">Using the USB-C serial interface (current firmware)</h2>
+<h3 id="connect">Connect</h3>
+<ol>
+<li>Use a USB-C <strong>data</strong> cable to connect the SenseCAP P1-Pro to the computer. A charge-only cable will power the board but will not create a serial port.</li>
+<li>Open a serial-terminal application (for example, PuTTY or Tera Term on Windows, or a serial terminal such as <code>screen</code> on macOS/Linux) and select the serial/COM device that appears when the board is connected.</li>
+<li>Set <strong>115200 baud, 8 data bits, no parity, 1 stop bit (8N1)</strong>. Use CR or CRLF line endings. Firmware echoes all typed input, including Room admin/guest passwords, so the operator can verify characters while typing. Turn <strong>local echo off</strong> in the terminal application to avoid duplicate characters.</li>
+<li>Open the port, then press Enter once if the prompt appears inactive. The firmware provides a numbered navigation menu and a number-selected staged settings editor.</li>
+</ol>
+<p>Port discovery:
+- <strong>Windows:</strong> Device Manager → Ports (COM &amp; LPT); select the new COM port.
+- <strong>macOS:</strong> inspect <code>/dev/cu.usb*</code> or <code>/dev/cu.usbmodem*</code>.
+- <strong>Linux:</strong> inspect <code>/dev/ttyACM*</code> or <code>/dev/ttyUSB*</code>; the account may need serial-device group permission.</p>
+<p>If no port appears, try a known data-capable cable and another USB port. Board/OS driver requirements depend on the USB interface exposed by the installed firmware; do not assume a particular COM-port name.</p>
+<h3 id="open-the-management-menu">Open the management menu</h3>
+<p>Type <code>menu</code> at the USB prompt. The numbered menu is a non-blocking navigation and staged-configuration layer over the existing Repeater state:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>System overview</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Repeater configuration and staged editor</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>Room service and journal status</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td>Repeater and Room ACL counts</td>
+</tr>
+<tr>
+<td><code>5</code></td>
+<td>Filesystem and journal status</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td>Power-saving state (battery/charger telemetry is not exposed here)</td>
+</tr>
+<tr>
+<td><code>7</code></td>
+<td>Diagnostic command reference</td>
+</tr>
+<tr>
+<td><code>8</code></td>
+<td>Backup/restore status</td>
+</tr>
+<tr>
+<td><code>9</code></td>
+<td>Save current preferences</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>back</code>, <code>0</code>, <code>help</code> or <code>?</code> to return to the menu; use <code>exit</code> or
+<code>quit</code> to return to the existing CLI. Diagnostic commands such as
+<code>diag status</code> pass through to the existing diagnostic handler while the menu
+is open. On page 2, select a setting by its number, enter the requested value, use <code>show</code> to review, and <code>apply</code> to save through the normal single-file <code>/prefs.json</code> path. On page 9, <code>save</code> still saves the current live preferences.</p>
+<p>The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until <code>apply</code>; invalid values are rejected without changing the staged value. <code>apply</code> uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, backup/restore, typed destructive-action confirmations and reboot controls are not yet available. Independent Room credentials and read-only guest access are edited on page 3. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.</p>
+<h3 id="edit-repeater-settings-from-usb">Edit Repeater settings from USB</h3>
+<p>Open the menu with <code>menu</code>, then select page <code>2</code>. Settings are selected directly by number; no edit command or setting name is required. The example selects local advertisement interval (setting 3) and stages 2 minutes. Enter 0 to disable it, or an even value from 2 to 240. Select 1 for name, 2 for forwarding, 4 for flood interval, or 5 for power saving, then enter the prompted value. Type back to cancel a pending value prompt:</p>
+<pre><code class="language-text">menu
+2
+3
+2
+show
+apply
+</code></pre>
+<ul>
+<li>Name follows the upstream Repeater CLI's forbidden-character rules and 31-character storage limit.</li>
+<li>Forwarding and power saving accept <code>on</code> or <code>off</code>.</li>
+<li>Local advertisement accepts <code>0</code> (disabled) or an even number from 2 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit. The USB-only editor intentionally permits intervals below the stock CLI's 60-minute minimum for controlled lab testing; the stock CLI behavior is unchanged.</li>
+<li>Flood advertisement accepts <code>0</code> (disabled) or 3 to 168 hours.</li>
+<li><code>show</code>: reports whether the values are staged, live-but-unsaved, or saved. It never prints passwords or keys.</li>
+<li><code>apply</code>: validates the staged model, applies it, and saves with the existing NodePrefs serializer. If persistence fails, live settings are restored and the staged edits remain available for retry or discard.</li>
+<li><code>discard</code>: drops staged edits and reloads the current live preferences.</li>
+</ul>
+<p>The initial Repeater editor excludes credentials, identity, radio parameters, ACLs and destructive storage operations. Room credentials and guest access use a separate page with independent staging, validation and persistence. The upstream serial CLI remains available after <code>exit</code> and retains its existing immediate-save behavior.</p>
+<h3 id="submit-a-local-room-post">Submit a local Room post</h3>
+<p>From the ordinary Repeater CLI (exit the numbered menu first), enter:</p>
+<pre><code class="language-text">room.post &lt;message&gt;
+</code></pre>
+<p>The command returns <code>Queued</code> when the bounded local-post queue accepts the message. This is an enqueue confirmation, not proof that the journal write has completed. The main loop commits and read-back-verifies the post later, when the radio is receiving and both packet queues are empty. The local command does not provide a later per-post completion response; inspect the Room journal/post counters and diagnostics to confirm subsequent storage activity. An empty message or full pending queue returns an error. The same command is available to an authenticated Room administrator through the Room CLI.</p>
+<h3 id="available-live-diagnostic-commands">Available live diagnostic commands</h3>
+<p>Enter each command as a line in the terminal:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>diag status</code></td>
+<td>Shows live state, event history/stream depth, dropped-event count and current counters</td>
+</tr>
+<tr>
+<td><code>diag on</code></td>
+<td>Starts streaming diagnostic events to this USB serial terminal</td>
+</tr>
+<tr>
+<td><code>diag off</code></td>
+<td>Stops live event output; counters and recent history remain available</td>
+</tr>
+<tr>
+<td><code>diag level 0</code></td>
+<td>Errors only</td>
+</tr>
+<tr>
+<td><code>diag level 1</code></td>
+<td>Warnings and errors</td>
+</tr>
+<tr>
+<td><code>diag level 2</code></td>
+<td>Information, warnings and errors</td>
+</tr>
+<tr>
+<td><code>diag level 3</code></td>
+<td>Debug and more severe events</td>
+</tr>
+<tr>
+<td><code>diag level 4</code></td>
+<td>Trace and all more severe events</td>
+</tr>
+<tr>
+<td><code>diag filter radio</code></td>
+<td>Shows radio-subsystem events only</td>
+</tr>
+<tr>
+<td><code>diag filter room</code></td>
+<td>Shows Room Server events only</td>
+</tr>
+<tr>
+<td><code>diag filter storage</code></td>
+<td>Shows storage events only</td>
+</tr>
+<tr>
+<td><code>diag filter queue</code></td>
+<td>Shows queue events only</td>
+</tr>
+<tr>
+<td><code>diag filter repeater</code></td>
+<td>Shows Repeater events only</td>
+</tr>
+<tr>
+<td><code>diag filter access</code></td>
+<td>Shows access-control events only</td>
+</tr>
+<tr>
+<td><code>diag filter system</code> / <code>power</code></td>
+<td>Filters to the named subsystem</td>
+</tr>
+<tr>
+<td><code>diag filter all</code></td>
+<td>Re-enables all subsystems</td>
+</tr>
+<tr>
+<td><code>diag history</code></td>
+<td>Prints the retained recent-event history</td>
+</tr>
+<tr>
+<td><code>diag clear</code></td>
+<td>Clears event queues, history and diagnostic counters</td>
+</tr>
+</tbody>
+</table>
+<p>The numeric event fields are compact diagnostic metadata, not decoded packet contents. The current integration intentionally does not print credentials, private keys, shared secrets or decrypted message text. The live stream is bounded: if the computer cannot keep up, events may be dropped; check <code>diag status</code> for the drop count. The serial drain writes at most one event per main-loop pass.</p>
+<h3 id="suggested-first-lab-session">Suggested first lab session</h3>
+<ol>
+<li>Connect the board and confirm that the serial terminal is set to 115200 8N1.</li>
+<li>Run <code>diag status</code> to capture the starting counters.</li>
+<li>Run <code>diag level 2</code>, then <code>diag filter all</code>, then <code>diag on</code>.</li>
+<li>Reproduce one test condition at a time. For focused investigation, change the filter to <code>radio</code>, <code>room</code>, <code>storage</code> or <code>queue</code>.</li>
+<li>Run <code>diag off</code>, then <code>diag history</code> and <code>diag status</code> to review retained events and any dropped output.</li>
+<li>Save the terminal transcript with the firmware commit/build identifier when reporting a defect.</li>
+</ol>
+<h3 id="current-limitation">Current limitation</h3>
+<p>The numbered management navigation, staged Repeater settings, independent Room authentication settings and diagnostic commands are available in the current firmware. Transactional backup/restore and guided self-test are still <strong>not implemented</strong>. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.</p>
+<h2 id="planned-top-level-menu">Planned top-level menu</h2>
+<ol>
+<li>System overview</li>
+<li>Repeater configuration</li>
+<li>Room Server configuration</li>
+<li>Access control and credentials</li>
+<li>Storage management</li>
+<li>Power management</li>
+<li>Diagnostics and self-test</li>
+<li>Configuration backup / restore</li>
+<li>Save changes / reboot</li>
+</ol>
+<p>The menu is a non-blocking serial state machine layered over the existing local CLI. No menu interaction may wait synchronously for a user response. Existing CLI commands and the MeshCore phone protocol remain compatible.</p>
+<h2 id="configuration-behavior">Configuration behavior</h2>
+<ul>
+<li>Display current values, staged changes, validation errors and reboot requirements.</li>
+<li>Preserve the existing NodePrefs JSON serializer and existing CLI commands where possible.</li>
+<li>Validate all input before changing active preferences.</li>
+<li>Persist through the normal single-file <code>NodePrefs</code> save path documented in <a href="./PREFS_PERSISTENCE.md">PREFS_PERSISTENCE.md</a>; leave preferences dirty when the save callback reports failure; preference persistence is a simple single-file write.</li>
+<li>Export a redacted configuration by default. A separate, explicit local-console confirmation is required to export secrets.</li>
+<li>Import uses a bounded transfer buffer and explicit framing/length validation; never parse an incomplete transfer or apply a partial configuration.</li>
+<li>Restore defaults requires a typed confirmation and creates a recoverable backup first.</li>
+<li>Room enable/disable is a persistent Room preference. Repeater operation must remain available if Room identity, storage, configuration or service startup fails.</li>
+<li>Room administrator and guest credentials must be independent from Repeater credentials. Never display stored passwords in status output.</li>
+<li>Existing radio settings remain available, with a one-action project preset of 910.525 MHz, SF7, 62.5 kHz bandwidth, CR5. Do not expose safety-critical packet-pool or Room queue capacities as user settings.</li>
+</ul>
+<h2 id="live-diagnostics">Live diagnostics</h2>
+<ul>
+<li>Verbosity: errors, warnings, information, debug, trace.</li>
+<li>Subsystem filters: system, radio, Repeater, Room, storage, access control, queues, power.</li>
+<li>One monotonic millisecond timestamp for each event.</li>
+<li>Metadata-only packet events: payload type, length, route class, RSSI/SNR where available, and processing decision. No private payload logging by default.</li>
+<li>Room lifecycle events: received, validated, queued, committed, read-back verified, acknowledged, rejected, and storage failure.</li>
+<li>Repeater lifecycle events: receive, forwarding decision, transmit queued/completed/failed.</li>
+<li>Runtime metrics: RX/TX/forwarded/rejected counters, queue current/high-water, packet pool pressure, Room backlog, storage transaction duration, free heap / stack high-water where target APIs are proven reliable, and available power/battery telemetry.</li>
+<li>Fixed-size event storage, no heap allocation in event producers, no blocking serial writes in packet callbacks, and a bounded serial drain from the main loop.</li>
+<li>Separate recent-event history from the live serial stream so a failure can be inspected after the event occurs.</li>
+<li>Sensitive material (passwords, private keys, shared secrets, tokens, decrypted message text) must never be written to diagnostics.</li>
+</ul>
+<h2 id="self-test-and-rf-free-diagnostic-test-mode">Self-test and RF-free diagnostic test mode</h2>
+<ul>
+<li>Read-only self-test checks firmware/build identity, active radio configuration, service readiness, filesystem mount state, journal/ACL readability, queue invariants and available memory telemetry.</li>
+<li>RF-free simulator exercises invalid Room credentials, queue saturation, stale/replayed timestamps, storage append/verification failure, journal compaction failure and service-disable fallback using mocks or isolated in-memory test doubles.</li>
+<li>Simulator must not invoke radio transmit APIs, alter production persistent data, or change live queue limits.</li>
+<li>Clearly label simulated events so they cannot be mistaken for real network traffic.</li>
+</ul>
+<h2 id="storage-and-power-management">Storage and power management</h2>
+<ul>
+<li>Display filesystem mount/read/write health, journal generation/count/retention, Room queue depth, and ACL load state.</li>
+<li>Offer export of diagnostic logs and safe read-only integrity checks.</li>
+<li>Destructive format/erase/reinitialize actions require typed confirmation and must never be used as automatic recovery for nonblank/unreadable data.</li>
+<li>Display battery voltage, USB/external/solar power detection and charger state only where the board exposes those readings.</li>
+<li>Display power-saving state and pending work that prevents sleep. Do not claim estimated runtime unless a defensible power model is available.</li>
+</ul>
+<h2 id="verification-gates">Verification gates</h2>
+<ol>
+<li>Native tests for menu parser/state machine, config framing/validation, event queue/history, counters and fault simulator.</li>
+<li>Full firmware matrix and SenseCAP production/resource-audit builds.</li>
+<li>Review generated map/ELF sizes and stack-usage reports; compare added RAM/flash against recorded baseline.</li>
+<li>Verify no blocking serial writes or filesystem work in packet receive callbacks.</li>
+<li>Review command authorization: management/configuration/test commands are local USB serial only, never remotely callable through MeshCore admin CLI or Ethernet CLI.</li>
+<li>Bench-only USB terminal verification for menu navigation, save/reboot persistence, export/import round trip, live event chronology and output backpressure.</li>
+<li>Separate explicit user authorization is required before flashing hardware or transmitting RF.</li>
+</ol>
+<h2 id="implementation-status-2026-12-01">Implementation status — 2026-12-01</h2>
+<p>The fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level navigation, staged Repeater editor and independent Room settings editor are implemented. Transactional config transfer, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.</p>
+<h2 id="configuration-persistence">Configuration persistence</h2>
+<p>The Repeater's actual <code>NodePrefs</code> uses the existing single-file <code>/prefs.json</code>
+save/load path described in <a href="./PREFS_PERSISTENCE.md">PREFS_PERSISTENCE.md</a>.
+Transactional two-slot persistence was intentionally removed because these
+infrequently changed preferences are recoverable by reflashing and reconfiguring.</p>
+<p>Room <code>room.post</code> commands from both the local USB CLI and Room admin command
+path are copied into the bounded post queue. Journal writes/compaction and Room
+ACL saves are performed only when the radio is in RX mode and inbound/outbound
+packet queues are empty; at most one durable Room operation runs per idle loop
+pass. Room TX uses the lowest queue priority so Repeater forwarding/control
+always wins. Failed posts remain queued for a timed retry.</p>
+<p>The numbered USB configuration menu has two independent staged editors. Page 2 controls the selected Repeater settings; page 3 controls Room admin password, guest password and password-free read-only guest access. Choose a numbered setting, enter its value at the prompt, review with show, then apply or discard. Room passwords are never echoed by show or the page summary. Room changes use the dedicated /room_prefs.json persistence path and roll back in-memory settings if saving fails. Native parser tests cover password length/character rules and read-only values. Transactional backup/restore, safe config import/export and typed confirmation for destructive actions remain future work.</p>
+<h2 id="source-of-truth-clarification">Source-of-truth clarification</h2>
+<p>The combined Repeater uses the <code>NodePrefs</code> declared in <code>src/helpers/CommonCLI.h</code>, owned by <code>examples/simple_repeater/MyMesh.h</code>, and serialized by the existing <code>CommonCLI</code> implementation. The similarly named <code>examples/companion_radio/NodePrefs.h</code> belongs to the separate Companion firmware and is not the Repeater configuration object. Persistence and management-menu changes must target the Repeater's CommonCLI preferences path.</p>
+<h2 id="staged-repeater-editor-implementation-2026-12-02">Staged Repeater editor implementation — 2026-12-02</h2>
+<p>The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Users select settings by number and enter prompted values; they do not need to type edit commands or setting names. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 2–240 minutes for USB lab use because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.</p>
+<p>The editor does not modify live preferences while the user is staging. <code>apply</code> snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. The page-2 Repeater editor does not expose credentials, identity, radio parameters, Room settings or ACL data.</p>
+<p>The ordinary upstream CLI remains unchanged and continues its existing immediate-save behavior. The new editor is dispatched only from the physical USB serial path; it is not available through MeshCore admin or Ethernet command handling. Native parser tests cover supported values, malformed inputs, boundaries, unknown keys and integer overflow. Full CI on the exact implementation commit is required before considering this increment complete.</p>
+<h2 id="independent-room-settings-usb-editor">Independent Room settings USB editor</h2>
+<p>From the numbered menu, select page <strong>3 — Room Server configuration</strong>. The page offers:</p>
+<table>
+<thead>
+<tr>
+<th>Selection</th>
+<th>Setting</th>
+<th>Input</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>Room administrator password</td>
+<td>1–15 printable non-space ASCII characters</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Room guest password</td>
+<td>1–15 printable non-space ASCII characters, or <code>none</code> to clear</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>Password-free read-only guests</td>
+<td><code>on</code> or <code>off</code></td>
+</tr>
+</tbody>
+</table>
+<p>The editor stages values in RAM. Use <code>show</code> to review status (passwords are reported only as configured/not set), <code>apply</code> to persist, or <code>discard</code> to reload saved settings. <code>back</code> cancels a pending value prompt. Firmware echoes password characters during entry for visual verification, then clears the completed command buffer after processing. Passwords are not repeated by status or <code>show</code> output. A failed save restores the previous live Room settings and retains the staged values for retry. These settings are stored independently from Repeater credentials and use the dedicated Room filesystem. The page is unavailable when Room startup/settings initialization failed; Repeater operation remains available.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
