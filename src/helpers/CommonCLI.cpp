@@ -149,15 +149,16 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
   if (valid[0] || valid[1]) {
     uint8_t preferred = nodePrefsSlotNewest(valid[0], headers[0].generation,
                                              valid[1], headers[1].generation);
-    NodePrefs staged;
     uint8_t loaded_slot = preferred;
-    bool loaded = readPrefsSlot(fs, paths[preferred], NULL, &staged);
+    // readPrefsSlot stages internally and copies only after a complete parse,
+    // so the live NodePrefs is never partially changed and no second staging
+    // object is needed on the embedded startup stack.
+    bool loaded = readPrefsSlot(fs, paths[preferred], NULL, _prefs);
     if (!loaded) {
       loaded_slot = 1 - preferred;
-      loaded = readPrefsSlot(fs, paths[loaded_slot], NULL, &staged);
+      loaded = readPrefsSlot(fs, paths[loaded_slot], NULL, _prefs);
     }
     if (loaded) {
-      _prefs->copyValuesFrom(staged);
       _prefs_slot = loaded_slot;
       _prefs_generation = headers[loaded_slot].generation;
       _prefs_slot_loaded = true;
@@ -303,7 +304,6 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
   size_t payload_size = 0;
   uint32_t payload_hash = 0;
   NodePrefsSlotHeader header = {};
-  NodePrefs verified_prefs;
   bool success = nodePrefsSlotCommitInactive(
     [&]() {
       // Only the inactive slot may be removed. The last committed slot remains
@@ -343,7 +343,7 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
     },
     [&]() {
       NodePrefsSlotHeader verified_header = {};
-      return readPrefsSlot(fs, path, &verified_header, &verified_prefs) &&
+      return readPrefsSlot(fs, path, &verified_header, NULL) &&
              verified_header.generation == generation;
     });
 
