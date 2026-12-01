@@ -82,7 +82,7 @@ static void drainDiagnosticSerial() {
   DiagnosticEvent event = {};
   if (!the_mesh.popDiagnosticEvent(event)) return;
   char line[72];
-  int n = snprintf(line, sizeof(line), "[%lu] %-5s %-8s event=%u a=%lu b=%lu\\r\\n",
+  int n = snprintf(line, sizeof(line), "[%lu] %-5s %-8s event=%u a=%lu b=%lu\r\n",
     (unsigned long)event.timestamp_ms, diagnosticLevelName(event.level),
     diagnosticSubsystemName(event.subsystem), event.code,
     (unsigned long)event.arg0, (unsigned long)event.arg1);
