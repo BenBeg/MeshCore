@@ -2156,7 +2156,12 @@ void MyMesh::printResourceRuntimeStats() {
 #if defined(NRF52_PLATFORM)
   Serial.print(" loop_stack_min_free_bytes=");
   Serial.print(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t));
+  // heap_3 wraps newlib allocation with scheduler suspension. Take the
+  // mallinfo snapshot under the same protection so another task cannot mutate
+  // allocator metadata while the aggregate counters are being read.
+  vTaskSuspendAll();
   struct mallinfo heap_info = mallinfo();
+  xTaskResumeAll();
   Serial.print(" heap_arena_bytes=");
   Serial.print(heap_info.arena);
   Serial.print(" heap_used_bytes=");
