@@ -19,6 +19,7 @@ struct NodePrefsSlotHeader {
   uint32_t payload_hash;
   uint32_t header_hash;
 };
+static_assert(sizeof(NodePrefsSlotHeader) == 24, "NodePrefs slot header layout changed");
 
 inline uint32_t nodePrefsSlotHashUpdate(uint32_t hash, const uint8_t* data, size_t len) {
   for (size_t i = 0; i < len; ++i) {
