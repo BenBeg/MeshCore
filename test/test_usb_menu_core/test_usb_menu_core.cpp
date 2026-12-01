@@ -134,6 +134,22 @@ TEST(UsbMenuCore, RejectsInvalidOrOutOfRangeStagedValuesWithoutMutation) {
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit flood.advert.interval 169"));
 }
 
+TEST(UsbMenuCore, MenuValuesStageAdvertisementIntervalWithoutEditCommand) {
+  UsbRepeaterConfig cfg = {};
+  cfg.advert_interval_minutes = 60;
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "2"));
+  EXPECT_EQ(2, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "0"));
+  EXPECT_EQ(0, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "1"));
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "3"));
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "241"));
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 2, "off"));
+  EXPECT_EQ(0, cfg.repeat_enabled);
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 5, "on"));
+  EXPECT_EQ(1, cfg.powersaving_enabled);
+}
+
 TEST(UsbMenuCore, UnknownEditKeyIsDistinguishedFromInvalidValue) {
   UsbRepeaterConfig cfg = {};
   EXPECT_EQ(USB_CONFIG_EDIT_UNKNOWN, usbConfigStageEdit(cfg, "edit secret hidden"));
