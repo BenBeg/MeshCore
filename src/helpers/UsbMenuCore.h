@@ -88,7 +88,7 @@ inline UsbConfigEditResult usbConfigStageEdit(UsbRepeaterConfig& config,
   if (strncmp(line, "edit advert.interval ", 21) == 0) {
     unsigned value = 0;
     if (!usbConfigParseUnsigned(line + 21, 0, 240, value) ||
-        (value != 0 && value < 5)) return USB_CONFIG_EDIT_INVALID;
+        (value != 0 && value < 60)) return USB_CONFIG_EDIT_INVALID;
     config.advert_interval_minutes = (uint8_t)value;
     return USB_CONFIG_EDIT_OK;
   }
