@@ -1,5 +1,6 @@
 #include "MyMesh.h"
 #include "helpers/RoomSequence.h"
+#include "helpers/RoomAuthCore.h"
 #include "helpers/RoomJournalCore.h"
 #include <stddef.h>
 #include <new>
@@ -1233,8 +1234,8 @@ void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
   if (data[8] == 0) client = room_acl.getClient(sender.pub_key, PUB_KEY_SIZE);
   if (client == NULL) {
     uint8_t perm;
-    if (strcmp((char *)&data[8], room_prefs.admin_password) == 0) perm = PERM_ACL_ADMIN;
-    else if (strcmp((char *)&data[8], room_prefs.guest_password) == 0) perm = PERM_ACL_READ_WRITE;
+    if (roomPasswordMatches(room_prefs.admin_password, (char *)&data[8])) perm = PERM_ACL_ADMIN;
+    else if (roomPasswordMatches(room_prefs.guest_password, (char *)&data[8])) perm = PERM_ACL_READ_WRITE;
     else if (room_prefs.allow_read_only) perm = PERM_ACL_GUEST;
     else return;
 
@@ -1361,19 +1362,10 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       bool is_admin_password = strncmp(command, "password ", 9) == 0;
       const char* value = command + (is_admin_password ? 9 : 19);
       size_t value_len = strlen(value);
-      bool clear_guest = !is_admin_password && strcmp(value, "none") == 0;
-      if (!clear_guest) {
-        if (value_len == 0 || value_len > 15) {
-          strcpy(reply, "ERR password must be 1-15 characters");
-          return;
-        }
-        for (size_t i = 0; i < value_len; i++) {
-          unsigned char c = (unsigned char)value[i];
-          if (c < 0x21 || c > 0x7E) {
-            strcpy(reply, "ERR password must use printable non-space ASCII");
-            return;
-          }
-        }
+      bool clear_guest = !is_admin_password && roomGuestPasswordShouldClear(value);
+      if (!clear_guest && !roomPasswordIsValid(value)) {
+        strcpy(reply, "ERR password must be 1-15 printable non-space ASCII characters");
+        return;
       }
       char* target = is_admin_password ? room_prefs.admin_password : room_prefs.guest_password;
       memset(target, 0, 16);
