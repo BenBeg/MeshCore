@@ -55,7 +55,7 @@ inline bool usbConfigValidName(const char* name) {
   if (!name || !*name || strlen(name) >= 32) return false;
   // Match the upstream CommonCLI name-character policy.
   for (const char* p = name; *p; ++p) {
-    if (*p == '[' || *p == ']' || *p == '\\\\' || *p == ':' ||
+    if (*p == '[' || *p == ']' || *p == '\\' || *p == ':' ||
         *p == ',' || *p == '?' || *p == '*') return false;
   }
   return true;
