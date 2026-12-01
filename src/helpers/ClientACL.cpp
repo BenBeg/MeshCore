@@ -1,5 +1,6 @@
 #include "ClientACL.h"
 #include "AtomicSlotCore.h"
+#include "ClientACLCapacityCore.h"
 #include <new>
 #include <stddef.h>
 
@@ -383,21 +384,18 @@ ClientInfo* ClientACL::getClient(const uint8_t* pubkey, int key_len) {
 }
 
 ClientInfo* ClientACL::putClient(const mesh::Identity& id, uint8_t init_perms) {
-  uint32_t min_time = 0xFFFFFFFF;
-  ClientInfo* oldest = &clients[MAX_CLIENTS - 1];
   for (int i = 0; i < num_clients; i++) {
     if (id.matches(clients[i].id)) return &clients[i];  // already known
-    if (!clients[i].isAdmin() && clients[i].last_activity < min_time) {
-      oldest = &clients[i];
-      min_time = oldest->last_activity;
-    }
   }
 
   ClientInfo* c;
   if (num_clients < MAX_CLIENTS) {
     c = &clients[num_clients++];
   } else {
-    c = oldest;  // evict least active contact
+    int oldest_idx = clientACLFindEvictionCandidate(clients, num_clients,
+        PERM_ACL_ROLE_MASK, PERM_ACL_ADMIN);
+    if (oldest_idx < 0) return NULL;  // Never evict an administrator.
+    c = &clients[oldest_idx];
   }
   memset(c, 0, sizeof(*c));
   c->permissions = init_perms;
@@ -423,6 +421,7 @@ bool ClientACL::applyPermissions(const mesh::LocalIdentity& self_id, const uint8
 
     mesh::Identity id(pubkey);
     c = putClient(id, 0);
+    if (!c) return false;
 
     c->permissions = perms;  // update their permissions
     self_id.calcSharedSecret(c->shared_secret, pubkey);
