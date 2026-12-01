@@ -92,6 +92,39 @@ struct NeighbourInfo {
 #define ROOM_RESERVED_FREE_PACKETS 4
 #define ROOM_PENDING_POST_QUEUE_CAPACITY 2
 
+// Room authentication settings are persisted on the dedicated Room filesystem.
+// They intentionally do not share the Repeater's credentials or read-only flag.
+class RoomServerPrefs : public ConfigSerializer {
+public:
+  char admin_password[16];
+  char guest_password[16];
+  uint8_t allow_read_only;
+
+protected:
+  void structure() override {
+    def("admin", admin_password, sizeof(admin_password));
+    def("guest", guest_password, sizeof(guest_password));
+    def("read_only", allow_read_only);
+  }
+
+public:
+  RoomServerPrefs() : ConfigSerializer(), allow_read_only(0) {
+    memset(admin_password, 0, sizeof(admin_password));
+    memset(guest_password, 0, sizeof(guest_password));
+  }
+  bool valid() const {
+    return memchr(admin_password, 0, sizeof(admin_password)) != NULL &&
+           memchr(guest_password, 0, sizeof(guest_password)) != NULL &&
+           allow_read_only <= 1;
+  }
+  void copyValuesFrom(const RoomServerPrefs& src) {
+    memcpy(admin_password, src.admin_password, sizeof(admin_password));
+    memcpy(guest_password, src.guest_password, sizeof(guest_password));
+    allow_read_only = src.allow_read_only;
+    clearDirty();
+  }
+};
+
 struct RoomPostInfo {
   mesh::Identity author;
   uint32_t sequence;
@@ -109,6 +142,8 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   unsigned long room_next_local_advert, room_next_flood_advert;
   bool _logging;
   NodePrefs _prefs;
+  RoomServerPrefs room_prefs;
+  bool room_prefs_ready;
   ClientACL  acl;
   ClientACL room_acl;
   mesh::LocalIdentity room_id;
@@ -170,6 +205,8 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   bool processRoomPostQueue();
   bool roomStorePost(const mesh::Identity& author, const char* text);
   void loadRoomPosts();
+  bool loadRoomSettings();
+  bool saveRoomSettings();
   bool compactRoomPosts();
   bool verifyRoomPostFile(uint8_t slot, uint32_t* generation, bool load_posts);
   bool roomPushPost(ClientInfo* client, RoomPostInfo& post);
