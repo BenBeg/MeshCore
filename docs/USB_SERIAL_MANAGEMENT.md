@@ -51,6 +51,16 @@ typed destructive-action confirmations and reboot controls are not yet
 available. Do not treat a displayed status page as proof of live hardware
 telemetry or filesystem write health.
 
+### Submit a local Room post
+
+From the ordinary Repeater CLI (exit the numbered menu first), enter:
+
+```text
+room.post <message>
+```
+
+The command returns `Queued` when the bounded local-post queue accepts the message. This is an enqueue confirmation, not proof that the journal write has completed. The main loop commits and read-back-verifies the post later, when the radio is receiving and both packet queues are empty. The local command does not provide a later per-post completion response; inspect the Room journal/post counters and diagnostics to confirm subsequent storage activity. An empty message or full pending queue returns an error. The same command is available to an authenticated Room administrator through the Room CLI.
+
 ### Available live diagnostic commands
 
 Enter each command as a line in the terminal:
