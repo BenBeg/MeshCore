@@ -321,7 +321,7 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Added a fixed-size, non-blocking USB menu state machine with explicit enter, page navigation, back/help/exit and save actions.
 - Integrated the menu only in the physical USB serial line-dispatch path. Ethernet and mesh-admin CLI paths cannot invoke it. Existing diagnostic commands pass through while the menu is open; exiting restores the existing CLI.
 - Added read-only pages for system, Repeater radio/forwarding, Room journal, ACL counts, filesystem state, power-saving state, diagnostic commands, backup/restore status and save.
-- Page 9 commits the current NodePrefs through the verified two-slot persistence path and reports success only after readback verification.
+- Page 9 saves the current NodePrefs through the normal single-file `/prefs.json` path and reports the save callback result.
 - **Menu resource cost:** SenseCAP combined production BIN increased by 1,936 bytes versus the preceding persistence-only build; `.bss` is unchanged. The USB menu handler stack frame is 56 bytes in the target compiler `.su` report.
 - Added native parser/navigation tests. This increment intentionally does not expose configuration edits, Room credential changes, secret export/import, destructive actions or reboot controls; those require staged validation and separate tests.
 - Documented USB connection, 115200 8N1, menu navigation, page semantics and current limitations in [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md).
@@ -348,3 +348,13 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - The diagnostic `.su` report shows a largest individual frame of **2,352 bytes** in `ge_double_scalarmult_vartime`; `CommonCLI::loadPrefs` and `readPrefsSlot` each report **768 bytes**. These are per-function compiler estimates, not runtime stack high-water or complete call-chain measurements.
 - A current-branch documentation scan found no remaining Canadian/ISED RF-compliance gate. The selected North American preset remains **910.525 MHz / SF7 / 62.5 kHz / CR5**.
 - No firmware was flashed, no RF transmission/testing was performed, and PR #1 was not merged or marked ready for review.
+
+## 2026-12-01 — Revert Repeater NodePrefs to simple persistence
+
+- Removed the experimental two-slot `/prefs.0` and `/prefs.1` Repeater preference store, its versioned headers, generation/checksum logic, readback transaction, fallback loader and dedicated native fault-injection helper/tests.
+- Restored the established CommonCLI `/prefs.json` serializer path: `NodePrefs::saveSerial()` writes the existing JSON schema, and `NodePrefs::loadSerial()` reads it without changing the phone protocol or CLI format.
+- Retained the existing hardened legacy `/com_prefs` reader and its staged validation/sanitization for migration. Legacy data is retained after the JSON save.
+- Kept ordinary save failure reporting and dirty-state behavior: a failed filesystem open or serializer save does not clear the dirty flag. No power-loss durability guarantee is claimed.
+- Updated the USB management save action and documentation to describe the simple save path. `docs/PREFS_PERSISTENCE.md` now explicitly distinguishes Repeater preferences from Room journal/ACL persistence, which retain their separate integrity mechanisms.
+- Decision rationale: Repeater preferences change infrequently and are recoverable by reflashing/reconfiguring; transactional recovery was not worth its extra code and resource cost.
+- No physical testing, hardware flashing, RF transmission/testing, PR merge or ready-for-review transition is included.
