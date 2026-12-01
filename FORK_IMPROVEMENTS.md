@@ -368,3 +368,14 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Added native tests for queue priority ordering, local-versus-client Room post identity, idle RX storage-window gating and contacts-save scheduling.
 - Source audit follow-up: Room anonymous login still references Repeater `_prefs.password`, `_prefs.guest_password` and `_prefs.allow_read_only`. Separate Room authentication settings remain required before claiming full credential isolation.
 - The last completed preference-simplification baseline was `7ec429474abc31eb551666aab023c796bba1552c`: 113/113 native tests and 18/18 firmware/resource jobs passed. The additional scheduling/storage changes are at `17a1bb4c4d2adc9c2b32b3b14379ff935448981d`; current-head CI runs 46575915360 (native) and 46575915300 (firmware/resource matrix) were pending when this note was written.
+
+## 2026-12-01 — Repeater-first Room TX and idle-window storage
+
+- Reserved Room TX priority `0xFE`; the PacketQueue selects lower numeric values first, while Repeater forwarding priorities can reach 63. Room ACKs, adverts and post-sync traffic therefore remain behind every Repeater forwarding/control packet. Native priority tests cover direct Repeater traffic, maximum-depth forwarding and scheduled Room packets.
+- Added a fixed-capacity two-entry Room post work queue. Receive callbacks copy author, timestamp, bounded text, path-hash size and attempt-specific ACK hash; temporary packet/decryption buffers are never retained.
+- The dispatcher runs before `roomLoop()`. Journal append/compaction runs only while the radio is receiving and both inbound/outbound packet queues are empty. At most one durable Room operation is performed per idle loop pass; Room ACL saves are postponed while a post is pending or another storage operation ran.
+- Client posts are ACKed only after journal append/read-back verification and replay-state advancement. Queue saturation or storage failure withholds the ACK; storage failures retain the queued work and retry after five seconds. Duplicate retries coalesce by author/timestamp/content and update the attempt-specific ACK hash.
+- Local `room.post <message>` commands use the same deferred queue and return `Queued`, which means accepted into RAM, not yet durable. The operator guide and integration guide now document this distinction and the idle-window behavior.
+- Native coverage was added for queue copying/order, retry coalescing, saturation/retry, local/client separation, strict Room TX priority and idle-only storage scheduling.
+- Current exact-head workflows are running for the documentation-updated branch revision; no successful result is claimed until both workflows finish on that exact SHA.
+- No hardware flashing, physical power-interruption test, RF transmission/testing, PR merge or ready-for-review transition was performed.
