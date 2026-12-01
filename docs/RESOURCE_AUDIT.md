@@ -30,20 +30,20 @@ Record:
 | Metric | Stock Repeater | Room-only | Combined production | Combined diagnostic |
 |---|---:|---:|---:|---:|
 | Build result | PASS | PASS | PASS | PASS |
-| Firmware BIN bytes | 365,396 | 363,460 | 391,656 | 393,368 |
-| ELF `.text` + `.ARM.exidx` | 363,536 | 361,616 | 389,792 | 391,504 |
+| Firmware BIN bytes | 365,396 | 364,356 | 392,536 | 394,248 |
+| ELF `.text` + `.ARM.exidx` | 363,536 | 362,512 | 390,672 | 392,384 |
 | `.data` | 1,860 | 1,844 | 1,864 | 1,864 |
 | `.bss` | 33,016 | 36,760 | 46,692 | 46,732 |
 | Linker `.heap` reservation | 200,644 | 196,916 | 186,964 | 186,924 |
 | `.data` + `.bss` (PlatformIO RAM use) | 34,876 | 38,604 | 48,556 | 48,596 |
 | Total `.data` + `.bss` + `.heap` region | 235,520 | 235,520 | 235,520 | 235,520 |
 | Flash ceiling | 811,008 | 708,608 | 708,608 | 708,608 |
-| BIN-based flash headroom | 445,612 | 345,148 | 316,952 | 315,240 |
+| BIN-based flash headroom | 445,612 | 344,252 | 316,072 | 314,360 |
 | Target `sizeof` inventory | — | — | — | Built; serial capture pending |
 
-**Artifact source:** PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205), source revision `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`. All 16 firmware targets, the upstream stock audit and the fork Room-only/combined/instrumented audit jobs passed; both resource report archives were uploaded and inspected. The stock report is from the pinned upstream baseline; the other images are from the fork. BIN-based headroom is linker-region length minus BIN size and is a useful first estimate, not a substitute for checking load segments, bootloader reservations or deployment packaging.
+**Artifact source:** PR Build Check run [46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231), source revision `244988322e1ed0d81cd023d58c6b38989f1d421a`. All 16 firmware targets, the upstream stock audit and the fork Room-only/combined/instrumented audit jobs passed; both resource report archives were uploaded and inspected. The stock report is from the pinned upstream baseline; the other images are from the fork. BIN-based headroom is linker-region length minus BIN size and is a useful first estimate, not a substitute for checking load segments, bootloader reservations or deployment packaging.
 
-**Interpretation:** the combined production image is 26,260 bytes (7.19%) larger than the stock Repeater BIN. Its linked `.data` + `.bss` rises by 13,680 bytes, from 34,876 to 48,556 bytes. The linker correspondingly reserves 13,680 fewer bytes for `.heap`, leaving the total RAM region allocation unchanged at 235,520 bytes. This does **not** prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 316,952 bytes (about 44.7% of the fork's 708,608-byte application region).
+**Interpretation:** the combined production image is 27,140 bytes (7.43%) larger than the stock Repeater BIN. Its linked `.data` + `.bss` rises by 13,680 bytes, from 34,876 to 48,556 bytes. The linker correspondingly reserves 13,680 fewer bytes for `.heap`, leaving the total RAM region allocation unchanged at 235,520 bytes. This does **not** prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 316,072 bytes (about 44.6% of the fork's 708,608-byte application region).
 
 The stock and fork flash ceilings differ because their linker layouts differ; compare absolute bytes and the actual image-specific region, not percentages against a shared assumed ceiling. The generated raw BIN is useful for image size/headroom, but ELF section and linker data remain authoritative for understanding RAM.
 
