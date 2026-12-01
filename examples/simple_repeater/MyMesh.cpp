@@ -1482,14 +1482,15 @@ void MyMesh::roomLoop() {
   // All Room filesystem writes are deferred until the radio is in RX mode
   // and both packet queues are empty. Perform at most one durable operation
   // per pass so Repeater forwarding/control always gets first claim.
-  bool storage_window = _radio->isReceiving() && _mgr->getOutboundTotal() == 0 &&
-                        _mgr->getInboundTotal() == 0;
+  bool storage_window = roomStorageWindowOpen(_radio->isReceiving(),
+                                               _mgr->getOutboundTotal(),
+                                               _mgr->getInboundTotal());
   bool did_storage_work = false;
   if (storage_window &&
       (!room_storage_retry_at || millisHasNowPassed(room_storage_retry_at))) {
     did_storage_work = processRoomPostQueue();
   }
-  if (storage_window && !did_storage_work && room_pending_posts.empty() &&
+  if (roomContactsSaveAllowed(storage_window, did_storage_work, !room_pending_posts.empty()) &&
       room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
     if (room_acl.saveAtomic(_room_fs)) {
       room_dirty_contacts_expiry = 0;
