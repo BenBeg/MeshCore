@@ -260,7 +260,7 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 
 ## Development log — preference dirty-state preservation (2026-12-01)
 
-**Change:** the Repeater save callback now reports whether the filesystem writer succeeded. `CommonCLI` clears the in-memory preference dirty flag only after a successful save; a failed save leaves the configuration marked dirty so the failure cannot be silently treated as persisted.
+**Change:** the Repeater and standalone Room Server save callbacks now report whether the filesystem writer succeeded. `CommonCLI` clears the in-memory preference dirty flag only after a successful save; a failed save leaves the configuration marked dirty so the failure cannot be silently treated as persisted.
 
 **Scope:** this is a correctness fix to the existing save-result contract, not the transactional two-slot persistence implementation. The current single-file `/prefs.json` writer still has platform-specific remove/overwrite behavior and is not yet safe for exposing configuration editing. The two-slot persistence gate remains in force.
 
