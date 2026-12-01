@@ -1,5 +1,14 @@
 #include "MyMesh.h"
+#include "helpers/RoomSequence.h"
+#include "helpers/RoomJournalCore.h"
+#include <stddef.h>
+#include <new>
 #include <algorithm>
+
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+  #include <task.h>
+  #include <malloc.h>
+#endif
 
 /* ------------------------------ Config -------------------------------- */
 
@@ -383,6 +392,25 @@ mesh::Packet *MyMesh::createSelfAdvert() {
   return createAdvert(self_id, app_data, app_data_len);
 }
 
+mesh::Packet *MyMesh::createRoomAdvert() {
+  uint8_t app_data[MAX_ADVERT_DATA_SIZE];
+  char saved_name[sizeof(_prefs.node_name)];
+  memcpy(saved_name, _prefs.node_name, sizeof(saved_name));
+  snprintf(_prefs.node_name, sizeof(_prefs.node_name), "%s Room", saved_name);
+  uint8_t app_data_len = _cli.buildAdvertData(ADV_TYPE_ROOM, app_data);
+  memcpy(_prefs.node_name, saved_name, sizeof(saved_name));
+  return createAdvert(room_id, app_data, app_data_len);
+}
+
+void MyMesh::sendRoomSelfAdvertisement(int delay_millis, bool flood) {
+  if (!room_service_enabled) return;
+  mesh::Packet* pkt = createRoomAdvert();
+  if (!pkt) return;
+  if (flood) sendRoomFloodScoped(default_scope, pkt, delay_millis, _prefs.path_hash_mode + 1);
+  else sendRoomZeroHopPriority(pkt, delay_millis, ROOM_TX_PRIORITY);
+}
+
+
 File MyMesh::openAppend(const char *fname) {
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   return _fs->open(fname, FILE_O_WRITE);
@@ -431,6 +459,24 @@ void MyMesh::sendFloodReply(mesh::Packet* packet, unsigned long delay_millis, ui
   }
 }
 
+bool MyMesh::sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis, uint8_t path_hash_size, uint8_t priority) {
+  TransportKey req_scope;
+  bool is_wildcard = recv_pkt_region != NULL && recv_pkt_region->isWildcard();
+  bool req_scope_known = recv_pkt_region != NULL && !is_wildcard
+                      && region_map.getTransportKeysFor(*recv_pkt_region, &req_scope, 1) > 0;
+  switch (mesh::chooseReplyScope(req_scope_known, is_wildcard, !default_scope.isNull())) {
+    case mesh::REPLY_SCOPE_REQUEST:
+      return sendRoomFloodScoped(req_scope, packet, delay_millis, path_hash_size, priority);
+    case mesh::REPLY_SCOPE_DEFAULT:
+      return sendRoomFloodScoped(default_scope, packet, delay_millis, path_hash_size, priority);
+    case mesh::REPLY_SCOPE_NONE: {
+      TransportKey no_scope;
+      return sendRoomFloodScoped(no_scope, packet, delay_millis, path_hash_size, priority);
+    }
+  }
+  return false;
+}
+
 bool MyMesh::allowPacketForward(const mesh::Packet *packet) {
   if (_prefs.disable_fwd) return false;
   if (packet->isRouteFlood()
@@ -476,7 +522,42 @@ void MyMesh::logRxRaw(float snr, float rssi, const uint8_t raw[], int len) {
 #endif
 }
 
+void MyMesh::recordDiagnostic(uint8_t level, uint8_t subsystem, uint16_t code,
+                               uint32_t arg0, uint32_t arg1) {
+  if (!diagnostic_filter.allows(level, subsystem)) return;
+  DiagnosticEvent event = {};
+  event.timestamp_ms = millis();
+  event.level = level;
+  event.subsystem = subsystem;
+  event.code = code;
+  event.arg0 = arg0;
+  event.arg1 = arg1;
+  diagnostic_history.push(event);
+  if (diagnostic_live && !diagnostic_events.push(event)) {
+    DiagnosticCounters::increment(diagnostic_counters.queue_drops);
+  }
+}
+
+bool MyMesh::setDiagnosticSubsystem(const char* name) {
+  if (!name || strcmp(name, "all") == 0) {
+    diagnostic_filter.enableAll();
+    return true;
+  }
+  static const char* names[DIAG_SUBSYSTEM_COUNT] = {
+    "system", "radio", "repeater", "room", "storage", "access", "queue", "power"
+  };
+  for (uint8_t i = 0; i < DIAG_SUBSYSTEM_COUNT; ++i) {
+    if (strcmp(name, names[i]) == 0) {
+      diagnostic_filter.enableOnly(i);
+      return true;
+    }
+  }
+  return false;
+}
+
 void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
+  DiagnosticCounters::increment(diagnostic_counters.rx_packets);
+  recordDiagnostic(DIAG_LEVEL_DEBUG, DIAG_SUBSYSTEM_RADIO, 1, pkt->getPayloadType(), (uint32_t)len);
 #ifdef WITH_BRIDGE
   if (_prefs.bridge_pkt_src == 1) {
     bridge.sendPacket(pkt);
@@ -503,6 +584,8 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
 }
 
 void MyMesh::logTx(mesh::Packet *pkt, int len) {
+  DiagnosticCounters::increment(diagnostic_counters.tx_packets);
+  recordDiagnostic(DIAG_LEVEL_DEBUG, DIAG_SUBSYSTEM_RADIO, 2, pkt->getPayloadType(), (uint32_t)len);
 #ifdef WITH_BRIDGE
   if (_prefs.bridge_pkt_src == 0) {
     bridge.sendPacket(pkt);
@@ -528,6 +611,8 @@ void MyMesh::logTx(mesh::Packet *pkt, int len) {
 }
 
 void MyMesh::logTxFail(mesh::Packet *pkt, int len) {
+  DiagnosticCounters::increment(diagnostic_counters.rejected_packets);
+  recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_RADIO, 3, pkt->getPayloadType(), (uint32_t)len);
   if (_logging) {
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
@@ -554,6 +639,7 @@ uint32_t MyMesh::getDirectRetransmitDelay(const mesh::Packet *packet) {
 }
 
 mesh::DispatcherAction MyMesh::onRecvPacket(mesh::Packet* pkt) {
+  recordDiagnostic(DIAG_LEVEL_TRACE, DIAG_SUBSYSTEM_REPEATER, 1, pkt->getPayloadType(), pkt->payload_len);
   if (pkt->getRouteType() == ROUTE_TYPE_TRANSPORT_FLOOD) {
     recv_pkt_region = region_map.findMatch(pkt, REGION_DENY_FLOOD);
   } else if (pkt->getRouteType() == ROUTE_TYPE_FLOOD) {
@@ -638,6 +724,997 @@ void MyMesh::getPeerSharedSecret(uint8_t *dest_secret, int peer_idx) {
   } else {
     MESH_DEBUG_PRINTLN("getPeerSharedSecret: Invalid peer idx: %d", i);
   }
+}
+
+int MyMesh::searchPeersByHashForIdentity(const mesh::LocalIdentity& local_id, const uint8_t* hash) {
+  if (&local_id != &room_id) return searchPeersByHash(hash);
+  int n = 0;
+  for (int i = 0; i < room_acl.getNumClients(); i++) {
+    if (room_acl.getClientByIdx(i)->id.isHashMatch(hash)) {
+      room_matching_peer_indexes[n++] = i;
+    }
+  }
+  return n;
+}
+
+void MyMesh::getPeerSharedSecretForIdentity(const mesh::LocalIdentity& local_id, uint8_t* dest_secret, int peer_idx) {
+  if (&local_id != &room_id) {
+    getPeerSharedSecret(dest_secret, peer_idx);
+    return;
+  }
+  int i = room_matching_peer_indexes[peer_idx];
+  if (i >= 0 && i < room_acl.getNumClients()) {
+    memcpy(dest_secret, room_acl.getClientByIdx(i)->shared_secret, PUB_KEY_SIZE);
+  }
+}
+
+void MyMesh::onAnonDataRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id,
+                                       const uint8_t* secret, const mesh::Identity& sender,
+                                       uint8_t* data, size_t len) {
+  if (&local_id == &room_id) {
+    onRoomAnonDataRecv(packet, secret, sender, data, len);
+    return;
+  }
+  onAnonDataRecv(packet, secret, sender, data, len);
+}
+
+void MyMesh::onPeerDataRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id,
+                                       uint8_t type, int sender_idx, const uint8_t* secret,
+                                       uint8_t* data, size_t len) {
+  if (&local_id == &room_id) {
+    onRoomPeerDataRecv(packet, type, sender_idx, secret, data, len);
+    return;
+  }
+  onPeerDataRecv(packet, type, sender_idx, secret, data, len);
+}
+
+bool MyMesh::onPeerPathRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id,
+                                       int sender_idx, const uint8_t* secret, uint8_t* path,
+                                       uint8_t path_len, uint8_t extra_type, uint8_t* extra,
+                                       uint8_t extra_len) {
+  if (&local_id == &room_id)
+    return onRoomPeerPathRecv(packet, sender_idx, secret, path, path_len, extra_type, extra, extra_len);
+  return onPeerPathRecv(packet, sender_idx, secret, path, path_len, extra_type, extra, extra_len);
+}
+
+
+
+#define ROOM_JOURNAL_MAX_BYTES 48000
+#define ROOM_JOURNAL_MAGIC 0x31505352UL  // "RSP1"
+#define ROOM_JOURNAL_VERSION 1
+
+using RoomJournalHeader = RoomJournalHeaderCore;
+using RoomJournalRecord = RoomJournalRecordCore<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN>;
+
+static const char* roomJournalPath(uint8_t slot) {
+  return slot == 0 ? "/room_posts.a" : "/room_posts.b";
+}
+
+static File openRoomJournalRead(FILESYSTEM* fs, const char* path) {
+#if defined(RP2040_PLATFORM)
+  return fs->open(path, "r");
+#else
+  return fs->open(path);
+#endif
+}
+
+static File openRoomJournalAppend(FILESYSTEM* fs, const char* path) {
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  return fs->open(path, FILE_O_WRITE);
+#elif defined(RP2040_PLATFORM)
+  return fs->open(path, "a");
+#else
+  return fs->open(path, "a", true);
+#endif
+}
+
+// Single-handle adapter for the shared production journal transactions.
+class RoomJournalFileStorage {
+  union FileHolder {
+    File file;
+    FileHolder() {}
+    ~FileHolder() {}
+  } _holder;
+  FILESYSTEM* _fs;
+  bool _opened;
+
+  File* file() { return &_holder.file; }
+public:
+  explicit RoomJournalFileStorage(FILESYSTEM* fs) : _fs(fs), _opened(false) {}
+  ~RoomJournalFileStorage() { close(); }
+  bool openRead(const char* path) {
+    close();
+    new (&_holder.file) File(openRoomJournalRead(_fs, path));
+    _opened = true;
+    if (!*file()) { close(); return false; }
+    return true;
+  }
+  bool openAppend(const char* path) {
+    close();
+    new (&_holder.file) File(openRoomJournalAppend(_fs, path));
+    _opened = true;
+    if (!*file()) { close(); return false; }
+    return true;
+  }
+  size_t read(uint8_t* data, size_t len) { return file()->read(data, len); }
+  size_t write(const uint8_t* data, size_t len) { return file()->write(data, len); }
+  bool seek(uint32_t offset) { return file()->seek(offset); }
+  uint32_t size() { return (uint32_t)file()->size(); }
+  bool flush() { file()->flush(); return true; } // File API exposes no status.
+  bool close() {
+    if (!_opened) return true;
+    file()->close();
+    file()->~File();
+    _opened = false;
+    return true; // Verify writes by reopening; File API exposes no close status.
+  }
+  bool exists(const char* path) { return _fs->exists(path); }
+  bool remove(const char* path) { return _fs->remove(path); }
+};
+
+static bool roomJournalRecordValid(const RoomJournalRecord& record) {
+  return record.text_len <= ROOM_MAX_POST_TEXT_LEN && record.text_len > 0 &&
+         record.checksum == roomJournalHash((const uint8_t*)&record, offsetof(RoomJournalRecord, checksum));
+}
+
+static void roomJournalMakeRecord(RoomJournalRecord& record, uint32_t sequence, uint32_t timestamp,
+                                  const mesh::Identity& author, const char* text) {
+  memset(&record, 0, sizeof(record));
+  record.sequence = sequence;
+  record.timestamp = timestamp;
+  memcpy(record.author, author.pub_key, PUB_KEY_SIZE);
+  size_t n = strlen(text);
+  if (n > ROOM_MAX_POST_TEXT_LEN) n = ROOM_MAX_POST_TEXT_LEN;
+  record.text_len = (uint16_t)n;
+  memcpy(record.text, text, n);
+  record.checksum = roomJournalHash((const uint8_t*)&record, offsetof(RoomJournalRecord, checksum));
+}
+
+struct RoomServerStats {
+  uint16_t batt_milli_volts;
+  uint16_t curr_tx_queue_len;
+  int16_t noise_floor;
+  int16_t last_rssi;
+  uint32_t n_packets_recv, n_packets_sent, total_air_time_secs, total_up_time_secs;
+  uint32_t n_sent_flood, n_sent_direct, n_recv_flood, n_recv_direct;
+  uint16_t err_events;
+  int16_t last_snr;
+  uint16_t n_direct_dups, n_flood_dups;
+  uint16_t n_posted, n_post_push;
+};
+
+bool MyMesh::roomAddPost(ClientInfo* client, const char* text) {
+  return roomStorePost(client->id, text);
+}
+
+bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text) {
+  if (!text || !text[0]) return false;
+  if ((!room_journal_ready || room_journal_needs_compact ||
+       room_journal_size + sizeof(RoomJournalRecord) > ROOM_JOURNAL_MAX_BYTES) &&
+      !compactRoomPosts()) return false;
+
+  RoomPostInfo post = {};
+  post.author = author;
+  StrHelper::strncpy(post.text, text, ROOM_MAX_POST_TEXT_LEN);
+  post.post_timestamp = getRTCClock()->getCurrentTimeUnique();
+  post.sequence = ++room_next_sequence;
+
+  RoomJournalRecord record;
+  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.author, post.text);
+  RoomJournalFileStorage storage(_room_fs);
+  if (!roomJournalAppendVerified<RoomJournalFileStorage, RoomJournalRecord>(
+        storage, roomJournalPath(room_journal_slot), record)) {
+    room_next_sequence--;
+    room_journal_needs_compact = true;
+    return false;
+  }
+
+  room_posts[room_next_post_idx] = post;
+  room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
+  if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
+  room_journal_size += sizeof(RoomJournalRecord);
+  room_next_push = futureMillis(2000);
+  room_num_posted++;
+  return true;
+}
+
+bool MyMesh::verifyRoomPostFile(uint8_t slot, uint32_t* generation, bool load_posts) {
+  if (load_posts) {
+    memset(room_posts, 0, sizeof(room_posts));
+    room_next_post_idx = 0;
+    room_post_count = 0;
+    room_next_sequence = 0;
+    room_num_posted = 0;
+    room_journal_needs_compact = false;
+  }
+
+  RoomJournalFileStorage storage(_room_fs);
+  RoomJournalHeader header = {};
+  uint32_t file_size = 0;
+  RoomJournalScanResult scan = roomJournalVerifySlot<RoomJournalFileStorage, RoomJournalHeader, RoomJournalRecord>(
+    storage, roomJournalPath(slot), ROOM_JOURNAL_MAGIC, ROOM_JOURNAL_VERSION, ROOM_MAX_UNSYNCED_POSTS,
+    [this, load_posts](const RoomJournalRecord& record) {
+      if (!load_posts) return;
+      RoomPostInfo& post = room_posts[room_next_post_idx];
+      post.author = mesh::Identity(record.author);
+      post.sequence = record.sequence;
+      post.post_timestamp = record.timestamp;
+      memcpy(post.text, record.text, record.text_len);
+      post.text[record.text_len] = 0;
+      room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
+      if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
+    }, &header, &file_size);
+
+  if (!scan.valid) return false;
+  if (load_posts) {
+    room_journal_needs_compact = scan.needs_compact;
+    if (scan.has_sequence) room_next_sequence = scan.last_sequence;
+    room_num_posted = (uint16_t)room_next_sequence;
+    room_journal_size = file_size;
+  }
+  if (generation) *generation = header.generation;
+  return true;
+}
+
+bool MyMesh::compactRoomPosts() {
+  uint8_t target = room_journal_ready ? (uint8_t)(1 - room_journal_slot) : 0;
+  const char* path = roomJournalPath(target);
+  uint8_t old_slot = room_journal_slot;
+  bool had_old = room_journal_ready;
+  int oldest = room_post_count == ROOM_MAX_UNSYNCED_POSTS ? room_next_post_idx : 0;
+  uint32_t verified_size = 0;
+  RoomJournalFileStorage storage(_room_fs);
+  bool success = roomJournalCompactVerified<RoomJournalFileStorage, RoomJournalHeader, RoomJournalRecord>(
+    storage, path, ROOM_JOURNAL_MAGIC, ROOM_JOURNAL_VERSION, room_journal_generation + 1,
+    room_post_count, ROOM_MAX_UNSYNCED_POSTS,
+    [this, oldest](uint16_t index, RoomJournalRecord& record) {
+      const RoomPostInfo& post = room_posts[(oldest + index) % ROOM_MAX_UNSYNCED_POSTS];
+      roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.author, post.text);
+      return true;
+    }, &verified_size);
+  if (!success) return false;
+
+  uint32_t verified_generation = room_journal_generation + 1;
+  room_journal_slot = target;
+  room_journal_generation = verified_generation;
+  room_journal_ready = true;
+  room_journal_needs_compact = false;
+  room_journal_size = verified_size;
+  if (had_old && old_slot != target) {
+    const char* old_path = roomJournalPath(old_slot);
+    if (_room_fs->exists(old_path)) _room_fs->remove(old_path);
+  }
+  return true;
+}
+
+bool MyMesh::loadRoomSettings() {
+  if (!_room_fs) return false;
+  const char* path = "/room_prefs.json";
+  const char* backup_path = "/room_prefs.bak";
+  const char* temp_path = "/room_prefs.tmp";
+  if (_room_fs->exists(temp_path)) _room_fs->remove(temp_path);
+
+  auto readSettings = [this](const char* source, RoomServerPrefs& loaded) {
+    if (!_room_fs->exists(source)) return false;
+#if defined(RP2040_PLATFORM)
+    File file = _room_fs->open(source, "r");
+#else
+    File file = _room_fs->open(source);
+#endif
+    if (!file) return false;
+    bool ok = loaded.loadSerial(file);
+    file.close();
+    return ok && loaded.valid();
+  };
+
+  RoomServerPrefs loaded;
+  if (readSettings(path, loaded)) {
+    room_prefs.copyValuesFrom(loaded);
+    return true;
+  }
+
+  // Recover the last verified settings if power was lost during replacement.
+  if (readSettings(backup_path, loaded)) {
+    room_prefs.copyValuesFrom(loaded);
+    if (_room_fs->exists(path)) _room_fs->remove(path);
+    _room_fs->rename(backup_path, path);
+    return true;
+  }
+
+  // Never silently replace an existing but corrupt settings file with defaults.
+  if (_room_fs->exists(path) || _room_fs->exists(backup_path)) return false;
+
+  // One-time migration: preserve the existing Room access values, then
+  // persist them independently before allowing Room traffic.
+  StrHelper::strncpy(room_prefs.admin_password, _prefs.password, sizeof(room_prefs.admin_password));
+  StrHelper::strncpy(room_prefs.guest_password, _prefs.guest_password, sizeof(room_prefs.guest_password));
+  room_prefs.allow_read_only = _prefs.allow_read_only ? 1 : 0;
+  return saveRoomSettings();
+}
+
+bool MyMesh::saveRoomSettings() {
+  if (!_room_fs || !room_prefs.valid()) return false;
+  const char* path = "/room_prefs.json";
+  const char* temp_path = "/room_prefs.tmp";
+  const char* backup_path = "/room_prefs.bak";
+  if (_room_fs->exists(temp_path)) _room_fs->remove(temp_path);
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  File file = _room_fs->open(temp_path, FILE_O_WRITE);
+#elif defined(RP2040_PLATFORM)
+  File file = _room_fs->open(temp_path, "w");
+#else
+  File file = _room_fs->open(temp_path, "w", true);
+#endif
+  if (!file) return false;
+  bool written = room_prefs.saveSerial(file);
+  file.flush();
+  file.close();
+  if (!written) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
+
+  // Verify the temporary file before replacing the last known-good settings.
+#if defined(RP2040_PLATFORM)
+  File verify_file = _room_fs->open(temp_path, "r");
+#else
+  File verify_file = _room_fs->open(temp_path);
+#endif
+  if (!verify_file) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
+  RoomServerPrefs verified;
+  bool read_ok = verified.loadSerial(verify_file);
+  verify_file.close();
+  if (!read_ok || !verified.valid() ||
+      memcmp(verified.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) != 0 ||
+      memcmp(verified.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) != 0 ||
+      verified.allow_read_only != room_prefs.allow_read_only) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
+
+  if (_room_fs->exists(backup_path)) _room_fs->remove(backup_path);
+  bool had_previous = _room_fs->exists(path);
+  if (had_previous && !_room_fs->rename(path, backup_path)) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
+  if (!_room_fs->rename(temp_path, path)) {
+    if (had_previous) _room_fs->rename(backup_path, path);
+    _room_fs->remove(temp_path);
+    return false;
+  }
+
+#if defined(RP2040_PLATFORM)
+  File final_file = _room_fs->open(path, "r");
+#else
+  File final_file = _room_fs->open(path);
+#endif
+  if (!final_file) {
+    _room_fs->remove(path);
+    if (had_previous) _room_fs->rename(backup_path, path);
+    return false;
+  }
+  RoomServerPrefs final_check;
+  bool final_ok = final_check.loadSerial(final_file);
+  final_file.close();
+  final_ok = final_ok && final_check.valid() &&
+      memcmp(final_check.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) == 0 &&
+      memcmp(final_check.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) == 0 &&
+      final_check.allow_read_only == room_prefs.allow_read_only;
+  if (!final_ok) {
+    _room_fs->remove(path);
+    if (had_previous) _room_fs->rename(backup_path, path);
+    return false;
+  }
+  if (had_previous) _room_fs->remove(backup_path);
+  room_prefs.clearDirty();
+  return true;
+}
+
+void MyMesh::loadRoomPosts() {
+  room_journal_ready = false;
+  room_journal_needs_compact = false;
+  room_journal_generation = 0;
+  room_journal_size = 0;
+  room_next_sequence = 0;
+  room_post_count = 0;
+  room_next_post_idx = 0;
+  uint32_t gen_a = 0, gen_b = 0;
+  bool valid_a = verifyRoomPostFile(0, &gen_a, false);
+  bool valid_b = verifyRoomPostFile(1, &gen_b, false);
+  uint8_t loaded_slot = roomJournalLoadWithFallback(valid_a, gen_a, valid_b, gen_b,
+    [this, &gen_a, &gen_b](uint8_t slot) {
+      return verifyRoomPostFile(slot, slot == 0 ? &gen_a : &gen_b, true);
+    });
+  if (loaded_slot != 0xFF) {
+    room_journal_slot = loaded_slot;
+    room_journal_generation = loaded_slot == 0 ? gen_a : gen_b;
+    room_journal_ready = true;
+    return;
+  }
+
+  // Do not treat an existing but unreadable/corrupt journal as a blank install.
+  // Preserve both files and fail closed; only a genuinely empty first-use store
+  // may be initialized automatically.
+  room_journal_ready = false;
+  room_post_count = 0;
+  room_next_post_idx = 0;
+  room_next_sequence = 0;
+  memset(room_posts, 0, sizeof(room_posts));
+  bool exists_a = _room_fs->exists(roomJournalPath(0));
+  bool exists_b = _room_fs->exists(roomJournalPath(1));
+  if (!roomJournalCanInitializeEmpty(exists_a, exists_b)) {
+    room_service_enabled = false;
+    Serial.println("WARNING: Room journal unreadable; preserving files and disabling Room service");
+    return;
+  }
+  if (!compactRoomPosts()) {
+    room_service_enabled = false;
+    Serial.println("WARNING: Room journal initialization failed; disabling Room service");
+  }
+}
+
+
+
+bool MyMesh::roomPushPost(ClientInfo* client, RoomPostInfo& post) {
+  int len = 0;
+  memcpy(&reply_data[len], &post.post_timestamp, 4); len += 4;
+  uint8_t attempt;
+  getRNG()->random(&attempt, 1);
+  reply_data[len++] = (TXT_TYPE_SIGNED_PLAIN << 2) | (attempt & 3);
+  memcpy(&reply_data[len], post.author.pub_key, 4); len += 4;
+  int text_len = strlen(post.text);
+  memcpy(&reply_data[len], post.text, text_len); len += text_len;
+  mesh::Utils::sha256((uint8_t *)&client->extra.room.pending_ack, 4, reply_data, len,
+                      client->id.pub_key, PUB_KEY_SIZE);
+  client->extra.room.push_post_timestamp = post.post_timestamp;
+  auto reply = createDatagram(room_id, PAYLOAD_TYPE_TXT_MSG, client->id,
+                              client->shared_secret, reply_data, len);
+  if (!reply) {
+    client->extra.room.pending_ack = 0;
+    return false;
+  }
+  bool queued;
+  if (client->out_path_len == OUT_PATH_UNKNOWN) {
+    queued = sendRoomFloodScoped(default_scope, reply, 0, _prefs.path_hash_mode + 1);
+    if (queued) client->extra.room.ack_timeout = futureMillis(12000);
+  } else {
+    queued = sendRoomDirectPriority(reply, client->out_path, client->out_path_len, 0, ROOM_TX_PRIORITY);
+    if (queued) {
+      uint8_t count = client->out_path_len & 63;
+      client->extra.room.ack_timeout = futureMillis(4000 + 2000 * (count + 1));
+    }
+  }
+  if (!queued) {
+    client->extra.room.pending_ack = 0;
+    return false;
+  }
+  room_num_post_pushes++;
+  return true;
+}
+
+uint8_t MyMesh::roomGetUnsyncedCount(ClientInfo* client) {
+  uint8_t count = 0;
+  for (int i = 0; i < ROOM_MAX_UNSYNCED_POSTS; i++) {
+    if (room_posts[i].post_timestamp > client->extra.room.sync_since &&
+        !room_posts[i].author.matches(client->id)) count++;
+  }
+  return count;
+}
+
+bool MyMesh::processRoomAck(const uint8_t* data) {
+  for (int i = 0; i < room_acl.getNumClients(); i++) {
+    ClientInfo* client = room_acl.getClientByIdx(i);
+    if (client->extra.room.pending_ack &&
+        memcmp(data, &client->extra.room.pending_ack, 4) == 0) {
+      client->extra.room.pending_ack = 0;
+      client->extra.room.push_failures = 0;
+      client->extra.room.sync_since = client->extra.room.push_post_timestamp;
+      room_dirty_contacts_expiry = futureMillis(5000);
+      room_next_push = futureMillis(100);
+      return true;
+    }
+  }
+  return false;
+}
+
+void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
+                                const mesh::Identity& sender, uint8_t* data, size_t len) {
+  if (packet->getPayloadType() != PAYLOAD_TYPE_ANON_REQ || len < 9) return;
+  uint32_t timestamp, sync_since;
+  memcpy(&timestamp, data, 4);
+  memcpy(&sync_since, data + 4, 4);
+  data[len] = 0;
+
+  ClientInfo* client = NULL;
+  if (data[8] == 0) client = room_acl.getClient(sender.pub_key, PUB_KEY_SIZE);
+  if (client == NULL) {
+    uint8_t perm;
+    if (strcmp((char *)&data[8], room_prefs.admin_password) == 0) perm = PERM_ACL_ADMIN;
+    else if (strcmp((char *)&data[8], room_prefs.guest_password) == 0) perm = PERM_ACL_READ_WRITE;
+    else if (room_prefs.allow_read_only) perm = PERM_ACL_GUEST;
+    else return;
+
+    client = room_acl.putClient(sender, 0);
+    if (!client || timestamp <= client->last_timestamp) return;
+    client->last_timestamp = timestamp;
+    client->extra.room.sync_since = sync_since;
+    client->extra.room.pending_ack = 0;
+    client->extra.room.push_failures = 0;
+    client->last_activity = getRTCClock()->getCurrentTime();
+    client->permissions = (client->permissions & ~0x03) | perm;
+    memcpy(client->shared_secret, secret, PUB_KEY_SIZE);
+    room_dirty_contacts_expiry = futureMillis(5000);
+  }
+  if (packet->isRouteFlood() && client->out_path_len != OUT_PATH_UNKNOWN) {
+    client->out_path_len = OUT_PATH_UNKNOWN;
+    room_dirty_contacts_expiry = futureMillis(5000);
+  }
+
+  uint32_t now = getRTCClock()->getCurrentTimeUnique();
+  memcpy(reply_data, &now, 4);
+  reply_data[4] = 0;
+  reply_data[5] = 0;
+  reply_data[6] = (client->isAdmin() ? 1 : (client->permissions == 0 ? 2 : 0));
+  reply_data[7] = client->permissions;
+  getRNG()->random(&reply_data[8], 4);
+  reply_data[12] = 1;
+  room_next_push = futureMillis(2000);
+
+  if (packet->isRouteFlood()) {
+    mesh::Packet* path = createPathReturn(room_id, sender, client->shared_secret,
+        packet->path, packet->path_len, PAYLOAD_TYPE_RESPONSE, reply_data, 13);
+    if (path) sendRoomFloodReply(path, ROOM_SERVER_RESPONSE_DELAY, packet->getPathHashSize());
+  } else {
+    mesh::Packet* reply = createDatagram(room_id, PAYLOAD_TYPE_RESPONSE, sender,
+        client->shared_secret, reply_data, 13);
+    if (reply) {
+      if (client->out_path_len != OUT_PATH_UNKNOWN)
+        sendRoomDirectPriority(reply, client->out_path, client->out_path_len, ROOM_SERVER_RESPONSE_DELAY, ROOM_TX_PRIORITY);
+      else sendRoomFloodReply(reply, ROOM_SERVER_RESPONSE_DELAY, packet->getPathHashSize());
+    }
+  }
+}
+
+int MyMesh::handleRoomRequest(ClientInfo* sender, uint32_t timestamp,
+                              uint8_t* payload, size_t payload_len) {
+  memcpy(reply_data, &timestamp, 4);
+  if (payload_len < 1) return 0;
+  if (payload[0] == 0x01) {
+    RoomServerStats stats = {};
+    stats.batt_milli_volts = board.getBattMilliVolts();
+    stats.curr_tx_queue_len = _mgr->getOutboundTotal();
+    stats.noise_floor = (int16_t)_radio->getNoiseFloor();
+    stats.last_rssi = (int16_t)radio_driver.getLastRSSI();
+    stats.n_packets_recv = radio_driver.getPacketsRecv();
+    stats.n_packets_sent = radio_driver.getPacketsSent();
+    stats.total_air_time_secs = getTotalAirTime() / 1000;
+    stats.total_up_time_secs = uptime_millis / 1000;
+    stats.n_sent_flood = getNumSentFlood(); stats.n_sent_direct = getNumSentDirect();
+    stats.n_recv_flood = getNumRecvFlood(); stats.n_recv_direct = getNumRecvDirect();
+    stats.err_events = _err_flags;
+    stats.last_snr = (int16_t)(radio_driver.getLastSNR() * 4);
+    stats.n_direct_dups = ((SimpleMeshTables*)getTables())->getNumDirectDups();
+    stats.n_flood_dups = ((SimpleMeshTables*)getTables())->getNumFloodDups();
+    stats.n_posted = room_num_posted; stats.n_post_push = room_num_post_pushes;
+    memcpy(&reply_data[4], &stats, sizeof(stats));
+    return 4 + sizeof(stats);
+  }
+  if (payload[0] == 0x03) {
+    uint8_t mask = payload_len > 1 ? (uint8_t)~payload[1] : 0xFF;
+    telemetry.reset();
+    telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)board.getBattMilliVolts() / 1000.0f);
+    if ((sender->permissions & PERM_ACL_ROLE_MASK) == PERM_ACL_GUEST) mask = 0;
+    sensors.querySensors(mask, telemetry);
+    float temperature = board.getMCUTemperature();
+    if (!isnan(temperature)) telemetry.addTemperature(TELEM_CHANNEL_SELF, temperature);
+    uint8_t n = telemetry.getSize();
+    memcpy(&reply_data[4], telemetry.getBuffer(), n);
+    return 4 + n;
+  }
+  if (payload[0] == 0x05 && sender->isAdmin() && payload_len >= 3 &&
+      payload[1] == 0 && payload[2] == 0) {
+    uint8_t ofs = 4;
+    for (int i = 0; i < room_acl.getNumClients() && ofs + 7 <= sizeof(reply_data) - 4; i++) {
+      ClientInfo* c = room_acl.getClientByIdx(i);
+      if (!c->isAdmin()) continue;
+      memcpy(&reply_data[ofs], c->id.pub_key, 6); ofs += 6;
+      reply_data[ofs++] = c->permissions;
+    }
+    return ofs;
+  }
+  return 0;
+}
+
+void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
+  while (*command == ' ') command++;
+  if (strncmp(command, "room.post", 9) == 0) {
+    char* msg = command + 9;
+    while (*msg == ' ') msg++;
+    if (!*msg) {
+      strcpy(reply, "ERR empty message");
+    } else {
+      RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+      memcpy(pending.author, room_id.pub_key, PUB_KEY_SIZE);
+      pending.timestamp = getRTCClock()->getCurrentTimeUnique();
+      pending.path_hash_size = 1;
+      pending.local = 1;
+      StrHelper::strncpy(pending.text, msg, ROOM_MAX_POST_TEXT_LEN);
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        strcpy(reply, "ERR Room post queue full");
+      } else {
+        strcpy(reply, "Queued");
+      }
+    }
+    return;
+  }
+  if (strncmp(command, "password ", 9) == 0 ||
+      strncmp(command, "set guest.password ", 19) == 0 ||
+      strncmp(command, "set allow.read.only ", 20) == 0) {
+    RoomServerPrefs previous;
+    previous.copyValuesFrom(room_prefs);
+    if (strncmp(command, "password ", 9) == 0) {
+      StrHelper::strncpy(room_prefs.admin_password, command + 9, sizeof(room_prefs.admin_password));
+    } else if (strncmp(command, "set guest.password ", 19) == 0) {
+      StrHelper::strncpy(room_prefs.guest_password, command + 19, sizeof(room_prefs.guest_password));
+    } else {
+      const char* value = command + 20;
+      if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+        strcpy(reply, "ERR use on or off");
+        return;
+      }
+      room_prefs.allow_read_only = strcmp(value, "on") == 0 ? 1 : 0;
+    }
+    if (saveRoomSettings()) {
+      if (strncmp(command, "password ", 9) == 0) strcpy(reply, "Room administrator password saved");
+      else if (strncmp(command, "set guest.password ", 19) == 0) strcpy(reply, "Room guest password saved");
+      else strcpy(reply, "Room read-only guest access saved");
+    } else {
+      room_prefs.copyValuesFrom(previous);
+      strcpy(reply, "ERR Room settings save failed; previous values retained");
+    }
+    return;
+  }
+  if (strcmp(command, "get guest.password") == 0) {
+    strcpy(reply, room_prefs.guest_password[0] ? "> configured" : "> not set");
+    return;
+  }
+  if (strcmp(command, "get allow.read.only") == 0) {
+    strcpy(reply, room_prefs.allow_read_only ? "> on" : "> off");
+    return;
+  }
+  if (strncmp(command, "setperm ", 8) == 0) {
+    char* hex = command + 8;
+    char* sp = strchr(hex, ' ');
+    if (!sp) { strcpy(reply, "Err - bad params"); return; }
+    *sp++ = 0;
+    uint8_t pubkey[PUB_KEY_SIZE];
+    int n = min((int)strlen(hex), PUB_KEY_SIZE * 2);
+    if (!mesh::Utils::fromHex(pubkey, n / 2, hex)) { strcpy(reply, "Err - bad pubkey"); return; }
+    if (room_acl.applyPermissions(room_id, pubkey, n / 2, atoi(sp))) {
+      room_dirty_contacts_expiry = futureMillis(5000);
+      strcpy(reply, "OK");
+    } else strcpy(reply, "Err - invalid params");
+    return;
+  }
+  _cli.handleCommand(timestamp, command, reply);
+}
+
+bool MyMesh::processRoomPostQueue() {
+  RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+  if (!room_pending_posts.pop(pending)) {
+    room_storage_retry_at = 0;
+    return false;
+  }
+
+  // Local Room-admin posts use the same deferred storage window as radio
+  // posts; never write the journal from inside the synchronous RX callback.
+  if (pending.local) {
+    if (!roomStorePost(room_id, pending.text)) {
+      DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
+      DiagnosticCounters::increment(diagnostic_counters.storage_failures);
+      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        MESH_DEBUG_PRINTLN("WARNING: local Room post could not be requeued");
+      }
+      room_storage_retry_at = futureMillis(5000);
+      return true;
+    }
+    room_storage_retry_at = 0;
+    DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
+    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+    return true;
+  }
+
+  ClientInfo* client = NULL;
+  for (int i = 0; i < room_acl.getNumClients(); i++) {
+    ClientInfo* candidate = room_acl.getClientByIdx(i);
+    if (memcmp(candidate->id.pub_key, pending.author, PUB_KEY_SIZE) == 0) {
+      client = candidate;
+      break;
+    }
+  }
+  if (!client ||
+      (client->permissions & PERM_ACL_ROLE_MASK) == PERM_ACL_GUEST ||
+      pending.timestamp < client->last_timestamp) {
+    room_storage_retry_at = 0;
+    return true;
+  }
+
+  // A matching timestamp means this post was already committed by an earlier
+  // attempt. Otherwise persist and verify before advancing the replay guard.
+  if (pending.timestamp > client->last_timestamp) {
+    if (!roomAddPost(client, pending.text)) {
+      DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
+      DiagnosticCounters::increment(diagnostic_counters.storage_failures);
+      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
+      MESH_DEBUG_PRINTLN("WARNING: Room post commit failed; sender must retry");
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        MESH_DEBUG_PRINTLN("WARNING: failed Room post could not be requeued");
+      }
+      room_storage_retry_at = futureMillis(5000);
+      return true;
+    }
+    DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
+    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+    client->last_timestamp = pending.timestamp;
+  }
+
+  room_storage_retry_at = 0;
+  client->last_activity = getRTCClock()->getCurrentTimeUnique();
+  client->extra.room.push_failures = 0;
+
+  if (client->out_path_len == OUT_PATH_UNKNOWN) {
+    mesh::Packet* ack = createAck(pending.ack_hash);
+    if (ack) sendRoomFloodReply(ack, ROOM_TXT_ACK_DELAY, pending.path_hash_size);
+  } else {
+    uint32_t delay = ROOM_TXT_ACK_DELAY;
+    if (getExtraAckTransmitCount() > 0) {
+      mesh::Packet* multi_ack = createMultiAck(pending.ack_hash, 1);
+      if (multi_ack) sendRoomDirectPriority(multi_ack, client->out_path,
+                                            client->out_path_len, delay, ROOM_TX_PRIORITY);
+      delay += 300;
+    }
+    mesh::Packet* ack = createAck(pending.ack_hash);
+    if (ack) sendRoomDirectPriority(ack, client->out_path, client->out_path_len,
+                                    delay, ROOM_TX_PRIORITY);
+  }
+  return true;
+}
+
+void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx,
+                                const uint8_t* secret, uint8_t* data, size_t len) {
+  int i = room_matching_peer_indexes[sender_idx];
+  if (i < 0 || i >= room_acl.getNumClients()) return;
+  ClientInfo* client = room_acl.getClientByIdx(i);
+  if (type == PAYLOAD_TYPE_TXT_MSG && len > 5) {
+    uint32_t timestamp; memcpy(&timestamp, data, 4);
+    uint8_t flags = data[4] >> 2;
+    if (flags != TXT_TYPE_PLAIN && flags != TXT_TYPE_CLI_DATA && flags != TXT_TYPE_CLI_COMMAND) return;
+    if (timestamp < client->last_timestamp) return;
+    bool retry = timestamp == client->last_timestamp;
+    data[len] = 0;
+
+    // Queue non-guest Room posts by value. The decrypted receive buffer and
+    // Packet are temporary and must not escape this callback. The queue is
+    // drained from roomLoop(), after Dispatcher has scheduled forwarding/TX.
+    if (flags == TXT_TYPE_PLAIN &&
+        (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST && !retry) {
+      RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+      memcpy(pending.author, client->id.pub_key, PUB_KEY_SIZE);
+      pending.timestamp = timestamp;
+      mesh::Utils::sha256((uint8_t*)&pending.ack_hash, 4, data,
+                          5 + strlen((char*)&data[5]), client->id.pub_key, PUB_KEY_SIZE);
+      pending.path_hash_size = packet->getPathHashSize();
+      size_t text_len = strlen((const char*)&data[5]);
+      if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
+      memcpy(pending.text, &data[5], text_len);
+      pending.text[text_len] = 0;
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        DiagnosticCounters::increment(diagnostic_counters.queue_drops);
+        recordDiagnostic(DIAG_LEVEL_WARN, DIAG_SUBSYSTEM_QUEUE, 1, room_pending_posts.size(), ROOM_PENDING_POST_QUEUE_CAPACITY);
+        MESH_DEBUG_PRINTLN("Room post queue full or conflicting retry; withholding ACK");
+      }
+      return;
+    }
+
+    client->last_timestamp = timestamp;
+    uint32_t now = getRTCClock()->getCurrentTimeUnique();
+    client->last_activity = now;
+    client->extra.room.push_failures = 0;
+    uint32_t ack_hash;
+    mesh::Utils::sha256((uint8_t*)&ack_hash, 4, data, 5 + strlen((char*)&data[5]),
+                        client->id.pub_key, PUB_KEY_SIZE);
+    uint8_t temp[166] = {};
+    bool send_ack = false;
+    if (flags == TXT_TYPE_CLI_DATA || flags == TXT_TYPE_CLI_COMMAND) {
+      if (client->isAdmin()) {
+        if (!retry) {
+          handleRoomCommand(timestamp, (char*)&data[5], (char*)&temp[5]);
+          temp[4] = (TXT_TYPE_CLI_DATA << 2);
+        }
+      }
+    } else if ((client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST) {
+      send_ack = true;
+    }
+    uint32_t delay = 0;
+    if (send_ack) {
+      if (client->out_path_len == OUT_PATH_UNKNOWN) {
+        mesh::Packet* ack = createAck(ack_hash);
+        if (ack) sendRoomFloodReply(ack, ROOM_TXT_ACK_DELAY, packet->getPathHashSize(), ROOM_TX_PRIORITY);
+        delay = ROOM_TXT_ACK_DELAY + 1500;
+      } else {
+        uint32_t d = ROOM_TXT_ACK_DELAY;
+        if (getExtraAckTransmitCount() > 0) {
+          mesh::Packet* a1 = createMultiAck(ack_hash, 1);
+          if (a1) sendRoomDirectPriority(a1, client->out_path, client->out_path_len, d, ROOM_TX_PRIORITY);
+          d += 300;
+        }
+        mesh::Packet* a2 = createAck(ack_hash);
+        if (a2) sendRoomDirectPriority(a2, client->out_path, client->out_path_len, d, ROOM_TX_PRIORITY);
+        delay = d + 1500;
+      }
+    }
+    int text_len = strlen((char*)&temp[5]);
+    if (text_len > 0) {
+      if (now == timestamp) now++;
+      memcpy(temp, &now, 4);
+      auto reply = createDatagram(room_id, PAYLOAD_TYPE_TXT_MSG, client->id, secret, temp, 5 + text_len);
+      if (reply) {
+        if (client->out_path_len == OUT_PATH_UNKNOWN)
+          sendRoomFloodReply(reply, delay + ROOM_SERVER_RESPONSE_DELAY, packet->getPathHashSize());
+        else sendRoomDirectPriority(reply, client->out_path, client->out_path_len, delay + ROOM_SERVER_RESPONSE_DELAY, ROOM_TX_PRIORITY);
+      }
+    }
+  } else if (type == PAYLOAD_TYPE_REQ && len >= 5) {
+    uint32_t timestamp; memcpy(&timestamp, data, 4);
+    if (timestamp < client->last_timestamp) return;
+    client->last_timestamp = timestamp;
+    client->last_activity = getRTCClock()->getCurrentTime();
+    client->extra.room.push_failures = 0;
+    room_next_push = futureMillis(100);
+    if (data[4] == 0x02 && packet->isRouteDirect()) {
+      uint32_t since = 0;
+      if (len >= 9) memcpy(&since, &data[5], 4);
+      else memcpy(&data[5], &since, 4);
+      if (since && since != client->extra.room.sync_since) {
+        client->extra.room.sync_since = since;
+        room_dirty_contacts_expiry = futureMillis(5000);
+      }
+      client->extra.room.pending_ack = 0;
+      if (client->out_path_len != OUT_PATH_UNKNOWN) {
+        uint32_t ack_hash;
+        mesh::Utils::sha256((uint8_t*)&ack_hash, 4, data, 9, client->id.pub_key, PUB_KEY_SIZE);
+        auto ack = createAck(ack_hash);
+        if (ack) {
+          ack->payload[ack->payload_len++] = roomGetUnsyncedCount(client);
+          sendRoomDirectPriority(ack, client->out_path, client->out_path_len, ROOM_SERVER_RESPONSE_DELAY, ROOM_TX_PRIORITY);
+        }
+      }
+    } else {
+      int n = handleRoomRequest(client, timestamp, &data[4], len - 4);
+      if (n > 0) {
+        if (packet->isRouteFlood()) {
+          auto path = createPathReturn(room_id, client->id, secret, packet->path, packet->path_len,
+                                       PAYLOAD_TYPE_RESPONSE, reply_data, n);
+          if (path) sendRoomFloodReply(path, ROOM_SERVER_RESPONSE_DELAY, packet->getPathHashSize());
+        } else {
+          auto reply = createDatagram(room_id, PAYLOAD_TYPE_RESPONSE, client->id, secret, reply_data, n);
+          if (reply) {
+            if (client->out_path_len != OUT_PATH_UNKNOWN)
+              sendRoomDirectPriority(reply, client->out_path, client->out_path_len, ROOM_SERVER_RESPONSE_DELAY, ROOM_TX_PRIORITY);
+            else sendRoomFloodReply(reply, ROOM_SERVER_RESPONSE_DELAY, packet->getPathHashSize());
+          }
+        }
+      }
+    }
+  }
+}
+
+bool MyMesh::onRoomPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint8_t*,
+                                uint8_t* path, uint8_t path_len, uint8_t extra_type,
+                                uint8_t* extra, uint8_t extra_len) {
+  int i = room_matching_peer_indexes[sender_idx];
+  if (i < 0 || i >= room_acl.getNumClients()) return false;
+  ClientInfo* client = room_acl.getClientByIdx(i);
+  uint8_t new_path[sizeof(client->out_path)] = {};
+  uint8_t new_path_len = mesh::Packet::copyPath(new_path, path, path_len);
+  if (client->out_path_len != new_path_len ||
+      memcmp(client->out_path, new_path, sizeof(client->out_path)) != 0) {
+    client->out_path_len = new_path_len;
+    memcpy(client->out_path, new_path, sizeof(client->out_path));
+    room_dirty_contacts_expiry = futureMillis(5000);
+  }
+  client->last_activity = getRTCClock()->getCurrentTime();
+  room_next_push = futureMillis(100);
+  if (extra_type == PAYLOAD_TYPE_ACK && extra_len >= 4) processRoomAck(extra);
+  return false;
+}
+
+void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
+  if (processRoomAck((uint8_t*)&ack_crc)) packet->markDoNotRetransmit();
+}
+
+void MyMesh::roomLoop() {
+  if (!room_service_enabled) return;
+
+  // All Room filesystem writes are deferred until the radio is in RX mode
+  // and both packet queues are empty. Perform at most one durable operation
+  // per pass so Repeater forwarding/control always gets first claim.
+  bool storage_window = roomStorageWindowOpen(_radio->isReceiving(),
+                                               _mgr->getOutboundTotal(),
+                                               _mgr->getInboundTotal());
+  bool did_storage_work = false;
+  if (storage_window &&
+      (!room_storage_retry_at || millisHasNowPassed(room_storage_retry_at))) {
+    did_storage_work = processRoomPostQueue();
+  }
+  if (roomContactsSaveAllowed(storage_window, did_storage_work, !room_pending_posts.empty()) &&
+      room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
+    if (room_acl.saveAtomic(_room_fs)) {
+      room_dirty_contacts_expiry = 0;
+    } else {
+      MESH_DEBUG_PRINTLN("WARNING: Room contacts save failed; retrying");
+      room_dirty_contacts_expiry = futureMillis(5000);
+    }
+  }
+  if (!room_next_push || !millisHasNowPassed(room_next_push)) return;
+  int count = room_acl.getNumClients();
+  if (count == 0) {
+    room_next_push = 0;
+    return;
+  }
+
+  for (int i = 0; i < count; i++) {
+    ClientInfo* c = room_acl.getClientByIdx(i);
+    if (c->extra.room.pending_ack && millisHasNowPassed(c->extra.room.ack_timeout)) {
+      c->extra.room.push_failures++;
+      c->extra.room.pending_ack = 0;
+    }
+  }
+
+  if (room_next_client_idx >= count) room_next_client_idx = 0;
+  ClientInfo* client = room_acl.getClientByIdx(room_next_client_idx);
+  bool did_push = false;
+  if (client->extra.room.pending_ack == 0 && client->last_activity != 0 &&
+      client->extra.room.push_failures < 3) {
+    uint32_t now = getRTCClock()->getCurrentTime();
+    for (int k = 0, idx = room_next_post_idx; k < ROOM_MAX_UNSYNCED_POSTS; k++) {
+      RoomPostInfo* post = &room_posts[idx];
+      if (post->post_timestamp && now >= post->post_timestamp + 6 &&
+          post->post_timestamp > client->extra.room.sync_since && !post->author.matches(client->id)) {
+        did_push = roomPushPost(client, *post);
+        break;
+      }
+      idx = (idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
+    }
+  }
+  room_next_client_idx = (room_next_client_idx + 1) % count;
+
+  // Keep the Repeater's solar power-saving mode available. Continue only while
+  // there are unsent posts or an ACK timeout that must be serviced.
+  bool ready_work = false;
+  bool waiting_ack = false;
+  unsigned long earliest_ack_timeout = 0;
+  for (int i = 0; i < count; i++) {
+    ClientInfo* c = room_acl.getClientByIdx(i);
+    if (c->extra.room.pending_ack) {
+      waiting_ack = true;
+      if (!earliest_ack_timeout ||
+          (int32_t)(c->extra.room.ack_timeout - earliest_ack_timeout) < 0) {
+        earliest_ack_timeout = c->extra.room.ack_timeout;
+      }
+    } else if (c->last_activity != 0 && c->extra.room.push_failures < 3 &&
+               roomGetUnsyncedCount(c) > 0) {
+      ready_work = true;
+    }
+  }
+  if (ready_work) room_next_push = futureMillis(did_push ? 1200 : 150);
+  else if (waiting_ack) room_next_push = earliest_ack_timeout;
+  else room_next_push = 0;
 }
 
 static bool isShare(const mesh::Packet *packet) {
@@ -815,6 +1892,18 @@ void MyMesh::onControlDataRecv(mesh::Packet* packet) {
         sendZeroHop(resp, getRetransmitDelay(resp)*4);  // apply random delay (widened x4), as multiple nodes can respond to this
       }
     }
+#if defined(ROOM_EXTRA_FS)
+    if (room_service_enabled && (filter & (1 << ADV_TYPE_ROOM)) != 0 && _prefs.discovery_mod_timestamp >= since) {
+      bool prefix_only = packet->payload[0] & 1;
+      uint8_t data[6 + PUB_KEY_SIZE];
+      data[0] = CTL_TYPE_NODE_DISCOVER_RESP | ADV_TYPE_ROOM;
+      data[1] = packet->_snr;
+      memcpy(&data[2], &tag, 4);
+      memcpy(&data[6], room_id.pub_key, PUB_KEY_SIZE);
+      auto resp = createControlData(data, prefix_only ? 6 + 8 : 6 + PUB_KEY_SIZE);
+      if (resp) sendRoomZeroHopPriority(resp, getRetransmitDelay(resp) * 4, ROOM_TX_PRIORITY);
+    }
+#endif
   } else if (type == CTL_TYPE_NODE_DISCOVER_RESP && packet->payload_len >= 6) {
     uint8_t node_type = packet->payload[0] & 0x0F;
     if (node_type != ADV_TYPE_REPEATER) {
@@ -861,7 +1950,13 @@ void MyMesh::sendNodeDiscoverReq() {
 
 MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondClock &ms, mesh::RNG &rng,
                mesh::RTCClock &rtc, mesh::MeshTables &tables)
-    : mesh::Mesh(radio, ms, rng, rtc, *new StaticPoolPacketManager(32), tables),
+    : mesh::Mesh(radio, ms, rng, rtc,
+#if defined(ROOM_EXTRA_FS)
+                  *new StaticPoolPacketManager(36),
+#else
+                  *new StaticPoolPacketManager(32),
+#endif
+                  tables),
       region_map(key_store), temp_map(key_store),
       _cli(board, rtc, sensors, region_map, acl, &_prefs, this),
       telemetry(MAX_PACKET_PAYLOAD - 4),
@@ -874,12 +1969,22 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
       , bridge(&_prefs, _mgr, &rtc)
 #endif
 {
+  room_service_enabled = false;
   last_millis = 0;
   uptime_millis = 0;
   next_local_advert = next_flood_advert = 0;
+  room_next_local_advert = room_next_flood_advert = 0;
+  room_dirty_contacts_expiry = room_next_push = room_storage_retry_at = 0;
+  room_journal_ready = room_journal_needs_compact = false;
+  room_journal_generation = room_journal_size = room_next_sequence = 0;
+  room_journal_slot = room_post_count = 0;
+  room_num_posted = room_num_post_pushes = 0;
+  room_next_client_idx = room_next_post_idx = 0;
+  memset(room_posts, 0, sizeof(room_posts));
   dirty_contacts_expiry = 0;
   set_radio_at = revert_radio_at = 0;
   _logging = false;
+  diagnostic_live = false;
   region_load_active = false;
   recv_pkt_region = NULL;
 
@@ -939,15 +2044,35 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   pending_discover_tag = 0;
   pending_discover_until = 0;
 
+  room_prefs_ready = false;
   memset(default_scope.key, 0, sizeof(default_scope.key));
 }
 
-void MyMesh::begin(FILESYSTEM *fs) {
+void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
   mesh::Mesh::begin();
   _fs = fs;
+#if defined(ROOM_EXTRA_FS)
+  room_service_enabled = room_fs != NULL && room_fs != fs;
+#else
+  room_service_enabled = false;
+#endif
+  _room_fs = room_service_enabled ? room_fs : fs;
   // load persisted prefs
   _cli.loadPrefs(_fs);
   acl.load(_fs, self_id);
+#if defined(ROOM_EXTRA_FS)
+  if (room_service_enabled) {
+    room_prefs_ready = loadRoomSettings();
+    if (!room_prefs_ready) {
+      room_service_enabled = false;
+      Serial.println("WARNING: Room settings unavailable or invalid; disabling Room service");
+    } else {
+      room_acl.setStoragePath("/room_contacts");
+      room_acl.loadAtomic(_room_fs, room_id);
+      loadRoomPosts();
+    }
+  }
+#endif
   // TODO: key_store.begin();
   region_map.load(_fs);
 
@@ -1007,6 +2132,40 @@ void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint3
   }
 }
 
+bool MyMesh::canQueueRoomPacket(mesh::Packet* packet) {
+  if (_mgr == NULL || _mgr->getOutboundTotal() >= ROOM_MAX_PENDING_TX ||
+      _mgr->getFreeCount() < ROOM_RESERVED_FREE_PACKETS) {
+    if (_mgr) _mgr->free(packet);
+    return false;
+  }
+  return true;
+}
+
+bool MyMesh::sendRoomFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size, uint8_t priority) {
+  if (!canQueueRoomPacket(pkt)) return false;
+  if (scope.isNull()) {
+    sendFloodPriority(pkt, delay_millis, path_hash_size, priority);
+  } else {
+    uint16_t codes[2];
+    codes[0] = scope.calcTransportCode(pkt);
+    codes[1] = 0;
+    sendFloodPriority(pkt, codes, delay_millis, path_hash_size, priority);
+  }
+  return true;
+}
+
+bool MyMesh::sendRoomDirectPriority(mesh::Packet* packet, const uint8_t* path, uint8_t path_len, uint32_t delay_millis, uint8_t priority) {
+  if (!canQueueRoomPacket(packet)) return false;
+  sendDirectPriority(packet, path, path_len, delay_millis, priority);
+  return true;
+}
+
+bool MyMesh::sendRoomZeroHopPriority(mesh::Packet* packet, uint32_t delay_millis, uint8_t priority) {
+  if (!canQueueRoomPacket(packet)) return false;
+  sendZeroHopPriority(packet, delay_millis, priority);
+  return true;
+}
+
 void MyMesh::applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, int timeout_mins) {
   set_radio_at = futureMillis(2000); // give CLI reply some time to be sent back, before applying temp radio params
   pending_freq = freq;
@@ -1019,7 +2178,11 @@ void MyMesh::applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, 
 
 bool MyMesh::formatFileSystem() {
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  return InternalFS.format();
+  bool ok = InternalFS.format();
+#if defined(ROOM_EXTRA_FS)
+  if (room_service_enabled && _room_fs) ok = _room_fs->format() && ok;
+#endif
+  return ok;
 #elif defined(RP2040_PLATFORM)
   return LittleFS.format();
 #elif defined(ESP32)
@@ -1044,18 +2207,32 @@ void MyMesh::sendSelfAdvertisement(int delay_millis, bool flood) {
 }
 
 void MyMesh::updateAdvertTimer() {
-  if (_prefs.advert_interval > 0) { // schedule local advert timer
+  if (_prefs.advert_interval > 0) {
     next_local_advert = futureMillis(((uint32_t)_prefs.advert_interval) * 2 * 60 * 1000);
+#if defined(ROOM_EXTRA_FS)
+    room_next_local_advert = room_service_enabled
+      ? futureMillis(((uint32_t)_prefs.advert_interval) * 2 * 60 * 1000 + 30000) : 0;
+#else
+    room_next_local_advert = 0;
+#endif
   } else {
-    next_local_advert = 0; // stop the timer
+    next_local_advert = 0;
+    room_next_local_advert = 0;
   }
 }
 
 void MyMesh::updateFloodAdvertTimer() {
-  if (_prefs.flood_advert_interval > 0) { // schedule flood advert timer
+  if (_prefs.flood_advert_interval > 0) {
     next_flood_advert = futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000);
+#if defined(ROOM_EXTRA_FS)
+    room_next_flood_advert = room_service_enabled
+      ? futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000) : 0;
+#else
+    room_next_flood_advert = 0;
+#endif
   } else {
-    next_flood_advert = 0; // stop the timer
+    next_flood_advert = 0;
+    room_next_flood_advert = 0;
   }
 }
 
@@ -1195,6 +2372,315 @@ void MyMesh::clearStats() {
   ((SimpleMeshTables *)getTables())->resetStats();
 }
 
+bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
+  if (!command || !reply) return false;
+
+  auto load_staged = [this]() {
+    memset(&usb_staged_config, 0, sizeof(usb_staged_config));
+    strncpy(usb_staged_config.name, _prefs.node_name, sizeof(usb_staged_config.name) - 1);
+    usb_staged_config.repeat_enabled = _prefs.disable_fwd ? 0 : 1;
+    usb_staged_config.advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
+    usb_staged_config.flood_advert_interval_hours = _prefs.flood_advert_interval;
+    usb_staged_config.powersaving_enabled = _prefs.powersaving_enabled ? 1 : 0;
+  };
+  auto load_room_staged = [this]() {
+    memset(&usb_staged_room_config, 0, sizeof(usb_staged_room_config));
+    strncpy(usb_staged_room_config.admin_password, room_prefs.admin_password,
+            sizeof(usb_staged_room_config.admin_password) - 1);
+    strncpy(usb_staged_room_config.guest_password, room_prefs.guest_password,
+            sizeof(usb_staged_room_config.guest_password) - 1);
+    usb_staged_room_config.allow_read_only = room_prefs.allow_read_only;
+  };
+
+  const bool entering_menu = !usb_menu_state.active && strcmp(command, "menu") == 0;
+  UsbMenuAction action;
+  uint8_t page = 0;
+
+  // Page 3 edits independent Room credentials and guest access over USB only.
+  if (usb_menu_state.active && usb_menu_state.page == 3 && room_service_enabled && room_prefs_ready) {
+    if (usb_menu_state.edit_field == 0 && command[0] >= '1' &&
+        command[0] <= '3' && command[1] == 0) {
+      usb_menu_state.edit_field = (uint8_t)(command[0] - '0');
+      static const char* prompts[3] = {
+        "Enter new Room admin password (1-15 printable characters):",
+        "Enter Room guest password (1-15 characters), or none to clear:",
+        "Allow password-free read-only guests: enter on or off:"
+      };
+      snprintf(reply, 160, "%s", prompts[usb_menu_state.edit_field - 1]);
+      return true;
+    }
+    if (usb_menu_state.edit_field != 0) {
+      if (strcmp(command, "back") == 0) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value entry cancelled.");
+        return true;
+      }
+      if (usbRoomConfigStageMenuValue(usb_staged_room_config,
+                                      usb_menu_state.edit_field, command)) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Room value staged (passwords hidden). Select another setting, show, apply or discard.");
+      } else {
+        strcpy(reply, "Invalid value; setting unchanged. Check length/characters or type back.");
+      }
+      return true;
+    }
+  }
+
+  // Page 2 is a menu-driven editor: choose a setting by number, then enter
+  // its value without typing a command or setting name.
+  if (usb_menu_state.active && usb_menu_state.page == 2) {
+    if (usb_menu_state.edit_field == 0 && command[0] >= '1' &&
+        command[0] <= '5' && command[1] == 0) {
+      usb_menu_state.edit_field = (uint8_t)(command[0] - '0');
+      static const char* prompts[5] = {
+        "Enter node name:",
+        "Forwarding: enter on or off:",
+        "Local advertisement interval: enter 0 or an even number 2-240 minutes:",
+        "Flood advertisement interval: enter 0 or 3-168 hours:",
+        "Power saving: enter on or off:"
+      };
+      snprintf(reply, 160, "%s", prompts[usb_menu_state.edit_field - 1]);
+      return true;
+    }
+    if (usb_menu_state.edit_field != 0) {
+      if (strcmp(command, "back") == 0) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value entry cancelled.");
+        return true;
+      }
+      UsbConfigEditResult result = usbConfigStageMenuValue(
+        usb_staged_config, usb_menu_state.edit_field, command);
+      if (result == USB_CONFIG_EDIT_OK) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value staged. Select another setting, show, apply or discard.");
+      } else {
+        strcpy(reply, "Invalid value; setting unchanged. Re-enter a valid value or type back.");
+      }
+      return true;
+    }
+  }
+
+  if (usb_menu_state.active && usb_menu_state.page == 3 &&
+      (!room_service_enabled || !room_prefs_ready) &&
+      (strcmp(command, "apply") == 0 || strcmp(command, "discard") == 0)) {
+    strcpy(reply, "Room settings unavailable; no configuration changes applied.");
+    return true;
+  }
+
+  // Staging commands are handled only while the physical USB menu is active.
+  // They are not reachable through MeshCore admin or Ethernet command paths.
+  if (usb_menu_state.active) {
+    if (strcmp(command, "show") == 0 || strcmp(command, "status") == 0) {
+      if (usb_menu_state.page == 3) {
+        const bool differs =
+          strcmp(usb_staged_room_config.admin_password, room_prefs.admin_password) != 0 ||
+          strcmp(usb_staged_room_config.guest_password, room_prefs.guest_password) != 0 ||
+          usb_staged_room_config.allow_read_only != room_prefs.allow_read_only;
+        snprintf(reply, 160, "Room config %s; admin=%s guest=%s read-only=%s; passwords hidden",
+          differs ? "STAGED (not applied)" : (room_prefs.isDirty() ? "LIVE (unsaved)" : "SAVED"),
+          usb_staged_room_config.admin_password[0] ? "configured" : "not set",
+          usb_staged_room_config.guest_password[0] ? "configured" : "not set",
+          usb_staged_room_config.allow_read_only ? "on" : "off");
+        return true;
+      }
+      const bool differs =
+        strcmp(usb_staged_config.name, _prefs.node_name) != 0 ||
+        usb_staged_config.repeat_enabled != (uint8_t)(!_prefs.disable_fwd) ||
+        usb_staged_config.advert_interval_minutes != (uint8_t)(_prefs.advert_interval * 2) ||
+        usb_staged_config.flood_advert_interval_hours != _prefs.flood_advert_interval ||
+        usb_staged_config.powersaving_enabled != (uint8_t)(_prefs.powersaving_enabled ? 1 : 0);
+      snprintf(reply, 160, "Config %s; name=%s repeat=%s advert=%u min flood=%u h powersaving=%s; select setting by number; apply/discard",
+        differs ? "STAGED (not applied)" : (_prefs.isDirty() ? "LIVE (unsaved)" : "SAVED"),
+        usb_staged_config.name,
+        usb_staged_config.repeat_enabled ? "on" : "off",
+        (unsigned)usb_staged_config.advert_interval_minutes,
+        (unsigned)usb_staged_config.flood_advert_interval_hours,
+        usb_staged_config.powersaving_enabled ? "on" : "off");
+      return true;
+    }
+
+    if (strcmp(command, "discard") == 0) {
+      usb_menu_state.edit_field = 0;
+      if (usb_menu_state.page == 3) {
+        load_room_staged();
+        strcpy(reply, "Staged Room edits discarded; showing current saved settings");
+      } else {
+        load_staged();
+        strcpy(reply, "Staged edits discarded; showing current live preferences");
+      }
+      return true;
+    }
+
+    if (strcmp(command, "apply") == 0) {
+      usb_menu_state.edit_field = 0;
+      if (usb_menu_state.page == 3) {
+        RoomServerPrefs previous;
+        previous.copyValuesFrom(room_prefs);
+        memset(room_prefs.admin_password, 0, sizeof(room_prefs.admin_password));
+        memset(room_prefs.guest_password, 0, sizeof(room_prefs.guest_password));
+        strncpy(room_prefs.admin_password, usb_staged_room_config.admin_password,
+                sizeof(room_prefs.admin_password) - 1);
+        strncpy(room_prefs.guest_password, usb_staged_room_config.guest_password,
+                sizeof(room_prefs.guest_password) - 1);
+        room_prefs.allow_read_only = usb_staged_room_config.allow_read_only;
+        room_prefs.markDirty();
+        if (!saveRoomSettings()) {
+          room_prefs.copyValuesFrom(previous);
+          strcpy(reply, "Room save failed; live settings rolled back and staged edits retained.");
+          return true;
+        }
+        load_room_staged();
+        strcpy(reply, "Room settings applied and saved; passwords hidden.");
+        return true;
+      }
+      NodePrefs previous;
+      previous.copyValuesFrom(_prefs);
+      const bool previously_dirty = _prefs.isDirty();
+
+      strncpy(_prefs.node_name, usb_staged_config.name, sizeof(_prefs.node_name) - 1);
+      _prefs.node_name[sizeof(_prefs.node_name) - 1] = 0;
+      _prefs.disable_fwd = usb_staged_config.repeat_enabled ? 0 : 1;
+      _prefs.advert_interval = (uint8_t)(usb_staged_config.advert_interval_minutes / 2);
+      _prefs.flood_advert_interval = usb_staged_config.flood_advert_interval_hours;
+      _prefs.powersaving_enabled = usb_staged_config.powersaving_enabled ? 1 : 0;
+      _prefs.markDirty();
+
+      if (!_cli.savePrefsNow()) {
+        _prefs.copyValuesFrom(previous);
+        if (previously_dirty) _prefs.markDirty();
+        strcpy(reply, "Save failed; live settings rolled back and staged edits retained. Retry apply or discard.");
+        return true;
+      }
+
+      updateAdvertTimer();
+      updateFloodAdvertTimer();
+      load_staged();
+      strcpy(reply, "Configuration applied and saved");
+      return true;
+    }
+
+    if (strncmp(command, "edit ", 5) == 0) {
+      UsbConfigEditResult result = usbConfigStageEdit(usb_staged_config, command);
+      if (result == USB_CONFIG_EDIT_OK) {
+        strcpy(reply, "Staged; use show to review, apply to save, or discard to cancel");
+      } else if (result == USB_CONFIG_EDIT_UNKNOWN) {
+        strcpy(reply, "Unsupported setting; this editor excludes credentials, radio and Room settings");
+      } else {
+        strcpy(reply, "Invalid value; use show for supported fields and ranges");
+      }
+      return true;
+    }
+  }
+
+  if (!usbMenuHandleLine(usb_menu_state, command, action, page)) return false;
+  if (entering_menu) { load_staged(); load_room_staged(); }
+
+  switch (action) {
+    case USB_MENU_SHOW_HOME:
+      snprintf(reply, 160,
+        "P1-Pro menu: 1 System 2 Repeater config 3 Room 4 Access 5 Storage 6 Power 7 Diagnostics 8 Backup 9 Save | show/edit/apply/discard/back/exit");
+      break;
+    case USB_MENU_SHOW_PAGE:
+      switch (page) {
+        case 1:
+          snprintf(reply, 160, "System: %s %s %s, uptime %lu s, Room %s",
+            getNodeName(), getFirmwareVer(), getBuildDate(),
+            (unsigned long)(uptime_millis / 1000),
+            room_service_enabled ? "enabled" : "disabled");
+          break;
+        case 2:
+          snprintf(reply, 160, "Repeater settings: 1 Name 2 Forwarding 3 Local advert 4 Flood advert 5 Power saving | show/apply/discard/back");
+          break;
+        case 3:
+          if (!room_service_enabled || !room_prefs_ready) {
+            snprintf(reply, 160, "Room settings unavailable; Room service %s", room_service_enabled ? "not ready" : "disabled");
+          } else {
+            snprintf(reply, 160, "Room: 1 Admin password 2 Guest password 3 Read-only guests | admin %s guest %s read-only %s | show/apply/discard/back",
+              usb_staged_room_config.admin_password[0] ? "configured" : "not set",
+              usb_staged_room_config.guest_password[0] ? "configured" : "not set",
+              usb_staged_room_config.allow_read_only ? "on" : "off");
+          }
+          break;
+        case 4:
+          snprintf(reply, 160, "Access: Repeater ACL %d/%d, Room ACL %d/%d; credentials are not editable here",
+            acl.getNumClients(), MAX_CLIENTS,
+            room_service_enabled ? room_acl.getNumClients() : 0, MAX_CLIENTS);
+          break;
+        case 5:
+          snprintf(reply, 160, "Storage: main FS %s, Room FS %s, journal %s (%lu bytes)",
+            _fs ? "mounted" : "unavailable",
+            _room_fs ? "available" : "unavailable",
+            room_journal_ready ? "ready" : "unavailable",
+            (unsigned long)room_journal_size);
+          break;
+        case 6:
+          snprintf(reply, 160, "Power saving: %s; stage changes with edit powersaving on|off",
+            _prefs.powersaving_enabled ? "enabled" : "disabled");
+          break;
+        case 7:
+          snprintf(reply, 160, "Diagnostics: diag status/on/off/level/filter/history/clear");
+          break;
+        case 8:
+          snprintf(reply, 160, "Backup/restore is not implemented yet; secrets are never exported");
+          break;
+        case 9:
+          snprintf(reply, 160, "Use apply to save staged Repeater settings; save writes current live preferences");
+          break;
+        default:
+          snprintf(reply, 160, "Invalid page; enter 1-9, back, help or exit");
+          break;
+      }
+      break;
+    case USB_MENU_SAVE:
+      snprintf(reply, 160, "%s", _cli.savePrefsNow()
+        ? "Preferences saved"
+        : "Save failed; pending changes remain dirty");
+      break;
+    case USB_MENU_EXIT:
+      snprintf(reply, 160, "USB management menu closed; CLI restored");
+      break;
+    case USB_MENU_INVALID:
+      snprintf(reply, 160, "Unknown menu input; choose a page or setting number, show, apply, discard, back or exit");
+      break;
+    default:
+      reply[0] = 0;
+      break;
+  }
+  return true;
+}
+
+bool MyMesh::handleDiagnosticCommand(char* command, char* reply) {
+  if (!command || !reply || strncmp(command, "diag ", 5) != 0) return false;
+  char* arg = command + 5;
+  if (strcmp(arg, "on") == 0) { diagnostic_live = true; strcpy(reply, "Live diagnostics ON"); }
+  else if (strcmp(arg, "off") == 0) { diagnostic_live = false; strcpy(reply, "Live diagnostics OFF"); }
+  else if (strncmp(arg, "level ", 6) == 0) {
+    int level = atoi(arg + 6);
+    if (level < DIAG_LEVEL_ERROR || level > DIAG_LEVEL_TRACE) strcpy(reply, "ERR level must be 0-4");
+    else { diagnostic_filter.minimum_level = (uint8_t)level; strcpy(reply, "OK"); }
+  } else if (strncmp(arg, "filter ", 7) == 0) {
+    strcpy(reply, setDiagnosticSubsystem(arg + 7) ? "OK" : "ERR unknown subsystem");
+  } else if (strcmp(arg, "status") == 0 || strcmp(arg, "stats") == 0) {
+    snprintf(reply, 160, "live:%s history:%u stream:%u dropped:%lu rx:%lu tx:%lu room_ok:%lu room_fail:%lu storage_fail:%lu",
+      diagnostic_live ? "on" : "off", (unsigned)diagnostic_history.size(), (unsigned)diagnostic_events.size(),
+      (unsigned long)diagnostic_events.droppedCount(), (unsigned long)diagnostic_counters.rx_packets,
+      (unsigned long)diagnostic_counters.tx_packets, (unsigned long)diagnostic_counters.room_posts_committed,
+      (unsigned long)diagnostic_counters.room_posts_failed, (unsigned long)diagnostic_counters.storage_failures);
+  } else if (strcmp(arg, "history") == 0) {
+    DiagnosticEvent event = {};
+    for (size_t i = 0; i < diagnostic_history.size(); ++i) {
+      if (diagnostic_history.get(i, event)) Serial.printf("[%lu] L%u S%u C%u a=%lu b=%lu\n",
+        (unsigned long)event.timestamp_ms, event.level, event.subsystem, event.code,
+        (unsigned long)event.arg0, (unsigned long)event.arg1);
+    }
+    strcpy(reply, "History complete");
+  } else if (strcmp(arg, "clear") == 0) {
+    diagnostic_events.clear(); diagnostic_history.clear(); diagnostic_counters.reset();
+    strcpy(reply, "Diagnostics cleared");
+  } else strcpy(reply, "diag: on|off|level 0-4|filter name|status|history|clear");
+  return true;
+}
+
 void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply) {
   if (region_load_active) {
     if (StrHelper::isBlank(command)) {  // empty/blank line, signal to terminate 'load' operation
@@ -1272,6 +2758,30 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
       Serial.printf("\n");
     }
     reply[0] = 0;
+#if defined(ROOM_EXTRA_FS)
+  } else if (strncmp(command, "room.post", 9) == 0) {
+    if (!room_service_enabled) {
+      strcpy(reply, "ERR Room service disabled");
+    } else {
+      char* msg = command + 9;
+      while (*msg == ' ') msg++;
+      if (!*msg) {
+        strcpy(reply, "ERR empty message");
+      } else {
+        RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+        memcpy(pending.author, room_id.pub_key, PUB_KEY_SIZE);
+        pending.timestamp = getRTCClock()->getCurrentTimeUnique();
+        pending.path_hash_size = 1;
+        pending.local = 1;
+        StrHelper::strncpy(pending.text, msg, ROOM_MAX_POST_TEXT_LEN);
+        if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+          strcpy(reply, "ERR Room post queue full");
+        } else {
+          strcpy(reply, "Queued");
+        }
+      }
+    }
+#endif
   } else if (memcmp(command, "discover.neighbors", 18) == 0) {
     const char* sub = command + 18;
     while (*sub == ' ') sub++;
@@ -1286,12 +2796,49 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
   }
 }
 
+#if defined(RESOURCE_AUDIT)
+void MyMesh::printResourceRuntimeStats() {
+  StaticPoolPacketManager* manager = static_cast<StaticPoolPacketManager*>(_mgr);
+  Serial.print("RESOURCE_RUNTIME uptime_ms=");
+  Serial.print(millis());
+  Serial.print(" free_packets=");
+  Serial.print(manager->getFreeCount());
+  Serial.print(" peak_packets_in_use=");
+  Serial.print(manager->getAuditPeakInUse());
+  Serial.print(" tx_queue_current=");
+  Serial.print(manager->getOutboundTotal());
+  Serial.print(" tx_queue_peak=");
+  Serial.print(manager->getAuditPeakOutbound());
+  Serial.print(" rx_queue_peak=");
+  Serial.print(manager->getAuditPeakInbound());
+#if defined(NRF52_PLATFORM)
+  Serial.print(" loop_stack_min_free_bytes=");
+  Serial.print(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t));
+  // heap_3 wraps newlib allocation with scheduler suspension. Take the
+  // mallinfo snapshot under the same protection so another task cannot mutate
+  // allocator metadata while the aggregate counters are being read.
+  vTaskSuspendAll();
+  struct mallinfo heap_info = mallinfo();
+  xTaskResumeAll();
+  Serial.print(" heap_arena_bytes=");
+  Serial.print(heap_info.arena);
+  Serial.print(" heap_used_bytes=");
+  Serial.print(heap_info.uordblks);
+  Serial.print(" heap_free_total_bytes=");
+  Serial.println(heap_info.fordblks);
+#else
+  Serial.println();
+#endif
+}
+#endif
+
 void MyMesh::loop() {
 #ifdef WITH_BRIDGE
   bridge.loop();
 #endif
 
   mesh::Mesh::loop();
+  roomLoop();
 
   if (next_flood_advert && millisHasNowPassed(next_flood_advert)) {
     mesh::Packet *pkt = createSelfAdvert();
@@ -1306,6 +2853,22 @@ void MyMesh::loop() {
 
     updateAdvertTimer(); // schedule next local advert
   }
+
+#if defined(ROOM_EXTRA_FS)
+  if (room_service_enabled && room_next_flood_advert && millisHasNowPassed(room_next_flood_advert)) {
+    mesh::Packet* pkt = createRoomAdvert();
+    if (pkt) sendRoomFloodScoped(default_scope, pkt, 0, _prefs.path_hash_mode + 1);
+    room_next_flood_advert = _prefs.flood_advert_interval > 0
+      ? futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000) : 0;
+    room_next_local_advert = _prefs.advert_interval > 0
+      ? futureMillis(((uint32_t)_prefs.advert_interval) * 2 * 60 * 1000 + 30000) : 0;
+  } else if (room_next_local_advert && millisHasNowPassed(room_next_local_advert)) {
+    mesh::Packet* pkt = createRoomAdvert();
+    if (pkt) sendRoomZeroHopPriority(pkt, 0, ROOM_TX_PRIORITY);
+    room_next_local_advert = _prefs.advert_interval > 0
+      ? futureMillis(((uint32_t)_prefs.advert_interval) * 2 * 60 * 1000 + 30000) : 0;
+  }
+#endif
 
   if (set_radio_at && millisHasNowPassed(set_radio_at)) { // apply pending (temporary) radio params
     set_radio_at = 0;                                     // clear timer
@@ -1336,5 +2899,9 @@ bool MyMesh::hasPendingWork() const {
 #if defined(WITH_BRIDGE)
   if (bridge.isRunning()) return true;  // bridge needs WiFi radio, can't sleep
 #endif
-  return _mgr->getOutboundTotal() > 0;
+  return _mgr->getOutboundTotal() > 0 ||
+         (room_service_enabled &&
+          (!room_pending_posts.empty() ||
+           (room_next_push && millisHasNowPassed(room_next_push)) ||
+           (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry))));
 }

@@ -226,23 +226,54 @@ protected:
 
 public:
   NodePrefs() : ConfigSerializer(), bridge(this), gps(this), radio(this), power(this), repeat(this), room(this), custom(&radio) {
-    node_name[0] = 0;
-    password[0] = 0;
-    guest_password[0] = 0;
-    bridge_secret[0] = 0;
-    owner_info[0] = 0;
+    memset(node_name, 0, sizeof(node_name));
+    memset(password, 0, sizeof(password));
+    memset(guest_password, 0, sizeof(guest_password));
+    memset(bridge_secret, 0, sizeof(bridge_secret));
+    memset(owner_info, 0, sizeof(owner_info));
+  }
+
+  // Copy persisted values without copying serializer subobject pointers. The
+  // nested serializers in the destination remain bound to this NodePrefs.
+  void copyValuesFrom(const NodePrefs& src) {
+    airtime_factor = src.airtime_factor;
+    memcpy(node_name, src.node_name, sizeof(node_name));
+    node_lat = src.node_lat; node_lon = src.node_lon;
+    memcpy(password, src.password, sizeof(password));
+    freq = src.freq; tx_power_dbm = src.tx_power_dbm; disable_fwd = src.disable_fwd;
+    advert_interval = src.advert_interval; flood_advert_interval = src.flood_advert_interval;
+    rx_delay_base = src.rx_delay_base; tx_delay_factor = src.tx_delay_factor;
+    memcpy(guest_password, src.guest_password, sizeof(guest_password));
+    direct_tx_delay_factor = src.direct_tx_delay_factor;
+    sf = src.sf; cr = src.cr; allow_read_only = src.allow_read_only; multi_acks = src.multi_acks;
+    bw = src.bw; flood_max = src.flood_max; flood_max_unscoped = src.flood_max_unscoped;
+    flood_max_advert = src.flood_max_advert; interference_threshold = src.interference_threshold;
+    agc_reset_interval = src.agc_reset_interval; bridge_enabled = src.bridge_enabled;
+    bridge_delay = src.bridge_delay; bridge_pkt_src = src.bridge_pkt_src; bridge_baud = src.bridge_baud;
+    bridge_channel = src.bridge_channel; memcpy(bridge_secret, src.bridge_secret, sizeof(bridge_secret));
+    powersaving_enabled = src.powersaving_enabled; gps_enabled = src.gps_enabled;
+    gps_interval = src.gps_interval; advert_loc_policy = src.advert_loc_policy;
+    discovery_mod_timestamp = src.discovery_mod_timestamp; adc_multiplier = src.adc_multiplier;
+    memcpy(owner_info, src.owner_info, sizeof(owner_info));
+    rx_boosted_gain = src.rx_boosted_gain; radio_fem_rxgain = src.radio_fem_rxgain;
+    radio_fem_txgain = src.radio_fem_txgain; path_hash_mode = src.path_hash_mode;
+    loop_detect = src.loop_detect; cad_enabled = src.cad_enabled;
+    custom.copyValuesFrom(src.custom);
+    clearDirty();
   }
 
   CommonRadioPrefs* getRadioPrefs() { return &radio; }
   KeyValueStore* getCustom() { return &custom; }
 
+  void markDirty() { ConfigSerializer::markDirty(); }
   bool isDirty() const override { return ConfigSerializer::isDirty() || radio.isDirty() || custom.isDirty(); }
   void clearDirty() override { ConfigSerializer::clearDirty(); radio.clearDirty(); custom.clearDirty(); }
 };
 
 class CommonCLICallbacks {
 public:
-  virtual void savePrefs() = 0;
+  // Return false when persistence fails so callers retain the dirty state.
+  virtual bool savePrefs() = 0;
   virtual const char* getFirmwareVer() = 0;
   virtual const char* getBuildDate() = 0;
   virtual const char* getRole() = 0;
@@ -307,7 +338,7 @@ class CommonCLI {
 
   mesh::RTCClock* getRTCClock() { return _rtc; }
   void savePrefs();
-  void loadPrefsInt(FILESYSTEM* _fs, const char* filename);
+  bool loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& target);
 
   void handleRegionCmd(char* command, char* reply);
   void handleGetCmd(uint32_t sender_timestamp, char* command, char* reply);
@@ -319,6 +350,8 @@ public:
 
   void loadPrefs(FILESYSTEM* _fs);
   bool savePrefs(FILESYSTEM* _fs);
+  // Explicit local save using the normal callback and dirty-state semantics.
+  bool savePrefsNow();
   void handleCommand(uint32_t sender_timestamp, char* command, char* reply);
   uint8_t buildAdvertData(uint8_t node_type, uint8_t* app_data);
 };
