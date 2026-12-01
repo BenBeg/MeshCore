@@ -33,6 +33,21 @@ inline uint32_t nodePrefsSlotHash(const uint8_t* data, size_t len) {
   return nodePrefsSlotHashUpdate(2166136261UL, data, len);
 }
 
+// Require a JSON object root without changing ConfigSerializer's public parser.
+// The parser treats EOF before its first token as an empty success; this guard
+// prevents an interrupted empty legacy file from being migrated as defaults.
+// The stream is rewound so the normal parser/checksum pass sees every byte.
+template <typename Seek, typename Read>
+inline bool nodePrefsSeekJsonObject(Seek seek, Read read, uint32_t offset) {
+  if (!seek(offset)) return false;
+  int value;
+  do {
+    value = read();
+  } while (value >= 0 &&
+           (value == ' ' || value == '\t' || value == '\r' || value == '\n'));
+  return value == '{' && seek(offset);
+}
+
 // Read a complete fixed-size field even when the underlying filesystem returns
 // short positive reads. A zero/negative read before completion is a hard error.
 template <typename Read>

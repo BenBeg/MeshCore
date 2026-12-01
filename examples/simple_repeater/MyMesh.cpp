@@ -2216,9 +2216,9 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       }
       break;
     case USB_MENU_SAVE:
-      snprintf(reply, 160, "%s", savePrefs()
+      snprintf(reply, 160, "%s", _cli.savePrefsNow()
         ? "Preferences saved and read-back verified"
-        : "Save failed; previous slot retained and preferences remain dirty");
+        : "Save failed; previous slot retained; pending changes remain dirty");
       break;
     case USB_MENU_EXIT:
       snprintf(reply, 160, "USB management menu closed; CLI restored");

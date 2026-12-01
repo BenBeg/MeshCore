@@ -140,7 +140,9 @@ static bool readPrefsSlot(FILESYSTEM* fs, const char* path,
     (uint8_t*)&header, sizeof(header));
   if (ok) ok = nodePrefsSlotHeaderValid(header, (uint32_t)file.size());
   if (ok && expected_header) ok = nodePrefsSlotHeaderEqual(header, *expected_header);
-  if (ok) ok = file.seek(sizeof(header));
+  if (ok) ok = nodePrefsSeekJsonObject(
+    [&](uint32_t offset) { return file.seek(offset); },
+    [&]() { return file.read(); }, sizeof(header));
 
   // Hash the exact bytes consumed by the parser in the same pass. This avoids
   // a second unverified read and does not allocate a payload-sized stack buffer.
@@ -160,7 +162,11 @@ static bool readPrefsSlot(FILESYSTEM* fs, const char* path,
 static bool loadLegacyPrefsJson(FILESYSTEM* fs, NodePrefs& staged) {
   File file = openPrefsRead(fs, "/prefs.json");
   if (!file) return false;
-  bool ok = staged.loadSerial(file) && file.available() == 0;
+  bool ok = file.size() > 0 && file.size() <= NODE_PREFS_SLOT_MAX_PAYLOAD &&
+    nodePrefsSeekJsonObject(
+      [&](uint32_t offset) { return file.seek(offset); },
+      [&]() { return file.read(); }, 0) &&
+    staged.loadSerial(file) && file.available() == 0;
   file.close();
   return ok;
 }
@@ -402,13 +408,19 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
 
 #define MIN_LOCAL_ADVERT_INTERVAL   60
 
-void CommonCLI::savePrefs() {
-  if (_prefs->advert_interval * 2 < MIN_LOCAL_ADVERT_INTERVAL) {
+bool CommonCLI::savePrefsNow() {
+  if (_prefs->advert_interval * 2 < MIN_LOCAL_ADVERT_INTERVAL &&
+      _prefs->advert_interval != 0) {
     _prefs->advert_interval = 0;  // turn it off, now that device has been manually configured
+    _prefs->markDirty();
   }
-  if (_callbacks->savePrefs()) {
-    _prefs->clearDirty();
-  }
+  if (!_callbacks->savePrefs()) return false;
+  _prefs->clearDirty();
+  return true;
+}
+
+void CommonCLI::savePrefs() {
+  (void)savePrefsNow();
 }
 
 uint8_t CommonCLI::buildAdvertData(uint8_t node_type, uint8_t* app_data) {

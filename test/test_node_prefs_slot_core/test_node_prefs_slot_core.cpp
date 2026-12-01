@@ -27,6 +27,31 @@ bool prefsTestSlotValid(const std::vector<uint8_t>& bytes) {
 }
 }
 
+TEST(NodePrefsSlotCore, RequiresJsonObjectRootAndRewindsForParser) {
+  auto check = [](const std::string& input, uint32_t offset, bool expected) {
+    size_t position = 0;
+    auto seek = [&](uint32_t target) {
+      if (target > input.size()) return false;
+      position = target;
+      return true;
+    };
+    auto read = [&]() -> int {
+      if (position >= input.size()) return -1;
+      return (unsigned char)input[position++];
+    };
+    bool result = nodePrefsSeekJsonObject(seek, read, offset);
+    EXPECT_EQ(expected, result) << input;
+    if (expected) EXPECT_EQ(offset, position) << input;
+  };
+
+  check("  \t\r\n{\"name\":\"node\"}", 0, true);
+  check("HDR{\"name\":\"node\"}", 3, true);
+  check("", 0, false);
+  check(" \t\r\n", 0, false);
+  check("[]", 0, false);
+  check("null", 0, false);
+}
+
 TEST(NodePrefsSlotCore, SealsAndValidatesBoundedHeader) {
   NodePrefsSlotHeader header = {};
   header.generation = 7;

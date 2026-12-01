@@ -83,3 +83,45 @@ Verified on the exact current PR head `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`
 - The stock Repeater and fork Room-only/combined/diagnostic SenseCAP artifacts were downloaded and inspected from that exact-head run. The combined production image is **392,536 bytes**; its linker report shows **48,556 bytes** of static data+BSS and **186,964 bytes** of reserved heap. See [RESOURCE_AUDIT.md](./RESOURCE_AUDIT.md).
 - The requested earlier run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) passed 18/18 on older commit `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is not the current-head verification.
 - No hardware flashing, RF transmission or physical power-interruption testing was performed. Filesystem in-place-update semantics and power-loss behavior still require controlled target-device validation.
+
+
+## JSON root validation and bounded legacy input
+
+The existing `ConfigSerializer::loadSerial` parser treats end-of-stream before
+its first token as a successful empty parse. That behavior is left unchanged
+for compatibility. The CommonCLI persistence wrapper now requires the first
+non-whitespace byte of a slot payload or legacy `/prefs.json` to be `{` and
+rewinds the stream before the normal parser/checksum pass. Legacy JSON is also
+capped at the same 4096-byte maximum as a new slot. This prevents an empty or
+whitespace-only file left by an interrupted old single-file save from being
+mistaken for a valid all-default configuration and then migrated/deleted.
+
+The prefix check is a small production-shared helper with native tests for
+leading JSON whitespace, a nonzero stream offset, empty input, whitespace-only
+input and non-object roots.
+
+## SenseCAP filesystem source audit
+
+The pinned SenseCAP nRF52 framework is
+`meshcore-dev/Adafruit_nRF52_Arduino` commit
+`d541301665b40959682252911e57b11df3ee651a`. Its
+`libraries/Adafruit_LittleFS/src/Adafruit_LittleFS_File.cpp` implementation
+maps `FILE_O_WRITE` to `LFS_O_RDWR | LFS_O_CREAT` without
+`LFS_O_TRUNC`; opening in that mode initially seeks to EOF, and
+`File::seek(0)` uses `LFS_SEEK_SET`. The header-update path therefore opens
+the existing file without truncating it, explicitly seeks to byte zero, and
+rewrites only the fixed header while retaining the payload. In this API
+`FILE_O_READ` is zero and `FILE_O_WRITE` is one, so
+`FILE_O_READ | FILE_O_WRITE` selects the same read/write mode.
+
+The pinned File API's `flush()` and `close()` return no status, which is why
+the implementation does not treat either call as proof of durability: it
+reopens the completed slot and validates the complete header, exact file size,
+JSON parse and payload checksum. This is a source-level confirmation of the
+in-place update semantics, not a substitute for sacrificial-device power-cut
+and reboot-recovery testing.
+
+The USB page-9 save action now uses the same public CommonCLI save wrapper as
+ordinary CLI-triggered saves. It therefore retains the normal advert-interval
+normalization and clears the dirty flag only after the callback reports a
+verified write; a failed save leaves pending changes dirty.

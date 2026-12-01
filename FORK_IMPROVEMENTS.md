@@ -327,3 +327,13 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Documented USB connection, 115200 8N1, menu navigation, page semantics and current limitations in [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md).
 - **Verification:** native run [46568515364](https://github.com/BenBeg/MeshCore/actions/runs/46568515364) passed 123/123; PR Build Check run [46568515346](https://github.com/BenBeg/MeshCore/actions/runs/46568515346) passed all 16 firmware targets and both resource-audit jobs.
 - Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.
+
+
+## 2026-12-01 — Legacy migration and USB save-path hardening
+
+- Source review found that the unchanged `ConfigSerializer::loadSerial` returns success when EOF occurs before the first token. An empty or whitespace-only legacy `/prefs.json` left by an interrupted old single-file write could otherwise be mistaken for valid defaults and migrated.
+- Added a production-shared JSON-root preflight for both slot payloads and legacy JSON. It accepts JSON whitespace, requires the first non-whitespace byte to be `{`, rewinds before the normal parser/hash pass, and caps legacy JSON at the 4096-byte slot limit. The existing serializer schema and parser remain unchanged.
+- Added native coverage for leading whitespace, a nonzero offset, empty input, whitespace-only input and non-object roots.
+- Inspected the exact pinned SenseCAP nRF52 Adafruit LittleFS source at framework commit `d541301665b40959682252911e57b11df3ee651a`: `FILE_O_WRITE` maps to `LFS_O_RDWR | LFS_O_CREAT` without truncation; explicit `seek(0)` rewrites the header in place. Full post-close readback remains necessary because `flush()` and `close()` expose no status.
+- Routed the USB menu's explicit save action through a new public `CommonCLI::savePrefsNow()` wrapper, preserving the same advert-interval normalization and dirty-state handling as ordinary CLI saves.
+- Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.
