@@ -1463,7 +1463,7 @@ bool MyMesh::processRoomPostQueue() {
     client->last_timestamp = pending.timestamp;
     // Persist the replay guard with the Room ACL. The save is deferred to a
     // later idle storage pass, never performed in this receive/commit pass.
-    room_dirty_contacts_expiry = futureMillis(5000);
+    room_dirty_contacts_expiry = futureMillis(100);
   }
 
   room_storage_retry_at = 0;
