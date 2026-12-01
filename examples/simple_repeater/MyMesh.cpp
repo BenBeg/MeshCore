@@ -1013,33 +1013,81 @@ bool MyMesh::loadRoomSettings() {
 bool MyMesh::saveRoomSettings() {
   if (!_room_fs || !room_prefs.valid()) return false;
   const char* path = "/room_prefs.json";
+  const char* temp_path = "/room_prefs.tmp";
+  const char* backup_path = "/room_prefs.bak";
+  if (_room_fs->exists(temp_path)) _room_fs->remove(temp_path);
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  File file = _room_fs->open(path, FILE_O_WRITE);
+  File file = _room_fs->open(temp_path, FILE_O_WRITE);
 #elif defined(RP2040_PLATFORM)
-  File file = _room_fs->open(path, "w");
+  File file = _room_fs->open(temp_path, "w");
 #else
-  File file = _room_fs->open(path, "w", true);
+  File file = _room_fs->open(temp_path, "w", true);
 #endif
   if (!file) return false;
   bool written = room_prefs.saveSerial(file);
   file.flush();
   file.close();
-  if (!written) return false;
+  if (!written) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
 
-  // Verify the complete persisted representation before considering it saved.
+  // Verify the temporary file before replacing the last known-good settings.
 #if defined(RP2040_PLATFORM)
-  File verify_file = _room_fs->open(path, "r");
+  File verify_file = _room_fs->open(temp_path, "r");
 #else
-  File verify_file = _room_fs->open(path);
+  File verify_file = _room_fs->open(temp_path);
 #endif
-  if (!verify_file) return false;
+  if (!verify_file) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
   RoomServerPrefs verified;
   bool read_ok = verified.loadSerial(verify_file);
   verify_file.close();
   if (!read_ok || !verified.valid() ||
       memcmp(verified.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) != 0 ||
       memcmp(verified.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) != 0 ||
-      verified.allow_read_only != room_prefs.allow_read_only) return false;
+      verified.allow_read_only != room_prefs.allow_read_only) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
+
+  if (_room_fs->exists(backup_path)) _room_fs->remove(backup_path);
+  bool had_previous = _room_fs->exists(path);
+  if (had_previous && !_room_fs->rename(path, backup_path)) {
+    _room_fs->remove(temp_path);
+    return false;
+  }
+  if (!_room_fs->rename(temp_path, path)) {
+    if (had_previous) _room_fs->rename(backup_path, path);
+    _room_fs->remove(temp_path);
+    return false;
+  }
+
+#if defined(RP2040_PLATFORM)
+  File final_file = _room_fs->open(path, "r");
+#else
+  File final_file = _room_fs->open(path);
+#endif
+  if (!final_file) {
+    _room_fs->remove(path);
+    if (had_previous) _room_fs->rename(backup_path, path);
+    return false;
+  }
+  RoomServerPrefs final_check;
+  bool final_ok = final_check.loadSerial(final_file);
+  final_file.close();
+  final_ok = final_ok && final_check.valid() &&
+      memcmp(final_check.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) == 0 &&
+      memcmp(final_check.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) == 0 &&
+      final_check.allow_read_only == room_prefs.allow_read_only;
+  if (!final_ok) {
+    _room_fs->remove(path);
+    if (had_previous) _room_fs->rename(backup_path, path);
+    return false;
+  }
+  if (had_previous) _room_fs->remove(backup_path);
   room_prefs.clearDirty();
   return true;
 }
