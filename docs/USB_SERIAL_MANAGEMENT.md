@@ -224,7 +224,7 @@ The combined Repeater uses the `NodePrefs` declared in `src/helpers/CommonCLI.h`
 
 ## Staged Repeater editor implementation — 2026-12-02
 
-The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 6–240 minutes because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.
+The menu's page 2 now supports a fixed-size staging model for node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. The parser rejects unsupported fields, malformed booleans, invalid name characters, out-of-range values and numeric overflow. The advertisement interval accepts zero or even values from 60–240 minutes because the existing NodePrefs representation stores two-minute units; flood interval accepts zero or 3–168 hours.
 
 The editor does not modify live preferences while the user is staging. `apply` snapshots the current NodePrefs, applies the staged subset, marks preferences dirty and calls the existing CommonCLI save callback. If the save fails, it restores the previous in-memory preferences and retains the staged edits for retry. On success, it refreshes the staged view and updates both advertisement timers. No credentials, identity, radio parameters, Room settings or ACL data are exposed.
 
