@@ -2261,7 +2261,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
         usb_staged_config.advert_interval_minutes != (uint8_t)(_prefs.advert_interval * 2) ||
         usb_staged_config.flood_advert_interval_hours != _prefs.flood_advert_interval ||
         usb_staged_config.powersaving_enabled != (uint8_t)(_prefs.powersaving_enabled ? 1 : 0);
-      snprintf(reply, 160, "Config %s; name=%s repeat=%s advert=%u min flood=%u h powersaving=%s; edit name|repeat|advert.interval|flood.advert.interval|powersaving; apply/discard",
+      snprintf(reply, 160, "Config %s; name=%s repeat=%s advert=%u min flood=%u h powersaving=%s; select setting by number; apply/discard",
         differs ? "STAGED (not applied)" : (_prefs.isDirty() ? "LIVE (unsaved)" : "SAVED"),
         usb_staged_config.name,
         usb_staged_config.repeat_enabled ? "on" : "off",
