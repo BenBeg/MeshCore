@@ -80,7 +80,7 @@ This adds a static stack-frame view to the audit without changing the production
 - **Passed:** all 16 firmware targets on `bcbd534a3021bfa4bed72495aff8ea7c637c62de`, including SenseCAP Solar Repeater and ThinkNode M5 BLE companion. The native test run on that commit had 80 successful tests but the new ACL recovery test did not compile because it used Unity headers instead of the repository's GoogleTest harness.
 - **Corrected, pending CI:** ACL recovery tests were converted to GoogleTest in `9fe734a4`. Subsequent commits `229bc2bd`, `391c0f76`, `5c99278d`, `2a1c1e43`, `26487871`, `4f941ba9`, `947418e1`, `fdaa249c`, and `bb6d2967` fix identity-path detection and harden ACL/journal recovery (stack use, second-pass integrity checks, portable generation ordering, journal fallback and fail-closed handling of existing unreadable journals). The lab protocol was updated in `003df990` to include a sacrificial-storage validation case. The current branch head has not yet received a fresh CI run, so these latest changes are not claimed as verified.
 - **Resource audit tooling added, results pending:** the new SenseCAP Resource Audit workflow builds upstream stock Repeater, fork Room-only and fork combined images, then captures linker section sizes and build artifacts. No successful run has yet been observed; flash/RAM measurements remain unverified.
-- **Still required:** production-integrated ACL filesystem load/migration/reboot tests; identity and ExtraFS failure injection; sacrificial-device power-loss testing; real-device sleep, storage and radio tests; official-client interoperability; Canadian ISED authorization verification.
+- **Still required:** production-integrated ACL filesystem load/migration/reboot tests; identity and ExtraFS failure injection; sacrificial-device power-loss testing; real-device sleep, storage and radio tests; official-client interoperability; 
 - **Not done:** no device has been flashed and the pull request has not been merged.
 
 ## Storage failure-injection plan
@@ -89,7 +89,7 @@ This adds a static stack-frame view to the audit without changing the production
 
 ## Hardware validation protocol
 
-[THREE_DEVICE_LAB_PROTOCOL.md](./docs/THREE_DEVICE_LAB_PROTOCOL.md) defines the three-device stock-versus-combined lab using the SenseCAP P1-Pro and two unmodified MeshCore ThinkNode M5 clients. It includes device roles, RF compliance gate, bench setup, serial/app evidence capture, expected behavior, relay negative control, reboot/persistence tests and a pass/fail scorecard.
+[THREE_DEVICE_LAB_PROTOCOL.md](./docs/THREE_DEVICE_LAB_PROTOCOL.md) defines the three-device stock-versus-combined lab using the SenseCAP P1-Pro and two unmodified MeshCore ThinkNode M5 clients. It includes device roles, bench setup, serial/app evidence capture, expected behavior, relay negative control, reboot/persistence tests and a pass/fail scorecard.
 
 See [the integration design and verification notes](./docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md) for architecture and remaining checks, and [the Three-Device Lab Protocol](./docs/THREE_DEVICE_LAB_PROTOCOL.md) for the practical hardware validation plan.
 
@@ -187,7 +187,7 @@ The pinned nRF52 core source confirms `heap_3.c` wraps allocation through `__rea
 
 **Latest instrumented combined image:** 386,408-byte BIN; `.text` + `.ARM.exidx` 384,544 B; `.data` 1,864 B; `.bss` 45,740 B; linker `.heap` reservation 187,916 B. Compared with production, diagnostic-only state adds 40 B of `.bss` and 1,712 B to the BIN. The total linker RAM region accounting remains 235,520 B. The expected `RESOURCE_RUNTIME`, loop-task stack and heap-stat strings are present in the diagnostic ELF, confirming the telemetry is linked. The `.su` archive confirms a 48-byte frame for `MyMesh::printResourceRuntimeStats()`, a 192-byte frame for `loop()`, and the largest individual frame of 2,352 B in `ge_double_scalarmult_vartime`.
 
-**Interpretation and limits:** the CI result verifies compile/link integration, not runtime truth of `mallinfo()` values or whole-device memory safety. `mallinfo()` reports aggregate allocator totals, not the largest contiguous free block; the loop-task high-water mark excludes the BLE callback and interrupt stacks. Individual `.su` frames do not establish maximum call-chain depth. Packet/queue counters are diagnostic-only and cumulative since boot. The next evidence gate is a controlled P1-Pro serial capture and three-device bench run after the RF/Canadian ISED compliance gate is satisfied. Do not flash or transmit before that gate and explicit user authorization.
+**Interpretation and limits:** the CI result verifies compile/link integration, not runtime truth of `mallinfo()` values or whole-device memory safety. `mallinfo()` reports aggregate allocator totals, not the largest contiguous free block; the loop-task high-water mark excludes the BLE callback and interrupt stacks. Individual `.su` frames do not establish maximum call-chain depth. Packet/queue counters are diagnostic-only and cumulative since boot. The next evidence gate is a controlled P1-Pro serial capture and three-device bench run after separate explicit user authorization. Do not flash or transmit without that authorization.
 
 
 ## Development log — allocator snapshot protection and Room scheduling review (2026-11-30)
