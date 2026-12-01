@@ -115,3 +115,7 @@ TEST(RoomPostQueue, SaturatedSenderCanRetryAfterCapacityIsFreed) {
   EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(3, 30, 301, "three")));
   EXPECT_EQ(2u, queue.size());
 }
+int main(int argc, char **argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}
