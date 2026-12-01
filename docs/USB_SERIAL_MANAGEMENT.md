@@ -43,7 +43,7 @@ Use `back`, `0`, `help` or `?` to return to the menu; use `exit` or
 `quit` to return to the existing CLI. Diagnostic commands such as
 `diag status` pass through to the existing diagnostic handler while the menu
 is open. On page 9, type `save` to commit the current preferences through the
-verified two-slot transaction.
+normal single-file `/prefs.json` save path.
 
 This first menu increment is deliberately read-only: staged configuration
 editing, Room enable/disable and independent Room credentials, backup/restore,
