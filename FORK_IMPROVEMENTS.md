@@ -358,3 +358,13 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Updated the USB management save action and documentation to describe the simple save path. `docs/PREFS_PERSISTENCE.md` now explicitly distinguishes Repeater preferences from Room journal/ACL persistence, which retain their separate integrity mechanisms.
 - Decision rationale: Repeater preferences change infrequently and are recoverable by reflashing/reconfiguring; transactional recovery was not worth its extra code and resource cost.
 - No physical testing, hardware flashing, RF transmission/testing, PR merge or ready-for-review transition is included.
+
+
+## 2026-12-01 — Repeater scheduling and Room storage isolation
+
+- Raised `ROOM_TX_PRIORITY` from 4 to `0xFE`. The shared `PacketQueue` selects the smallest numeric priority first; Repeater flood-forwarding priority increases with path depth, so the former value could outrank long-path Repeater forwarding. A native test now verifies direct and maximum-depth Repeater packets precede Room packets.
+- Deferred Room ACL saves to a storage window where the radio is in RX mode and both inbound/outbound packet queues are empty. At most one durable Room operation is performed per idle loop pass.
+- Moved both remote-admin and local USB `room.post` commands into the bounded Room post queue. Journal append/compaction no longer runs synchronously in those command callbacks. Failed posts remain queued for a five-second retry; contacts persistence waits until no post work is pending.
+- Added native tests for queue priority ordering, local-versus-client Room post identity, idle RX storage-window gating and contacts-save scheduling.
+- Source audit follow-up: Room anonymous login still references Repeater `_prefs.password`, `_prefs.guest_password` and `_prefs.allow_read_only`. Separate Room authentication settings remain required before claiming full credential isolation.
+- The last completed preference-simplification baseline was `7ec429474abc31eb551666aab023c796bba1552c`: 113/113 native tests and 18/18 firmware/resource jobs passed. The additional scheduling/storage changes are at `17a1bb4c4d2adc9c2b32b3b14379ff935448981d`; current-head CI runs 46575915360 (native) and 46575915300 (firmware/resource matrix) were pending when this note was written.
