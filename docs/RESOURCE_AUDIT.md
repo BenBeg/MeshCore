@@ -167,8 +167,8 @@ The packet queues and diagnostic peak counters are not mutex-protected. The insp
 
 ## Latest production build comparison (2026-12-01)
 
-**Source revision:** `244988322e1ed0d81cd023d58c6b38989f1d421a`  
-**CI:** [PR Build Check run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231) — **18/18 jobs succeeded** in approximately 4m23s. All 16 firmware matrix targets and both resource-audit jobs passed. Native unit tests [46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265) passed 116/116 in approximately 53s. Both resource-report archives were downloaded and inspected.
+**Exact PR-head source revision:** `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`  
+**CI:** [PR Build Check run 46566858097](https://github.com/BenBeg/MeshCore/actions/runs/46566858097) — **18/18 jobs succeeded** in approximately **3m54s**. All 16 firmware matrix targets and both resource-audit jobs passed. Native unit tests [46566858119](https://github.com/BenBeg/MeshCore/actions/runs/46566858119) passed **116/116** in approximately **54s**, including all ten NodePrefs slot-core tests. Both resource-report archives from the exact-head run were downloaded and inspected.
 
 | SenseCAP image | BIN bytes | ELF text | data | bss | linker .heap |
 |---|---:|---:|---:|---:|---:|
@@ -183,8 +183,8 @@ The packet queues and diagnostic peak counters are not mutex-protected. The insp
 - Static data + BSS: +13,680 bytes (34,876 → 48,556 bytes).
 - Linker-reserved heap: −13,680 bytes (200,644 → 186,964 bytes).
 
-The SenseCAP application FLASH region is 708,608 bytes, leaving 316,072 bytes of BIN-based headroom for the combined production image and 314,360 bytes for the diagnostic image. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,680 bytes from the linker heap reserve into static data/BSS. The diagnostic build adds 1,712 BIN bytes and 40 BSS bytes over production, reducing the linker heap reserve by 40 bytes.
+The SenseCAP application FLASH region is 708,608 bytes, leaving **316,072 bytes** of BIN-based headroom for the combined production image and **314,360 bytes** for the diagnostic image. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,680 bytes from the linker heap reserve into static data/BSS. The diagnostic build adds 1,712 BIN bytes and 40 BSS bytes over production, reducing the linker heap reserve by 40 bytes.
 
-The current diagnostic `.su` reports show individual static frames of 768 bytes for `readPrefsSlot`, 768 bytes for `CommonCLI::loadPrefs`, 152 bytes for `readPrefsSlotHeader`, and 144 bytes for `CommonCLI::loadPrefsInt`; the largest individual frame in the full artifact remains 2,352 bytes in `ge_double_scalarmult_vartime`. These are per-function compiler estimates, not a summed call-chain or measured runtime stack high-water value.
+The exact-head diagnostic `.su` reports show individual static frames of 768 bytes for `readPrefsSlot`, 768 bytes for `CommonCLI::loadPrefs`, 152 bytes for `readPrefsSlotHeader`, and 144 bytes for `CommonCLI::loadPrefsInt`; the largest individual frame in the full artifact remains 2,352 bytes in `ge_double_scalarmult_vartime`. These are per-function compiler estimates, not a summed call-chain or measured runtime stack high-water value.
 
 **Interpretation and limits:** the combined image fits the configured linker regions with substantial flash headroom. Static RAM growth is material and reduces the linker heap reserve by about 13.7 KB. This does not prove runtime heap safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior or power consumption. Runtime serial captures and the three-device lab protocol remain mandatory before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.

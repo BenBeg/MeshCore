@@ -302,3 +302,15 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - **Native CI:** [run 46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265) passed **116/116** tests, including all ten NodePrefs slot-core tests, on commit `244988322e1ed0d81cd023d58c6b38989f1d421a`.
 - **Firmware/resource CI:** [run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231) passed **18/18 jobs** on the same commit: all 16 firmware matrix targets and both resource-audit jobs. The combined SenseCAP image is 392,536 bytes, with 316,072 bytes of configured flash headroom; static data+BSS is 48,556 bytes and the linker heap reserve is 186,964 bytes. See [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
 - Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
+
+
+## 2026-12-01 — Verification on exact current PR head
+
+- Rechecked the branch ref and PR #1: exact head is `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`; PR remains open and draft. The head commit only reconciles the resource-audit summary table with the just-built production artifact.
+- Requested historical run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) completed successfully (18/18 jobs) on `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is superseded by the exact-head verification below.
+- **Native tests:** [run 46566858119](https://github.com/BenBeg/MeshCore/actions/runs/46566858119) passed **116/116** test cases on the exact current head, including all ten `NodePrefsSlotCore` tests. Elapsed workflow time was approximately **54 seconds**.
+- **Firmware matrix/resource audit:** [run 46566858097](https://github.com/BenBeg/MeshCore/actions/runs/46566858097) passed **18/18 jobs** on the exact current head: all 16 firmware matrix targets plus the upstream-stock and fork Room-only/combined resource-audit jobs. Elapsed workflow time was approximately **3m54s**.
+- Downloaded and inspected both resource-report artifacts from that exact-head run. Stock SenseCAP Repeater BIN: **365,396 bytes**. Combined Repeater + Room production BIN: **392,536 bytes** (**+27,140 bytes / +7.43%**). Combined static data+BSS: **48,556 bytes**; linker heap reserve: **186,964 bytes**; configured application flash headroom: **316,072 bytes**. The diagnostic image is **394,248 bytes** with **314,360 bytes** of BIN-based headroom. Detailed ELF and per-function stack estimates are in [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+- The exact-head run had no failed jobs. Rapidly superseded earlier attempts were cancelled; they do not represent failures on the current commit.
+- A repository-wide documentation scan found no remaining Canadian/ISED RF-compliance gate. The selected North American profile remains **910.525 MHz / SF7 / 62.5 kHz / CR5**.
+- No device was flashed, no RF transmission/testing was performed, and PR #1 was not merged or marked ready for review.

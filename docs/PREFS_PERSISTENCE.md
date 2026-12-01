@@ -76,9 +76,10 @@ path in deployment. No hardware flashing or RF testing is part of this work.
 
 ## Latest automated verification
 
-On source revision `244988322e1ed0d81cd023d58c6b38989f1d421a`:
+Verified on the exact current PR head `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`:
 
-- Native unit tests: [run 46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265), **116/116 passed** in approximately 53 seconds. All ten `NodePrefsSlotCore` tests passed.
-- Firmware matrix and resource audit: [run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231), **18/18 jobs succeeded** in approximately 4m23s: all 16 firmware matrix targets and both resource-audit jobs.
-- The stock Repeater, Room-only, combined production and instrumented combined SenseCAP images were built; both resource-report archives were downloaded and inspected. Current measurements are recorded in [RESOURCE_AUDIT.md](./RESOURCE_AUDIT.md).
-- No device flashing, RF transmission or physical power-interruption testing was performed. In-place update semantics and power-loss behavior still require controlled target-device validation.
+- Native unit tests: [run 46566858119](https://github.com/BenBeg/MeshCore/actions/runs/46566858119), **116/116 passed**, including all ten `NodePrefsSlotCore` cases; approximately **54 seconds**.
+- Firmware matrix/resource audit: [run 46566858097](https://github.com/BenBeg/MeshCore/actions/runs/46566858097), **18/18 jobs succeeded** in approximately **3m54s**: all 16 firmware targets plus both resource-audit jobs.
+- The stock Repeater and fork Room-only/combined/diagnostic SenseCAP artifacts were downloaded and inspected from that exact-head run. The combined production image is **392,536 bytes**; its linker report shows **48,556 bytes** of static data+BSS and **186,964 bytes** of reserved heap. See [RESOURCE_AUDIT.md](./RESOURCE_AUDIT.md).
+- The requested earlier run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) passed 18/18 on older commit `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is not the current-head verification.
+- No hardware flashing, RF transmission or physical power-interruption testing was performed. Filesystem in-place-update semantics and power-loss behavior still require controlled target-device validation.

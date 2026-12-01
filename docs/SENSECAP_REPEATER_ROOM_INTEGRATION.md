@@ -1,6 +1,6 @@
 # SenseCAP Solar Repeater + Room Server Integration
 
-Status: implementation in progress. Native unit tests passed 113/113 and the full 16-target firmware matrix plus both resource-audit jobs passed on source revision `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`, including `SenseCap_Solar_repeater` and `ThinkNode_M5_companion_radio_ble`. Hardware validation remains outstanding.
+Status: source and automated build verification complete; physical qualification remains outstanding. On exact PR head `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`, native tests passed 116/116 and the full 16-target firmware matrix plus both resource-audit jobs passed (18/18 jobs), including `SenseCap_Solar_repeater` and `ThinkNode_M5_companion_radio_ble`. See the current CI links and measurements below. Hardware validation remains outstanding.
 
 **Bench protocol:** see [Three-Device Lab Protocol](./THREE_DEVICE_LAB_PROTOCOL.md) for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.
 
@@ -115,7 +115,7 @@ Storage source audit:
 
 ## Remaining implementation and verification
 
-- Source/build verification is complete on `2449883`: 116/116 native tests, all 16 firmware targets and both resource-audit jobs passed. Remaining qualification is physical storage/power/interoperability testing under separate explicit authorization.
+- Source/build verification is complete on exact PR head `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`: [native run 46566858119](https://github.com/BenBeg/MeshCore/actions/runs/46566858119) passed 116/116 tests, and [PR Build Check run 46566858097](https://github.com/BenBeg/MeshCore/actions/runs/46566858097) passed all 16 firmware targets and both resource-audit jobs (18/18 jobs). Remaining qualification is physical storage/power/interoperability testing under separate explicit authorization.
 - Confirm official Android/iOS clients can retain both identities from one physical device and validate Room discovery/login/post synchronization over the air.
 - Implement and run the deterministic storage fault-injection matrix in [ROOM_STORAGE_FAILURE_INJECTION.md](./ROOM_STORAGE_FAILURE_INJECTION.md), then test SafeRoomExtraFS first-use formatting and nonblank mount-failure preservation, power-loss recovery, full ExtraFS behavior, ACL persistence, and simultaneous Repeater/Room traffic.
 - Back up existing device firmware/data and verify a documented recovery route before hardware flashing.
