@@ -322,6 +322,7 @@ public:
   void saveIdentity(const mesh::LocalIdentity& new_id) override;
   void clearStats() override;
 
+  bool handleDiagnosticCommand(char* command, char* reply); // USB serial only; never dispatched by network/Ethernet CLI
   void handleCommand(uint32_t sender_timestamp, char* command, char* reply);
   void loop();
 #if defined(RESOURCE_AUDIT)
