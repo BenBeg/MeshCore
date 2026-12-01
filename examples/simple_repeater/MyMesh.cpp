@@ -990,17 +990,39 @@ bool MyMesh::compactRoomPosts() {
 bool MyMesh::loadRoomSettings() {
   if (!_room_fs) return false;
   const char* path = "/room_prefs.json";
-  if (_room_fs->exists(path)) {
+  const char* backup_path = "/room_prefs.bak";
+  const char* temp_path = "/room_prefs.tmp";
+  if (_room_fs->exists(temp_path)) _room_fs->remove(temp_path);
+
+  auto readSettings = [this](const char* source, RoomServerPrefs& loaded) {
+    if (!_room_fs->exists(source)) return false;
 #if defined(RP2040_PLATFORM)
-    File file = _room_fs->open(path, "r");
+    File file = _room_fs->open(source, "r");
 #else
-    File file = _room_fs->open(path);
+    File file = _room_fs->open(source);
 #endif
     if (!file) return false;
-    bool ok = room_prefs.loadSerial(file);
+    bool ok = loaded.loadSerial(file);
     file.close();
-    return ok && room_prefs.valid();
+    return ok && loaded.valid();
+  };
+
+  RoomServerPrefs loaded;
+  if (readSettings(path, loaded)) {
+    room_prefs.copyValuesFrom(loaded);
+    return true;
   }
+
+  // Recover the last verified settings if power was lost during replacement.
+  if (readSettings(backup_path, loaded)) {
+    room_prefs.copyValuesFrom(loaded);
+    if (_room_fs->exists(path)) _room_fs->remove(path);
+    _room_fs->rename(backup_path, path);
+    return true;
+  }
+
+  // Never silently replace an existing but corrupt settings file with defaults.
+  if (_room_fs->exists(path) || _room_fs->exists(backup_path)) return false;
 
   // One-time migration: preserve the existing Room access values, then
   // persist them independently before allowing Room traffic.
