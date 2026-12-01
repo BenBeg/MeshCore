@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
+#include "RoomAuthCore.h"
 
 enum UsbMenuAction : uint8_t {
   USB_MENU_NOT_HANDLED = 0,
@@ -40,13 +41,8 @@ struct UsbRoomConfig {
 
 inline bool usbRoomPasswordValid(const char* value, bool allow_empty) {
   if (!value) return false;
-  size_t len = strlen(value);
-  if (len == 0) return allow_empty;
-  if (len > 15) return false;
-  for (const char* p = value; *p; ++p) {
-    if (*p < 0x21 || *p > 0x7E) return false;
-  }
-  return true;
+  if (allow_empty && value[0] == '\\0') return true;
+  return roomPasswordIsValid(value);
 }
 
 inline bool usbRoomConfigStageMenuValue(UsbRoomConfig& config, uint8_t field,
