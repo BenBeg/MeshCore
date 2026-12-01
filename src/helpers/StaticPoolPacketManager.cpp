@@ -125,6 +125,10 @@ int  StaticPoolPacketManager::getOutboundTotal() const {
   return send_queue.count();
 }
 
+int StaticPoolPacketManager::getInboundTotal() const {
+  return rx_queue.count();
+}
+
 int StaticPoolPacketManager::getFreeCount() const {
   return unused.count();
 }
