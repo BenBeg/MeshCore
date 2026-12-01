@@ -110,7 +110,7 @@ The menu is a non-blocking serial state machine layered over the existing local 
 - Display current values, staged changes, validation errors and reboot requirements.
 - Preserve the existing NodePrefs JSON serializer and existing CLI commands where possible.
 - Validate all input before changing active preferences.
-- Persist through the verified two-slot `NodePrefs` transaction documented in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md); retain the prior valid configuration if validation or write verification fails, and leave preferences dirty after a failed save.
+- Persist through the normal single-file `NodePrefs` save path documented in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md); leave preferences dirty when the save callback reports failure; preference persistence is a simple single-file write.
 - Export a redacted configuration by default. A separate, explicit local-console confirmation is required to export secrets.
 - Import uses a bounded transfer buffer and explicit framing/length validation; never parse an incomplete transfer or apply a partial configuration.
 - Restore defaults requires a typed confirmation and creates a recoverable backup first.
@@ -163,10 +163,10 @@ The initial fixed-memory diagnostic primitives and partial event instrumentation
 
 ## Configuration persistence
 
-The Repeater's actual `NodePrefs` now uses the verified two-slot save/load path
-described in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md). This supersedes the
-former single-file `/prefs.json` overwrite hazard in the existing CommonCLI
-save path.
+The Repeater's actual `NodePrefs` uses the existing single-file `/prefs.json`
+save/load path described in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md).
+Transactional two-slot persistence was intentionally removed because these
+infrequently changed preferences are recoverable by reflashing and reconfiguring.
 
 The numbered USB configuration menu and its staged-edit workflow remain
 unimplemented. Before exposing editable settings, the menu still needs staged
