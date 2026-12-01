@@ -113,7 +113,7 @@ TEST(UsbMenuCore, StagesOnlySupportedRepeaterSettings) {
 TEST(UsbMenuCore, RejectsInvalidOrOutOfRangeStagedValuesWithoutMutation) {
   UsbRepeaterConfig cfg = {};
   strcpy(cfg.name, "Original");
-  cfg.advert_interval_minutes = 30;
+  cfg.advert_interval_minutes = 120;
   cfg.flood_advert_interval_hours = 24;
 
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit name bad[name"));
