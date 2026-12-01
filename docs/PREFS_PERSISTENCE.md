@@ -76,14 +76,14 @@ path in deployment. No hardware flashing or RF testing is part of this work.
 
 ## Latest automated verification
 
-Verified on the exact current PR head `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`:
+Verified on the exact current firmware source revision
+`3fe0ed8b732afbe8060b865171736ac200d8f595`:
 
-- Native unit tests: [run 46566858119](https://github.com/BenBeg/MeshCore/actions/runs/46566858119), **116/116 passed**, including all ten `NodePrefsSlotCore` cases; approximately **54 seconds**.
-- Firmware matrix/resource audit: [run 46566858097](https://github.com/BenBeg/MeshCore/actions/runs/46566858097), **18/18 jobs succeeded** in approximately **3m54s**: all 16 firmware targets plus both resource-audit jobs.
-- The stock Repeater and fork Room-only/combined/diagnostic SenseCAP artifacts were downloaded and inspected from that exact-head run. The combined production image is **392,536 bytes**; its linker report shows **48,556 bytes** of static data+BSS and **186,964 bytes** of reserved heap. See [RESOURCE_AUDIT.md](./RESOURCE_AUDIT.md).
-- The requested earlier run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) passed 18/18 on older commit `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is not the current-head verification.
-- No hardware flashing, RF transmission or physical power-interruption testing was performed. Filesystem in-place-update semantics and power-loss behavior still require controlled target-device validation.
-
+- Native unit tests: [run 46569900893](https://github.com/BenBeg/MeshCore/actions/runs/46569900893), **124/124 test cases passed**. The dedicated `NodePrefsSlotCore` suite passed **11/11**; native job wall time was approximately **1m19s**.
+- Full firmware matrix/resource audit: [run 46569900920](https://github.com/BenBeg/MeshCore/actions/runs/46569900920), **18/18 jobs succeeded** in approximately **4m15s**: all 16 firmware targets plus both resource-audit jobs.
+- Both current-head resource archives were downloaded and inspected. The combined production image is **394,744 bytes**; static data+BSS is **48,556 bytes**; linker heap reserve is **186,964 bytes**; configured application flash headroom is **313,864 bytes**. The diagnostic image is **396,456 bytes**. Detailed measurements and stack-frame estimates are in [RESOURCE_AUDIT.md](./RESOURCE_AUDIT.md).
+- Requested historical run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) passed 18/18, but its artifacts identify older source revision `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is not current-head verification.
+- No hardware flashing, RF transmission/testing or physical power-interruption test was performed. The source-level LittleFS update-mode audit is not a substitute for sacrificial-device power-cut and reboot-recovery testing.
 
 ## JSON root validation and bounded legacy input
 
