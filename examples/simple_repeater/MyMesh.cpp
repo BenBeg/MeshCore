@@ -2397,9 +2397,21 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     } else {
       char* msg = command + 9;
       while (*msg == ' ') msg++;
-      if (!*msg) strcpy(reply, "ERR empty message");
-      else if (roomStorePost(room_id, msg)) strcpy(reply, "OK");
-      else strcpy(reply, "ERR room storage unavailable");
+      if (!*msg) {
+        strcpy(reply, "ERR empty message");
+      } else {
+        RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+        memcpy(pending.author, room_id.pub_key, PUB_KEY_SIZE);
+        pending.timestamp = getRTCClock()->getCurrentTimeUnique();
+        pending.path_hash_size = 1;
+        pending.local = 1;
+        StrHelper::strncpy(pending.text, msg, ROOM_MAX_POST_TEXT_LEN);
+        if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+          strcpy(reply, "ERR Room post queue full");
+        } else {
+          strcpy(reply, "Queued");
+        }
+      }
     }
 #endif
   } else if (memcmp(command, "discover.neighbors", 18) == 0) {
