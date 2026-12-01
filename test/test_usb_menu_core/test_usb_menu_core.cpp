@@ -104,6 +104,8 @@ TEST(UsbMenuCore, StagesOnlySupportedRepeaterSettings) {
   EXPECT_EQ(0, cfg.powersaving_enabled);
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 0"));
   EXPECT_EQ(0, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 60"));
+  EXPECT_EQ(60, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit flood.advert.interval 3"));
   EXPECT_EQ(3, cfg.flood_advert_interval_hours);
 }
