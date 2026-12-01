@@ -24,7 +24,7 @@ Keep the complete upstream Repeater application and add a standard MeshCore Room
 - `Mesh::onRecvPacket()` currently uses the single public `self_id` for direct destination matching and anonymous login decryption. `routeRecvPacket()` appends `self_id` to flood paths. `createDatagram()` and `createPathReturn()` encode `self_id` as sender.
 - `createAdvert(const LocalIdentity&, ...)` already accepts an explicit signing identity.
 - The Room implementation has a separate `ClientACL`, and the ACL persistence format is currently hard-coded to `/s_contacts`. Its union contains Room-specific sync/ACK state, so the Room ACL cannot share the Repeater ACL instance.
-- Room posts are currently held only in a cyclic RAM array (`MAX_UNSYNCED_POSTS`, default 32); they are lost on reboot.
+- The original standalone Room implementation held posts only in a cyclic RAM array (`MAX_UNSYNCED_POSTS`, default 32). This fork replaces that volatile-only history with the dedicated persistent Room journal described below.
 - Room responses and sync posts use standard MeshCore payloads (`PAYLOAD_TYPE_TXT_MSG`, `PAYLOAD_TYPE_REQ`, `PAYLOAD_TYPE_RESPONSE`, signed-plain text). No new client packet format is needed.
 - Repeater discovery currently responds only as `ADV_TYPE_REPEATER`; combined firmware must also support standard Room discovery as `ADV_TYPE_ROOM`.
 - Dispatcher selects one outbound packet by priority from one queue. The shared packet manager therefore provides the correct single radio scheduler, but Room service work must be bounded and use lower priority than Repeater forwarding/control traffic.
@@ -49,7 +49,7 @@ Keep the complete upstream Repeater application and add a standard MeshCore Room
 - Retain the upstream Repeater `MyMesh` as the single `mesh::Mesh` subclass and retain its full routing, neighbour, rate-limiting, region, bridge, telemetry, power-saving, watchdog and CLI behavior.
 - Integrate Room logic as a service owned by the Repeater application, not as a second `mesh::Mesh` instance.
 - Keep one shared `NodePrefs`, `CommonCLI`, radio parameter set, region map/default flood scope, and advertisement scheduling source. Do not instantiate two independent preference/CLI stacks that could overwrite the same persisted settings.
-- Give Room its own `ClientACL` instance and a distinct persistence file (proposed `/room_contacts`); retain Repeater contacts at `/s_contacts`.
+- Give Room its own `ClientACL` instance and a distinct persistence file (`/room_contacts`); retain Repeater contacts at `/s_contacts`.
 - Refactor the Room application loop into a service tick that does not call `Mesh::loop()`. The Repeater main loop remains the only place that runs Dispatcher/radio processing. Call the Room service tick once per main-loop iteration.
 - Bound Room post-push work per tick and enqueue Room-generated packets at a lower priority than direct Repeater forwarding and essential control traffic. Share the same packet pool and queue; never create a second Dispatcher.
 
@@ -61,7 +61,7 @@ Room posts are stored in a bounded two-slot journal on the dedicated 100 KiB Roo
 
 A received non-guest plain-text post is copied into a fixed-capacity queue (two pending entries). The receive callback does not write the filesystem and does not ACK the post at enqueue time. The copied item contains the author, timestamp, bounded text, ACK hash and path-hash size; no pointer to the temporary decrypted receive buffer or packet escapes the callback.
 
-The Repeater dispatcher runs before `roomLoop()`. A queued post is committed only when the radio is back in RX mode and both inbound and outbound packet queues are empty. At most one durable Room storage operation is performed per loop pass. Journal append/compaction is verified by reopening and reading back the record before the sender's replay timestamp is advanced and its attempt-specific ACK is queued. If the queue is full or storage commit fails, no ACK is sent; storage failures are retried after a five-second delay, allowing the normal client retry path to recover. This defers storage out of the synchronous receive callback, but filesystem operations themselves remain synchronous and can still occupy the main loop during a commit or compaction.
+The Repeater dispatcher runs before `roomLoop()`. A queued post is committed only when the radio is back in RX mode and both inbound and outbound packet queues are empty. At most one durable Room storage operation is performed per loop pass. Journal append/compaction is verified by reopening and reading back the record before the sender's replay timestamp is advanced in RAM and its attempt-specific ACK is queued. Replay timestamp changes are marked dirty for prompt persistence through the Room ACL during a subsequent idle storage pass. If the queue is full or storage commit fails, no ACK is sent; storage failures are retried after a five-second delay, allowing the normal client retry path to recover. This defers storage out of the synchronous receive callback, but filesystem operations themselves remain synchronous and can still occupy the main loop during a commit or compaction.
 
 Room ACL persistence is also deferred to an idle storage window and is postponed while a Room post is pending. Room filesystem failures remain isolated from Repeater InternalFS, identity, contacts and preference data.
 
@@ -91,7 +91,7 @@ Passwords use the existing 15-character storage limit. When read-only guest acce
 - Existing boot order, watchdog servicing, board housekeeping, sensors, RTC and SenseCAP Solar sleep/power-off behavior.
 - Repeater identity, existing `_main.id`, and existing client-facing packet formats.
 
-## Required audit before implementation
+## Design constraints and remaining audit checklist
 
 - Verify current branch head and compare it with upstream `main`; keep all changes on this feature branch.
 - Inspect exact SenseCAP Solar InternalFS implementation, partition/available capacity, file write/flush/rename/remove semantics, and the installed Adafruit nRF52 core version. Do not infer usable filesystem size from the linker script alone.
@@ -143,6 +143,21 @@ Storage source audit:
 - Atomic Room ACL clearing now writes and verifies a newer empty ACL generation before removing the previous slot, preventing an interrupted clear from selecting an older contact snapshot. Room journal generation comparison is wrap-safe. This isolates Room storage faults from core Repeater availability.
 - Each new Room post append now performs a post-close read-back of the final record and verifies its checksum, sequence, timestamp and author before returning success/ACK. This is necessary because the Adafruit LittleFS `File::flush()` and `File::close()` APIs return no status to the caller; a full-length write alone cannot prove the record can be read back.
 - The SafeRoomExtraFS wrapper must pass the SenseCAP target build and be verified on hardware with both a blank first-use partition and a deliberately unmountable nonblank test partition before deployment.
+
+## Preliminary SenseCAP resource baseline
+
+The upstream stock SenseCAP Solar Repeater build from the pinned-baseline job in PR Build Check run [46582492302](https://github.com/BenBeg/MeshCore/actions/runs/46582492302) produced:
+
+| Metric | Stock Repeater |
+|---|---:|
+| Firmware BIN | 365,396 bytes |
+| ELF text | 363,536 bytes |
+| ELF data | 1,860 bytes |
+| ELF BSS (including configured heap region) | 233,660 bytes |
+| ELF section `.bss` | 33,016 bytes |
+| Configured ELF `.heap` section | 200,644 bytes |
+
+This is the stock baseline only. The combined fork and instrumented resource-audit image did not complete on that run because the shared USB Room settings compile error stopped those builds. Do not infer combined firmware headroom from this baseline; the current branch still needs a successful combined build and matching ELF/BIN report.
 
 ## Remaining implementation and verification
 
