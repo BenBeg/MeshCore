@@ -27,6 +27,14 @@ static bool isValidName(const char *n) {
   return true;
 }
 
+static File openPrefsRead(FILESYSTEM* fs, const char* path) {
+#if defined(RP2040_PLATFORM)
+  return fs->open(path, "r");
+#else
+  return fs->open(path);
+#endif
+}
+
 void CommonCLI::loadPrefs(FILESYSTEM* fs) {
   if (!fs) return;
 
