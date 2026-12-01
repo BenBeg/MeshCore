@@ -227,11 +227,11 @@ protected:
 
 public:
   NodePrefs() : ConfigSerializer(), bridge(this), gps(this), radio(this), power(this), repeat(this), room(this), custom(&radio) {
-    node_name[0] = 0;
-    password[0] = 0;
-    guest_password[0] = 0;
-    bridge_secret[0] = 0;
-    owner_info[0] = 0;
+    memset(node_name, 0, sizeof(node_name));
+    memset(password, 0, sizeof(password));
+    memset(guest_password, 0, sizeof(guest_password));
+    memset(bridge_secret, 0, sizeof(bridge_secret));
+    memset(owner_info, 0, sizeof(owner_info));
   }
 
   // Copy persisted values without copying serializer subobject pointers. The
