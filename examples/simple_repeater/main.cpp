@@ -297,13 +297,17 @@ void loop() {
     command[len - 1] = 0;  // replace newline with C string null terminator
     char reply[160];
     reply[0] = 0;
+// Diagnostics are deliberately dispatched only from this physical USB
+    // serial input path. Ethernet and mesh-admin command paths never call it.
+    if (!the_mesh.handleDiagnosticCommand(command, reply)) {
 #ifdef ETHERNET_ENABLED
-    if (!ethernet_handle_command(command, reply)) {
-      the_mesh.handleCommand(0, command, reply);
-    }
+      if (!ethernet_handle_command(command, reply)) {
+        the_mesh.handleCommand(0, command, reply);
+      }
 #else
-    the_mesh.handleCommand(0, command, reply);  // NOTE: there is no sender_timestamp via serial!
+      the_mesh.handleCommand(0, command, reply);
 #endif
+    }
     if (reply[0]) {
       Serial.print("  -> "); Serial.println(reply);
     }
