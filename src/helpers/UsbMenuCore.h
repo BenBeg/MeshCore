@@ -51,7 +51,7 @@ inline bool usbConfigParseUnsigned(const char* text, unsigned min_value,
 }
 
 inline bool usbConfigValidName(const char* name) {
-  if (!name || !*name || strlen(name) >= sizeof(UsbRepeaterConfig::name)) return false;
+  if (!name || !*name || strlen(name) >= 32) return false;
   if (name[0] == ' ' || name[strlen(name) - 1] == ' ') return false;
   for (const char* p = name; *p; ++p) {
     const char c = *p;
