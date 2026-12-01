@@ -323,12 +323,12 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
 
   // Rewrite only the envelope after the payload has been closed. A torn
   // header update leaves this inactive slot invalid and the old slot intact.
-  file = openPrefsUpdate(fs, path);
-  if (!file) return false;
-  bool updated = file.seek(0) &&
-    file.write((const uint8_t*)&header, sizeof(header)) == sizeof(header);
-  file.flush();
-  file.close();
+  File update = openPrefsUpdate(fs, path);
+  if (!update) return false;
+  bool updated = update.seek(0) &&
+    update.write((const uint8_t*)&header, sizeof(header)) == sizeof(header);
+  update.flush();
+  update.close();
   if (!updated) return false;
 
   NodePrefsSlotHeader verified_header = {};
