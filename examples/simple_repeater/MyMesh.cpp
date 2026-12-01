@@ -1281,26 +1281,30 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
     }
     return;
   }
-  if (strncmp(command, "password ", 9) == 0) {
-    StrHelper::strncpy(room_prefs.admin_password, command + 9, sizeof(room_prefs.admin_password));
-    if (saveRoomSettings()) strcpy(reply, "Room administrator password saved");
-    else strcpy(reply, "ERR Room settings save failed");
-    return;
-  }
-  if (strncmp(command, "set guest.password ", 19) == 0) {
-    StrHelper::strncpy(room_prefs.guest_password, command + 19, sizeof(room_prefs.guest_password));
-    if (saveRoomSettings()) strcpy(reply, "Room guest password saved");
-    else strcpy(reply, "ERR Room settings save failed");
-    return;
-  }
-  if (strncmp(command, "set allow.read.only ", 20) == 0) {
-    const char* value = command + 20;
-    if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
-      strcpy(reply, "ERR use on or off");
+  if (strncmp(command, "password ", 9) == 0 ||
+      strncmp(command, "set guest.password ", 19) == 0 ||
+      strncmp(command, "set allow.read.only ", 20) == 0) {
+    RoomServerPrefs previous;
+    previous.copyValuesFrom(room_prefs);
+    if (strncmp(command, "password ", 9) == 0) {
+      StrHelper::strncpy(room_prefs.admin_password, command + 9, sizeof(room_prefs.admin_password));
+    } else if (strncmp(command, "set guest.password ", 19) == 0) {
+      StrHelper::strncpy(room_prefs.guest_password, command + 19, sizeof(room_prefs.guest_password));
     } else {
+      const char* value = command + 20;
+      if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+        strcpy(reply, "ERR use on or off");
+        return;
+      }
       room_prefs.allow_read_only = strcmp(value, "on") == 0 ? 1 : 0;
-      if (saveRoomSettings()) strcpy(reply, "Room read-only guest access saved");
-      else strcpy(reply, "ERR Room settings save failed");
+    }
+    if (saveRoomSettings()) {
+      if (strncmp(command, "password ", 9) == 0) strcpy(reply, "Room administrator password saved");
+      else if (strncmp(command, "set guest.password ", 19) == 0) strcpy(reply, "Room guest password saved");
+      else strcpy(reply, "Room read-only guest access saved");
+    } else {
+      room_prefs.copyValuesFrom(previous);
+      strcpy(reply, "ERR Room settings save failed; previous values retained");
     }
     return;
   }
