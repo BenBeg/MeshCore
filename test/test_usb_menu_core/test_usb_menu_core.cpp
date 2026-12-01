@@ -157,6 +157,33 @@ TEST(UsbMenuCore, MenuValuesStageAdvertisementIntervalWithoutEditCommand) {
   EXPECT_EQ(1, cfg.powersaving_enabled);
 }
 
+TEST(UsbMenuCore, StagesRoomCredentialsWithoutExposingOrAcceptingInvalidValues) {
+  UsbRoomConfig cfg = {};
+  strcpy(cfg.admin_password, "admin-old");
+  strcpy(cfg.guest_password, "guest-old");
+  cfg.allow_read_only = 0;
+
+  EXPECT_TRUE(usbRoomConfigStageMenuValue(cfg, 1, "new-admin"));
+  EXPECT_STREQ("new-admin", cfg.admin_password);
+  EXPECT_TRUE(usbRoomConfigStageMenuValue(cfg, 2, "new-guest"));
+  EXPECT_STREQ("new-guest", cfg.guest_password);
+  EXPECT_TRUE(usbRoomConfigStageMenuValue(cfg, 2, "none"));
+  EXPECT_STREQ("", cfg.guest_password);
+  EXPECT_TRUE(usbRoomConfigStageMenuValue(cfg, 3, "on"));
+  EXPECT_EQ(1, cfg.allow_read_only);
+  EXPECT_TRUE(usbRoomConfigStageMenuValue(cfg, 3, "off"));
+  EXPECT_EQ(0, cfg.allow_read_only);
+
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 1, ""));
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 1, "1234567890123456"));
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 1, "contains space"));
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 2, "bad\\nvalue"));
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 3, "yes"));
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 4, "ignored"));
+  EXPECT_STREQ("new-admin", cfg.admin_password);
+  EXPECT_STREQ("", cfg.guest_password);
+}
+
 TEST(UsbMenuCore, UnknownEditKeyIsDistinguishedFromInvalidValue) {
   UsbRepeaterConfig cfg = {};
   EXPECT_EQ(USB_CONFIG_EDIT_UNKNOWN, usbConfigStageEdit(cfg, "edit secret hidden"));
