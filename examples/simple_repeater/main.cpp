@@ -269,7 +269,9 @@ void loop() {
 #if defined(RESOURCE_AUDIT)
   static unsigned long next_resource_report = 10000;
 #endif
-  // Handle Serial CLI
+  // Handle Serial CLI. Room password prompts suppress USB character echo and
+  // clear the completed command buffer after dispatch.
+  static bool serial_sensitive_line = false;
   int len = strlen(command);
   // `command` must stay NUL-terminated within its bounds. If it ever isn't,
   // strlen() above can return >= sizeof(command) and the loop below would then
@@ -281,9 +283,10 @@ void loop() {
   while (Serial.available() && len < sizeof(command)-1) {
     char c = Serial.read();
     if (c != '\n') {
+      if (len == 0 && the_mesh.isUsbMenuSensitiveInput()) serial_sensitive_line = true;
       command[len++] = c;
       command[len] = 0;
-      Serial.print(c);
+      if (!serial_sensitive_line) Serial.print(c);
     }
     if (c == '\r') break;
   }
@@ -315,7 +318,12 @@ void loop() {
       Serial.print("  -> "); Serial.println(reply);
     }
 
-    command[0] = 0;  // reset command buffer
+    if (serial_sensitive_line) {
+      memset(command, 0, sizeof(command));
+      serial_sensitive_line = false;
+    } else {
+      command[0] = 0;  // reset command buffer
+    }
   }
 
   board.loop();   // let the board feed its watchdog, run periodic housekeeping
