@@ -154,3 +154,12 @@ The updated diagnostic artifact from PR Build Check run [46101835937](https://gi
 The archived target-compiler `.su` files were rechecked: the largest individual frame remains 2,352 bytes in `ge_double_scalarmult_vartime`. The `MyMesh::printResourceRuntimeStats()` frame is 48 bytes; `loop()` is 192 bytes. These are individual static frames only and cannot be summed or treated as the maximum call-chain depth. The diagnostic ELF contains the expected `RESOURCE_RUNTIME`, loop-stack and heap-stat labels, confirming the relevant telemetry is linked into the artifact.
 
 Both latest workflows completed successfully: native unit tests run `46101835967` and PR Build Check run `46101835937`. All 16 firmware matrix targets and all resource-audit jobs passed. Runtime heap/stack/queue readings, allocator fragmentation, BLE callback stack, RF performance, sleep current and forwarding latency remain unmeasured until authorized bench testing. No hardware has been flashed and no RF test has been performed.
+
+
+## Allocator snapshot synchronization (2026-11-30)
+
+The exact pinned framework source uses `heap_3` and routes task-context allocation through `pvPortMalloc`/`vPortFree`, which suspend FreeRTOS scheduling around the underlying newlib `malloc`/`free` operations. The diagnostic now suspends task scheduling for the `mallinfo()` call as well, then resumes scheduling before serial output. This prevents another task from entering the wrapped allocator while its aggregate counters are sampled, provided allocator use is not occurring from an ISR. The framework config sets `configUSE_NEWLIB_REENTRANT=0`; do not assume separate per-task newlib state.
+
+This does **not** turn `mallinfo()` into a largest-free-block measurement. It remains aggregate allocator accounting, and it does not establish that any particular future allocation will succeed. The runtime target capture is still required.
+
+The packet queues and diagnostic peak counters are not mutex-protected. The inspected Dispatcher path processes receive callbacks and queue operations synchronously in the Arduino loop task. This supports the current single-loop access model for that path, but any future task/ISR caller must be reviewed before reusing these structures concurrently.
