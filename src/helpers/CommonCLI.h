@@ -8,6 +8,7 @@
 #include <helpers/ConfigSerializer.h>
 #include <helpers/CommonRadioPrefs.h>
 #include <helpers/DynamicConfigSerializer.h>
+#include <helpers/NodePrefsSlotCore.h>
 
 #if defined(WITH_RS232_BRIDGE) || defined(WITH_ESPNOW_BRIDGE)
 #define WITH_BRIDGE
@@ -233,6 +234,36 @@ public:
     owner_info[0] = 0;
   }
 
+  // Copy persisted values without copying serializer subobject pointers. The
+  // nested serializers in the destination remain bound to this NodePrefs.
+  void copyValuesFrom(const NodePrefs& src) {
+    airtime_factor = src.airtime_factor;
+    memcpy(node_name, src.node_name, sizeof(node_name));
+    node_lat = src.node_lat; node_lon = src.node_lon;
+    memcpy(password, src.password, sizeof(password));
+    freq = src.freq; tx_power_dbm = src.tx_power_dbm; disable_fwd = src.disable_fwd;
+    advert_interval = src.advert_interval; flood_advert_interval = src.flood_advert_interval;
+    rx_delay_base = src.rx_delay_base; tx_delay_factor = src.tx_delay_factor;
+    memcpy(guest_password, src.guest_password, sizeof(guest_password));
+    direct_tx_delay_factor = src.direct_tx_delay_factor; guard = src.guard;
+    sf = src.sf; cr = src.cr; allow_read_only = src.allow_read_only; multi_acks = src.multi_acks;
+    bw = src.bw; flood_max = src.flood_max; flood_max_unscoped = src.flood_max_unscoped;
+    flood_max_advert = src.flood_max_advert; interference_threshold = src.interference_threshold;
+    agc_reset_interval = src.agc_reset_interval; bridge_enabled = src.bridge_enabled;
+    bridge_delay = src.bridge_delay; bridge_pkt_src = src.bridge_pkt_src; bridge_baud = src.bridge_baud;
+    bridge_channel = src.bridge_channel; memcpy(bridge_secret, src.bridge_secret, sizeof(bridge_secret));
+    powersaving_enabled = src.powersaving_enabled; gps_enabled = src.gps_enabled;
+    gps_interval = src.gps_interval; advert_loc_policy = src.advert_loc_policy;
+    discovery_mod_timestamp = src.discovery_mod_timestamp; adc_multiplier = src.adc_multiplier;
+    memcpy(owner_info, src.owner_info, sizeof(owner_info));
+    rx_boosted_gain = src.rx_boosted_gain; radio_fem_rxgain = src.radio_fem_rxgain;
+    radio_fem_txgain = src.radio_fem_txgain; path_hash_mode = src.path_hash_mode;
+    loop_detect = src.loop_detect; cad_enabled = src.cad_enabled;
+    memcpy(extra_sf, src.extra_sf, sizeof(extra_sf));
+    custom.copyValuesFrom(src.custom);
+    clearDirty();
+  }
+
   CommonRadioPrefs* getRadioPrefs() { return &radio; }
   KeyValueStore* getCustom() { return &custom; }
 
@@ -305,6 +336,9 @@ class CommonCLI {
   RegionMap* _region_map;
   ClientACL* _acl;
   char tmp[PRV_KEY_SIZE*2 + 4];
+  uint8_t _prefs_slot;
+  uint32_t _prefs_generation;
+  bool _prefs_slot_loaded;
 
   mesh::RTCClock* getRTCClock() { return _rtc; }
   void savePrefs();
@@ -316,7 +350,7 @@ class CommonCLI {
 
 public:
   CommonCLI(mesh::MainBoard& board, mesh::RTCClock& rtc, SensorManager& sensors, RegionMap& region_map, ClientACL& acl, NodePrefs* prefs, CommonCLICallbacks* callbacks)
-      : _board(&board), _rtc(&rtc), _sensors(&sensors), _region_map(&region_map), _acl(&acl), _prefs(prefs), _callbacks(callbacks) { }
+      : _board(&board), _rtc(&rtc), _sensors(&sensors), _region_map(&region_map), _acl(&acl), _prefs(prefs), _callbacks(callbacks), _prefs_slot(1), _prefs_generation(0), _prefs_slot_loaded(false) { }
 
   void loadPrefs(FILESYSTEM* _fs);
   bool savePrefs(FILESYSTEM* _fs);
