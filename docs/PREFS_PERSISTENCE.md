@@ -67,3 +67,12 @@ filesystem implements in-place update mode identically. Confirm `r+` or
 `FILE_O_READ | FILE_O_WRITE` behavior on each target filesystem, and perform
 sacrificial-device power interruption tests before relying on the persistence
 path in deployment. No hardware flashing or RF testing is part of this work.
+
+
+## Latest automated verification
+
+On source revision `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`:
+
+- Native unit tests: [run 46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254), **113/113 passed**. The NodePrefs slot core suite passed all seven tests.
+- Firmware matrix and resource audit: [run 46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205), all 16 firmware targets and both resource-audit jobs passed. The stock, Room-only, combined production and instrumented combined images were built and the two report archives uploaded.
+- No device flashing, RF transmission or physical power-interruption testing was performed. In-place update semantics and power-loss behavior still require controlled target-device validation.

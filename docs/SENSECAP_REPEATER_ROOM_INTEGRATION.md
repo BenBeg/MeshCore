@@ -1,6 +1,6 @@
 # SenseCAP Solar Repeater + Room Server Integration
 
-Status: implementation in progress. Native unit tests and the full 16-target firmware matrix passed on PR head `b84d188954dc0e79a9c2a73628be834e754d33dc`, including both `SenseCap_Solar_repeater` and `ThinkNode_M5_companion_radio_ble`. Hardware validation remains outstanding.
+Status: implementation in progress. Native unit tests passed 113/113 and the full 16-target firmware matrix plus both resource-audit jobs passed on source revision `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`, including `SenseCap_Solar_repeater` and `ThinkNode_M5_companion_radio_ble`. Hardware validation remains outstanding.
 
 **Bench protocol:** see [Three-Device Lab Protocol](./THREE_DEVICE_LAB_PROTOCOL.md) for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.
 
@@ -115,10 +115,10 @@ Storage source audit:
 
 ## Remaining implementation and verification
 
-- Run native tests and the full 16-target matrix after the new Room append read-back verification change; the prior 16-target pass was on `b84d188` before this change. The matrix now includes the exact official ThinkNode M5 BLE companion target used as the two-client lab control.
+- Source/build verification is complete on `80b4006`: 113/113 native tests, all 16 firmware targets and both resource-audit jobs passed. Remaining qualification is physical storage/power/interoperability testing under separate explicit authorization.
 - Confirm official Android/iOS clients can retain both identities from one physical device and validate Room discovery/login/post synchronization over the air.
 - Implement and run the deterministic storage fault-injection matrix in [ROOM_STORAGE_FAILURE_INJECTION.md](./ROOM_STORAGE_FAILURE_INJECTION.md), then test SafeRoomExtraFS first-use formatting and nonblank mount-failure preservation, power-loss recovery, full ExtraFS behavior, ACL persistence, and simultaneous Repeater/Room traffic.
 - Back up existing device firmware/data and verify a documented recovery route before hardware flashing.
 - Exercise identity-file corruption/recovery, atomic ACL clear interruption points, and journal generation rollover in controlled automated or sacrificial-device tests before deployment.
 
-Latest completed CI before the newest storage change (2026-11-27): native unit tests and all 16 firmware targets passed on `b84d188954dc0e79a9c2a73628be834e754d33dc`. The subsequent Room journal read-back verification change passed native tests and all 16 firmware targets on `566e59cf0ba2e7356c1e653958374b5126391d5f`. A storage fault-injection plan has since been added; the automated harness and physical tests remain to be implemented. Hardware storage/power/radio testing and official-client interoperability remain outstanding. No firmware has been flashed.
+Latest source/build verification (2026-12-01): native unit tests run [46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254) passed 113/113, and PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) passed all 16 firmware targets and both resource-audit jobs. Hardware storage/power/radio testing and official-client interoperability remain outstanding. No firmware has been flashed.

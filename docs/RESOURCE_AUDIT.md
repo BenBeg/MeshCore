@@ -30,20 +30,20 @@ Record:
 | Metric | Stock Repeater | Room-only | Combined production | Combined diagnostic |
 |---|---:|---:|---:|---:|
 | Build result | PASS | PASS | PASS | PASS |
-| Firmware BIN bytes | 365,396 | 359,540 | 384,696 | 386,408 |
-| ELF `.text` + `.ARM.exidx` | 363,536 | 357,696 | 382,832 | 384,544 |
+| Firmware BIN bytes | 365,396 | 363,460 | 391,656 | 393,368 |
+| ELF `.text` + `.ARM.exidx` | 363,536 | 361,616 | 389,792 | 391,504 |
 | `.data` | 1,860 | 1,844 | 1,864 | 1,864 |
-| `.bss` | 33,016 | 36,752 | 45,700 | 45,740 |
-| Linker `.heap` reservation | 200,644 | 196,924 | 187,956 | 187,916 |
-| `.data` + `.bss` (PlatformIO RAM use) | 34,876 | 38,596 | 47,564 | 47,604 |
+| `.bss` | 33,016 | 36,760 | 46,692 | 46,732 |
+| Linker `.heap` reservation | 200,644 | 196,916 | 186,964 | 186,924 |
+| `.data` + `.bss` (PlatformIO RAM use) | 34,876 | 38,604 | 48,556 | 48,596 |
 | Total `.data` + `.bss` + `.heap` region | 235,520 | 235,520 | 235,520 | 235,520 |
 | Flash ceiling | 811,008 | 708,608 | 708,608 | 708,608 |
-| BIN-based flash headroom | 445,612 | 349,068 | 323,912 | 322,200 |
+| BIN-based flash headroom | 445,612 | 345,148 | 316,952 | 315,240 |
 | Target `sizeof` inventory | — | — | — | Built; serial capture pending |
 
-**Artifact source:** latest PR Build Check run [46101835937](https://github.com/BenBeg/MeshCore/actions/runs/46101835937), branch SHA `5f202e9a65733157014da08eedcb86660f7b0edf`. The stock, Room-only and combined production measurements are unchanged from the prior successful audit; the latest diagnostic image includes the runtime telemetry additions. The stock report is from the pinned upstream baseline; the other images are from the fork. BIN-based headroom is linker-region length minus BIN size and is a useful first estimate, not a substitute for checking load segments, bootloader reservations or deployment packaging.
+**Artifact source:** PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205), source revision `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`. All 16 firmware targets, the upstream stock audit and the fork Room-only/combined/instrumented audit jobs passed; both resource report archives were uploaded and inspected. The stock report is from the pinned upstream baseline; the other images are from the fork. BIN-based headroom is linker-region length minus BIN size and is a useful first estimate, not a substitute for checking load segments, bootloader reservations or deployment packaging.
 
-**Interpretation:** the combined production image is 19,300 bytes (5.28%) larger than the stock Repeater BIN. Its linked `.data` + `.bss` rises by 12,688 bytes, from 34,876 to 47,564 bytes. The linker correspondingly reserves 12,688 fewer bytes for `.heap`, leaving the total RAM region allocation unchanged at 235,520 bytes. This does **not** prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 323,912 bytes (about 45.7% of the fork's 708,608-byte application region).
+**Interpretation:** the combined production image is 26,260 bytes (7.19%) larger than the stock Repeater BIN. Its linked `.data` + `.bss` rises by 13,680 bytes, from 34,876 to 48,556 bytes. The linker correspondingly reserves 13,680 fewer bytes for `.heap`, leaving the total RAM region allocation unchanged at 235,520 bytes. This does **not** prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 316,952 bytes (about 44.7% of the fork's 708,608-byte application region).
 
 The stock and fork flash ceilings differ because their linker layouts differ; compare absolute bytes and the actual image-specific region, not percentages against a shared assumed ceiling. The generated raw BIN is useful for image size/headroom, but ELF section and linker data remain authoritative for understanding RAM.
 
@@ -122,8 +122,8 @@ The team must choose numerical reserve thresholds after seeing the first build a
 
 ## Current status
 
-- Workflow implementation: verified on PR Build Check run `46100886098`; both resource artifact archives uploaded successfully.
-- Stock, Room-only, combined production and combined diagnostic BIN/ELF section measurements: recorded above.
+- Latest workflow: PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) passed all 16 firmware targets and both resource-audit jobs; both artifacts were uploaded and inspected.
+- Stock, Room-only, combined production and combined diagnostic BIN/ELF section measurements from source revision `80b4006` are recorded above.
 - Instrumented `.su` reports archived; largest individual compiler-reported frame is 2,352 bytes (`ge_double_scalarmult_vartime`). This is a per-function frame, not a worst-case call-chain or runtime stack high-water measurement.
 - Diagnostic firmware now emits a RESOURCE_RUNTIME line every 60 seconds after the first 10 seconds, with current free packet count, peak packet-pool occupancy, current/peak TX queue and peak delayed-RX queue. Counters are compiled only under RESOURCE_AUDIT; production firmware layout/behavior is unchanged by these counters.
 - The diagnostic sample also reports FreeRTOS loop-task minimum-ever free stack bytes using the pinned nRF52 core's enabled uxTaskGetStackHighWaterMark API. This covers the Arduino loop task only, not BLE callback/ISR stacks. The diagnostic reports newlib `mallinfo()` totals (`arena`, `uordblks`, `fordblks`) because the pinned core's heap_3 delegates to newlib malloc. Compilation and linking of these fields are confirmed by PR Build Check run `46101835937`; their runtime values and allocator-snapshot behavior still require a target serial capture. These values are aggregate allocator accounting, not the largest contiguous free block; fragmentation can make the largest requestable allocation smaller. The FreeRTOS xPortGetFreeHeapSize declarations are not implemented by heap_3 and are not called.
@@ -167,22 +167,22 @@ The packet queues and diagnostic peak counters are not mutex-protected. The insp
 
 ## Latest production build comparison (2026-12-01)
 
-**Source revision:** `5224f878bc6eb626d753f77bf9c14f3d3fde51c0`  
-**CI:** [PR Build Check run 46560236588](https://github.com/BenBeg/MeshCore/actions/runs/46560236588) — completed successfully. All 16 firmware matrix targets passed; stock, Room-only, combined and instrumented resource-audit builds passed. Both resource report artifacts were uploaded.
+**Source revision:** `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`  
+**CI:** [PR Build Check run 46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) — completed successfully. All 16 firmware matrix targets passed; stock, Room-only, combined production and instrumented resource-audit builds passed. Both resource report artifacts were uploaded and inspected. Native unit tests run [46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254) also passed 113/113.
 
 | SenseCAP image | BIN bytes | ELF text | data | bss | linker .heap |
 |---|---:|---:|---:|---:|---:|
 | Upstream stock Repeater | 365,396 | 363,536 | 1,860 | 33,016 | 200,644 |
-| Fork Room-only | 359,540 | 357,696 | 1,844 | 36,752 | 196,924 |
-| Fork combined Repeater + Room | 387,688 | 385,824 | 1,864 | 46,676 | 186,980 |
-| Combined diagnostic audit image | 389,400 | 387,536 | 1,864 | 46,716 | 186,940 |
+| Fork Room-only | 363,460 | 361,616 | 1,844 | 36,760 | 196,916 |
+| Fork combined Repeater + Room | 391,656 | 389,792 | 1,864 | 46,692 | 186,964 |
+| Combined diagnostic audit image | 393,368 | 391,504 | 1,864 | 46,732 | 186,924 |
 
 **Combined-image delta versus upstream stock:**
-- Firmware BIN: +22,292 bytes (+6.10%).
-- ELF text: +22,288 bytes.
-- Static data + BSS: +13,664 bytes (34,876 → 48,540 bytes).
-- Linker-reserved heap: −13,664 bytes (200,644 → 186,980 bytes).
+- Firmware BIN: +26,260 bytes (+7.19%).
+- ELF text: +26,256 bytes.
+- Static data + BSS: +13,680 bytes (34,876 → 48,556 bytes).
+- Linker-reserved heap: −13,680 bytes (200,644 → 186,964 bytes).
 
-The SenseCAP application FLASH region is 708,608 bytes, giving 320,920 bytes of BIN-based headroom for the combined image. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,664 bytes from the linker heap reserve into static data/BSS. This is a build-time accounting result, not a runtime free-heap measurement.
+The SenseCAP application FLASH region is 708,608 bytes, giving 316,952 bytes of BIN-based headroom for the combined production image. The diagnostic image leaves 315,240 bytes. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,680 bytes from the linker heap reserve into static data/BSS. The diagnostic-only state adds 40 bytes of `.bss` and reduces linker heap by 40 bytes. These are build-time accounting results, not runtime free-heap measurements.
 
-**Interpretation and limits:** the combined image fits the configured linker regions with substantial flash headroom. Static RAM growth is material and reduces the linker heap reserve by about 13.7 KB. This does not prove runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior or power consumption. Runtime serial captures and the three-device lab protocol remain mandatory before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.
+The archived target-compiler `.su` files report a largest individual frame of 2,352 bytes in `ge_double_scalarmult_vartime`. This is not a worst-case call-chain or runtime stack high-water measurement. The combined image fits the configured linker regions with substantial flash headroom, but runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior and power consumption remain unmeasured. Runtime serial captures and the three-device lab protocol remain necessary before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.

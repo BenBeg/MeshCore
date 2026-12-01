@@ -81,7 +81,7 @@ The menu is a non-blocking serial state machine layered over the existing local 
 - Display current values, staged changes, validation errors and reboot requirements.
 - Preserve the existing NodePrefs JSON serializer and existing CLI commands where possible.
 - Validate all input before changing active preferences.
-- Persist through a verified two-slot transaction; retain the prior valid configuration if validation or write verification fails. The current /prefs.json writer is not yet suitable for editable settings, and a failed save must leave the in-memory preferences dirty.
+- Persist through the verified two-slot `NodePrefs` transaction documented in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md); retain the prior valid configuration if validation or write verification fails, and leave preferences dirty after a failed save.
 - Export a redacted configuration by default. A separate, explicit local-console confirmation is required to export secrets.
 - Import uses a bounded transfer buffer and explicit framing/length validation; never parse an incomplete transfer or apply a partial configuration.
 - Restore defaults requires a typed confirmation and creates a recoverable backup first.
@@ -137,7 +137,7 @@ The initial fixed-memory diagnostic primitives and partial event instrumentation
 The Repeater's actual `NodePrefs` now uses verified two-slot persistence; see [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md) for the save, recovery and legacy-migration contract.
  safety gate
 
-Source inspection found that the current upstream `CommonCLI::savePrefs(FILESYSTEM*)` implementation is not transactional: on NRF52/STM32 it removes `/prefs.json` before opening the replacement, and the higher-level save callback does not propagate the write result before clearing the dirty state. The USB menu must **not** use this path for user edits until a verified recoverable write strategy is implemented.
+Historical source inspection found that the upstream single-file `CommonCLI::savePrefs(FILESYSTEM*)` implementation was not transactional: on NRF52/STM32 it removed `/prefs.json` before opening the replacement. The implementation has since been replaced by the verified two-slot `NodePrefs` transaction; see [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md).
 
 Required implementation before exposing editable settings:
 - preserve the last known-good preferences file;
@@ -147,7 +147,7 @@ Required implementation before exposing editable settings:
 - on any failure, retain the previous valid configuration and report the error;
 - add native fault-injection tests for open, short-write, verification and slot-selection failures.
 
-This is a source-inspection finding, not a claim that the current firmware has transactional preferences. Existing CLI persistence behavior is unchanged by the diagnostics work.
+This was a source-inspection finding before the two-slot implementation. The current Repeater preferences now use the verified transactional path; the USB configuration menu itself remains unimplemented.
 
 
 ## Source-of-truth clarification

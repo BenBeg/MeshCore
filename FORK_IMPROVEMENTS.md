@@ -252,7 +252,7 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 - Inspected the actual `NodePrefs`, `CommonCLI`, and Repeater startup/serial-dispatch paths before implementing menu writes.
 - Confirmed the existing `NodePrefs` model and `CommonCLI` serializer should remain the source of truth; avoid a parallel configuration model.
 - Identified a critical persistence hazard: the current NRF52/STM32 preference writer removes `/prefs.json` before opening its replacement. The higher-level save callback also ignores the writer's boolean result and clears the dirty state. This is not safe enough for a new guided configuration menu.
-- Documented a hard gate in `docs/USB_SERIAL_MANAGEMENT.md`: implement alternate-slot/temp-file persistence, verify by reopening, preserve the last known-good settings on every failure, and add fault-injection tests before exposing editable settings.
+- Set the implementation gate in `docs/USB_SERIAL_MANAGEMENT.md`: alternate-slot persistence, full reopen/readback validation, preservation of the last known-good settings, and fault-injection tests before exposing editable settings. This gate was subsequently satisfied by the two-slot implementation recorded below.
 - The Room service's current enable state is derived from successful distinct Room filesystem initialization; it is not yet an independent persisted user preference. Do not present it as a configurable toggle until boot/recovery semantics are designed and tested.
 - CI on commit `707a3c1217c7ae180540c2665b169063dcea0fa2`: native unit-test workflow passed. The full PR firmware/resource matrix was still running at the time of inspection; SenseCAP target was in progress. No new resource figures claimed.
 - No hardware flashing, RF transmission, or PR merge performed. PR #1 remains draft.
@@ -262,7 +262,7 @@ The lab protocol now uses the user's selected North American preset (910.525 MHz
 
 **Change:** the Repeater and standalone Room Server save callbacks now report whether the filesystem writer succeeded. `CommonCLI` clears the in-memory preference dirty flag only after a successful save; a failed save leaves the configuration marked dirty so the failure cannot be silently treated as persisted.
 
-**Scope:** this is a correctness fix to the existing save-result contract, not the transactional two-slot persistence implementation. The current single-file `/prefs.json` writer still has platform-specific remove/overwrite behavior and is not yet safe for exposing configuration editing. The two-slot persistence gate remains in force.
+**Scope at that point:** this was a correctness fix to the save-result contract, before the transactional two-slot implementation was added. The then-current single-file `/prefs.json` writer still had platform-specific remove/overwrite behavior; that writer has since been replaced by the two-slot path documented below.
 
 **Verification:** source-level change; native tests and the firmware matrix are required on the resulting commit. No hardware writes or RF tests were performed.
 
@@ -282,9 +282,10 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Integrated two-slot save/load into the shared `CommonCLI` persistence path used by the Repeater. Saves remove/write only the inactive slot, detect short serializer writes, finalize the header after payload close, then reopen, verify exact size/checksums and parse into a temporary `NodePrefs` before changing active-slot metadata.
 - Boot validates both slots, selects the newest generation with wrap-safe ordering, and falls back to the other valid slot if the preferred slot fails on its second read. Invalid slot files are preserved; if both are invalid, the loader does not fall back to legacy data or auto-format.
 - Added staged value-copy support so nested serializer pointers remain bound to the live `NodePrefs`; complete string buffers are initialized before parsing.
-- Legacy `/prefs.json` and `/com_prefs` are retained until a replacement slot passes readback. The binary migration rejects files shorter than its documented 295-byte layout.
+- Legacy `/prefs.json` and `/com_prefs` are retained until a replacement slot passes readback. The binary migration reads every field exactly into a staged object, rejects any short read, terminates fixed-width strings and sanitizes values before publishing.
 - Added native fault-injection tests for failure at inactive-slot removal, payload write, header finalization and readback; transaction sequencing is shared with production code.
 - Documentation: [PREFS_PERSISTENCE.md](./docs/PREFS_PERSISTENCE.md), [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md), and this log. Stale Canadian RF-compliance gates were removed; selected preset remains 910.525 MHz / SF7 / 62.5 kHz / CR5.
-- **Native CI:** run [46563356883](https://github.com/BenBeg/MeshCore/actions/runs/46563356883) passed **113/113** tests on commit `c2d66382220b2e0aab620febb9646c963df0c00c`. The constructor/static-layout/test refinements above were committed afterward and require fresh CI.
-- **Firmware CI:** PR Build Check run `46563356731` is queued for commit `c2d66382220b2e0aab620febb9646c963df0c00c`; no firmware matrix result is claimed yet.
+- **Native CI:** run [46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254) passed **113/113** tests on commit `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`; all seven `NodePrefsSlotCore` tests passed.
+- **Firmware CI:** PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) passed all 16 firmware targets plus stock, Room-only, combined production and instrumented resource audits. Both resource artifacts were uploaded and inspected.
+- Latest combined SenseCAP image: BIN 391,656 bytes; `.text` 389,792; `.data` 1,864; `.bss` 46,692; linker `.heap` 186,964. Versus stock, BIN is +26,260 bytes (+7.19%), static data+BSS +13,680 bytes, and linker heap reserve −13,680 bytes. Runtime resource qualification remains pending device measurements.
 - Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
