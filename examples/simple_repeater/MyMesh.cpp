@@ -2302,7 +2302,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
             room_service_enabled ? "enabled" : "disabled");
           break;
         case 2:
-          snprintf(reply, 160, "Repeater config: edit name <text>; edit repeat on|off; edit advert.interval 0|60-240; edit flood.advert.interval 0|3-168; edit powersaving on|off; show; apply; discard");
+          snprintf(reply, 160, "Repeater config: edit name <text>; edit repeat on|off; edit advert.interval 0|2-240 (USB lab); edit flood.advert.interval 0|3-168; edit powersaving on|off; show; apply; discard");
           break;
         case 3:
           snprintf(reply, 160, "Room: %s journal %s gen %lu posts %u bytes %lu",
