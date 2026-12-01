@@ -104,6 +104,23 @@ TEST(RoomPostQueueLoad, RepeatedRetriesForQueuedPostRemainOneDurableWorkItem) {
   EXPECT_EQ(999u, out.ack_hash);
   EXPECT_STREQ("post", out.text);
 }
+TEST(RoomPostQueue, LocalPostsDoNotCoalesceWithClientPosts) {
+  Queue queue;
+  Entry client = makeEntry(9, 50, 100, "same text");
+  Entry local = makeEntry(9, 50, 0, "same text");
+  local.local = 1;
+
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(client));
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(local));
+  EXPECT_EQ(2u, queue.size());
+
+  Entry out = {};
+  ASSERT_TRUE(queue.pop(out));
+  EXPECT_EQ(0u, out.local);
+  ASSERT_TRUE(queue.pop(out));
+  EXPECT_EQ(1u, out.local);
+}
+
 TEST(RoomPostQueue, SaturatedSenderCanRetryAfterCapacityIsFreed) {
   Queue queue;
   EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(1, 10, 100, "one")));
