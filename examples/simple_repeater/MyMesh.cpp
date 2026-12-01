@@ -1201,7 +1201,9 @@ void MyMesh::processRoomPostQueue() {
       break;
     }
   }
-  if (!client || pending.timestamp < client->last_timestamp) return;
+  if (!client ||
+      (client->permissions & PERM_ACL_ROLE_MASK) == PERM_ACL_GUEST ||
+      pending.timestamp < client->last_timestamp) return;
 
   // A matching timestamp means this post was already committed by an earlier
   // attempt. Otherwise persist and verify before advancing the replay guard.
