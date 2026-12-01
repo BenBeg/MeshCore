@@ -314,3 +314,14 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - The exact-head run had no failed jobs. Rapidly superseded earlier attempts were cancelled; they do not represent failures on the current commit.
 - A repository-wide documentation scan found no remaining Canadian/ISED RF-compliance gate. The selected North American profile remains **910.525 MHz / SF7 / 62.5 kHz / CR5**.
 - No device was flashed, no RF transmission/testing was performed, and PR #1 was not merged or marked ready for review.
+
+
+## 2026-12-01 — USB management navigation first increment
+
+- Added a fixed-size, non-blocking USB menu state machine with explicit enter, page navigation, back/help/exit and save actions.
+- Integrated the menu only in the physical USB serial line-dispatch path. Ethernet and mesh-admin CLI paths cannot invoke it. Existing diagnostic commands pass through while the menu is open; exiting restores the existing CLI.
+- Added read-only pages for system, Repeater radio/forwarding, Room journal, ACL counts, filesystem state, power-saving state, diagnostic commands, backup/restore status and save.
+- Page 9 commits the current NodePrefs through the verified two-slot persistence path and reports success only after readback verification.
+- Added native parser/navigation tests. This increment intentionally does not expose configuration edits, Room credential changes, secret export/import, destructive actions or reboot controls; those require staged validation and separate tests.
+- Documented USB connection, 115200 8N1, menu navigation, page semantics and current limitations in [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md).
+- Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.

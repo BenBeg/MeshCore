@@ -299,7 +299,10 @@ void loop() {
     reply[0] = 0;
 // Diagnostics are deliberately dispatched only from this physical USB
     // serial input path. Ethernet and mesh-admin command paths never call it.
-    if (!the_mesh.handleDiagnosticCommand(command, reply)) {
+    // Management and diagnostic dispatch are reachable only from this
+    // physical USB serial input path, never from Ethernet or mesh-admin CLI.
+    if (!the_mesh.handleUsbMenuCommand(command, reply) &&
+        !the_mesh.handleDiagnosticCommand(command, reply)) {
 #ifdef ETHERNET_ENABLED
       if (!ethernet_handle_command(command, reply)) {
         the_mesh.handleCommand(0, command, reply);

@@ -22,6 +22,35 @@ Port discovery:
 
 If no port appears, try a known data-capable cable and another USB port. Board/OS driver requirements depend on the USB interface exposed by the installed firmware; do not assume a particular COM-port name.
 
+### Open the management menu
+
+Type `menu` at the USB prompt. The numbered menu is a non-blocking, read-only
+navigation layer over the existing Repeater state:
+
+| Key | Page |
+|---|---|
+| `1` | System overview |
+| `2` | Repeater radio/forwarding summary |
+| `3` | Room service and journal status |
+| `4` | Repeater and Room ACL counts |
+| `5` | Filesystem and journal status |
+| `6` | Power-saving state (battery/charger telemetry is not exposed here) |
+| `7` | Diagnostic command reference |
+| `8` | Backup/restore status |
+| `9` | Save current preferences |
+
+Use `back`, `0`, `help` or `?` to return to the menu; use `exit` or
+`quit` to return to the existing CLI. Diagnostic commands such as
+`diag status` pass through to the existing diagnostic handler while the menu
+is open. On page 9, type `save` to commit the current preferences through the
+verified two-slot transaction.
+
+This first menu increment is deliberately read-only: staged configuration
+editing, Room enable/disable and independent Room credentials, backup/restore,
+typed destructive-action confirmations and reboot controls are not yet
+available. Do not treat a displayed status page as proof of live hardware
+telemetry or filesystem write health.
+
 ### Available live diagnostic commands
 
 Enter each command as a line in the terminal:
@@ -60,7 +89,7 @@ The numeric event fields are compact diagnostic metadata, not decoded packet con
 
 ### Current limitation
 
-The numbered USB configuration menu, editable settings, transactional backup/restore and guided self-test are **not implemented yet**. The commands above are the diagnostic interface available in the current firmware. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
+The numbered read-only management navigation and diagnostic commands are available in the current firmware. Editable settings, transactional backup/restore and guided self-test are still **not implemented**. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
 
 ## Planned top-level menu
 
@@ -129,7 +158,7 @@ The menu is a non-blocking serial state machine layered over the existing local 
 
 ## Implementation status — 2026-12-01
 
-The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level menu, transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
+The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The read-only top-level navigation is now implemented. Staged editing, transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
 
 
 ## Configuration persistence

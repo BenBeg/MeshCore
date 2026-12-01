@@ -37,6 +37,7 @@
 #include <helpers/RoutingPolicy.h>
 #include <helpers/RoomPostQueueCore.h>
 #include <helpers/DiagnosticCore.h>
+#include <helpers/UsbMenuCore.h>
 #include "RateLimiter.h"
 
 #ifdef WITH_BRIDGE
@@ -149,6 +150,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   DiagnosticFilter diagnostic_filter;
   DiagnosticCounters diagnostic_counters;
   bool diagnostic_live;
+  UsbMenuState usb_menu_state;
 #if defined(WITH_RS232_BRIDGE)
   RS232Bridge bridge;
 #elif defined(WITH_ESPNOW_BRIDGE)
@@ -322,6 +324,7 @@ public:
   void saveIdentity(const mesh::LocalIdentity& new_id) override;
   void clearStats() override;
 
+  bool handleUsbMenuCommand(char* command, char* reply); // physical USB serial only
   bool handleDiagnosticCommand(char* command, char* reply); // USB serial only; never dispatched by network/Ethernet CLI
   void handleCommand(uint32_t sender_timestamp, char* command, char* reply);
   void loop();

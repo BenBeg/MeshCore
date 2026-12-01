@@ -2155,6 +2155,84 @@ void MyMesh::clearStats() {
   ((SimpleMeshTables *)getTables())->resetStats();
 }
 
+bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
+  UsbMenuAction action;
+  uint8_t page = 0;
+  if (!usbMenuHandleLine(usb_menu_state, command, action, page)) return false;
+
+  switch (action) {
+    case USB_MENU_SHOW_HOME:
+      snprintf(reply, 160,
+        "P1-Pro menu: 1 System 2 Repeater 3 Room 4 Access 5 Storage 6 Power 7 Diagnostics 8 Backup 9 Save | back/exit");
+      break;
+    case USB_MENU_SHOW_PAGE:
+      switch (page) {
+        case 1:
+          snprintf(reply, 160, "System: %s %s %s, uptime %lu s, Room %s",
+            getNodeName(), getFirmwareVer(), getBuildDate(),
+            (unsigned long)(uptime_millis / 1000),
+            room_service_enabled ? "enabled" : "disabled");
+          break;
+        case 2:
+          snprintf(reply, 160, "Repeater: %.3f MHz BW %.1f SF%u CR%u TX %d dBm FWD %s",
+            _prefs.freq, _prefs.bw, (unsigned)_prefs.sf, (unsigned)_prefs.cr,
+            (int)_prefs.tx_power_dbm, _prefs.disable_fwd ? "off" : "on");
+          break;
+        case 3:
+          snprintf(reply, 160, "Room: %s journal %s gen %lu posts %u bytes %lu",
+            room_service_enabled ? "enabled" : "disabled",
+            room_journal_ready ? "ready" : "unavailable",
+            (unsigned long)room_journal_generation,
+            (unsigned)room_post_count, (unsigned long)room_journal_size);
+          break;
+        case 4:
+          snprintf(reply, 160, "Access: Repeater ACL %d/%d, Room ACL %d/%d",
+            acl.getNumClients(), MAX_CLIENTS,
+            room_service_enabled ? room_acl.getNumClients() : 0, MAX_CLIENTS);
+          break;
+        case 5:
+          snprintf(reply, 160, "Storage: main FS %s, Room FS %s, journal %s (%lu bytes)",
+            _fs ? "mounted" : "unavailable",
+            _room_fs ? "available" : "unavailable",
+            room_journal_ready ? "ready" : "unavailable",
+            (unsigned long)room_journal_size);
+          break;
+        case 6:
+          snprintf(reply, 160, "Power saving: %s; battery/charger telemetry unavailable in this build",
+            _prefs.powersaving_enabled ? "enabled" : "disabled");
+          break;
+        case 7:
+          snprintf(reply, 160, "Diagnostics: diag status/on/off/level/filter/history/clear");
+          break;
+        case 8:
+          snprintf(reply, 160, "Backup/restore is not implemented yet; secrets are never exported");
+          break;
+        case 9:
+          snprintf(reply, 160, "Save current preferences with 'save'; staged editing/reboot pending");
+          break;
+        default:
+          snprintf(reply, 160, "Invalid page; enter 1-9, back, help or exit");
+          break;
+      }
+      break;
+    case USB_MENU_SAVE:
+      snprintf(reply, 160, "%s", savePrefs()
+        ? "Preferences saved and read-back verified"
+        : "Save failed; previous slot retained and preferences remain dirty");
+      break;
+    case USB_MENU_EXIT:
+      snprintf(reply, 160, "USB management menu closed; CLI restored");
+      break;
+    case USB_MENU_INVALID:
+      snprintf(reply, 160, "Unknown menu input; enter 1-9, back, help or exit");
+      break;
+    default:
+      reply[0] = 0;
+      break;
+  }
+  return true;
+}
+
 bool MyMesh::handleDiagnosticCommand(char* command, char* reply) {
   if (!command || !reply || strncmp(command, "diag ", 5) != 0) return false;
   char* arg = command + 5;
