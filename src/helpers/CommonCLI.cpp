@@ -188,11 +188,9 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
   // Preserve the historical binary migration path, but retire its source only
   // after the versioned slot has been committed and reopened successfully.
   if (fs->exists("/com_prefs")) {
-    File legacy_file = openPrefsRead(fs, "/com_prefs");
-    bool complete_legacy = legacy_file && legacy_file.size() >= 295;
-    if (legacy_file) legacy_file.close();
-    if (!complete_legacy) return;
-    loadPrefsInt(fs, "/com_prefs");
+    NodePrefs legacy;
+    if (!loadPrefsInt(fs, "/com_prefs", legacy)) return;
+    _prefs->copyValuesFrom(legacy);
     if (savePrefs(fs)) {
       if (fs->exists("/com_prefs")) fs->remove("/com_prefs");
       _prefs->clearDirty();
@@ -200,98 +198,103 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
   }
 }
 
-void CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename) {  // Legacy prefs loader
+bool CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& target) {
 #if defined(RP2040_PLATFORM)
   File file = fs->open(filename, "r");
 #else
   File file = fs->open(filename);
 #endif
-  if (file) {
-    uint8_t pad[8];
+  if (!file) return false;
 
-    file.read((uint8_t *)&_prefs->airtime_factor, sizeof(_prefs->airtime_factor));    // 0
-    file.read((uint8_t *)&_prefs->node_name, sizeof(_prefs->node_name));              // 4
-    file.read(pad, 4);                                                                // 36
-    file.read((uint8_t *)&_prefs->node_lat, sizeof(_prefs->node_lat));                // 40
-    file.read((uint8_t *)&_prefs->node_lon, sizeof(_prefs->node_lon));                // 48
-    file.read((uint8_t *)&_prefs->password[0], sizeof(_prefs->password));             // 56
-    file.read((uint8_t *)&_prefs->freq, sizeof(_prefs->freq));                        // 72
-    file.read((uint8_t *)&_prefs->tx_power_dbm, sizeof(_prefs->tx_power_dbm));        // 76
-    file.read((uint8_t *)&_prefs->disable_fwd, sizeof(_prefs->disable_fwd));          // 77
-    file.read((uint8_t *)&_prefs->advert_interval, sizeof(_prefs->advert_interval));  // 78
-    file.read(pad, 1);                                                                // 79 : 1 byte unused (was rx_boosted_gain in v1.14.1, moved to end for upgrade compat)
-    file.read((uint8_t *)&_prefs->rx_delay_base, sizeof(_prefs->rx_delay_base));      // 80
-    file.read((uint8_t *)&_prefs->tx_delay_factor, sizeof(_prefs->tx_delay_factor));  // 84
-    file.read((uint8_t *)&_prefs->guest_password[0], sizeof(_prefs->guest_password)); // 88
-    file.read((uint8_t *)&_prefs->direct_tx_delay_factor, sizeof(_prefs->direct_tx_delay_factor)); // 104
-    file.read(pad, 4); // 108 : 4 bytes unused
-    file.read((uint8_t *)&_prefs->sf, sizeof(_prefs->sf));                                         // 112
-    file.read((uint8_t *)&_prefs->cr, sizeof(_prefs->cr));                                         // 113
-    file.read((uint8_t *)&_prefs->allow_read_only, sizeof(_prefs->allow_read_only));               // 114
-    file.read((uint8_t *)&_prefs->multi_acks, sizeof(_prefs->multi_acks));                         // 115
-    file.read((uint8_t *)&_prefs->bw, sizeof(_prefs->bw));                                         // 116
-    file.read((uint8_t *)&_prefs->agc_reset_interval, sizeof(_prefs->agc_reset_interval));         // 120
-    file.read((uint8_t *)&_prefs->path_hash_mode, sizeof(_prefs->path_hash_mode));                 // 121
-    file.read((uint8_t *)&_prefs->loop_detect, sizeof(_prefs->loop_detect));                       // 122
-    file.read(pad, 1);                                                                             // 123
-    file.read((uint8_t *)&_prefs->flood_max, sizeof(_prefs->flood_max));                           // 124
-    file.read((uint8_t *)&_prefs->flood_advert_interval, sizeof(_prefs->flood_advert_interval));   // 125
-    file.read((uint8_t *)&_prefs->interference_threshold, sizeof(_prefs->interference_threshold)); // 126
-    file.read((uint8_t *)&_prefs->bridge_enabled, sizeof(_prefs->bridge_enabled));                 // 127
-    file.read((uint8_t *)&_prefs->bridge_delay, sizeof(_prefs->bridge_delay));                     // 128
-    file.read((uint8_t *)&_prefs->bridge_pkt_src, sizeof(_prefs->bridge_pkt_src));                 // 130
-    file.read((uint8_t *)&_prefs->bridge_baud, sizeof(_prefs->bridge_baud));                       // 131
-    file.read((uint8_t *)&_prefs->bridge_channel, sizeof(_prefs->bridge_channel));                 // 135
-    file.read((uint8_t *)&_prefs->bridge_secret, sizeof(_prefs->bridge_secret));                   // 136
-    file.read((uint8_t *)&_prefs->powersaving_enabled, sizeof(_prefs->powersaving_enabled));       // 152
-    file.read(pad, 3);                                                                             // 153
-    file.read((uint8_t *)&_prefs->gps_enabled, sizeof(_prefs->gps_enabled));                       // 156
-    file.read((uint8_t *)&_prefs->gps_interval, sizeof(_prefs->gps_interval));                     // 157
-    file.read((uint8_t *)&_prefs->advert_loc_policy, sizeof (_prefs->advert_loc_policy));          // 161
-    file.read((uint8_t *)&_prefs->discovery_mod_timestamp, sizeof(_prefs->discovery_mod_timestamp)); // 162
-    file.read((uint8_t *)&_prefs->adc_multiplier, sizeof(_prefs->adc_multiplier));                 // 166
-    file.read((uint8_t *)_prefs->owner_info, sizeof(_prefs->owner_info));                          // 170
-    file.read((uint8_t *)&_prefs->rx_boosted_gain, sizeof(_prefs->rx_boosted_gain));               // 290
-    file.read((uint8_t *)&_prefs->flood_max_unscoped, sizeof(_prefs->flood_max_unscoped));         // 291
-    file.read((uint8_t *)&_prefs->flood_max_advert, sizeof(_prefs->flood_max_advert));             // 292
-    file.read((uint8_t *)&_prefs->radio_fem_rxgain, sizeof(_prefs->radio_fem_rxgain));             // 293
-    file.read((uint8_t *)&_prefs->cad_enabled, sizeof(_prefs->cad_enabled));                       // 294
-    // next: 295
+  uint8_t pad[8];
+  bool ok = true;
+  auto readExact = [&](void* dest, size_t len) {
+    if (!ok) return false;
+    if (file.read((uint8_t*)dest, len) != (int)len) {
+      ok = false;
+      return false;
+    }
+    return true;
+  };
 
-    // sanitise bad pref values
-    _prefs->rx_delay_base = constrain(_prefs->rx_delay_base, 0, 20.0f);
-    _prefs->tx_delay_factor = constrain(_prefs->tx_delay_factor, 0, 2.0f);
-    _prefs->direct_tx_delay_factor = constrain(_prefs->direct_tx_delay_factor, 0, 2.0f);
-    _prefs->airtime_factor = constrain(_prefs->airtime_factor, 0, 9.0f);
-    _prefs->freq = constrain(_prefs->freq, 150.0f, 2500.0f);
-    _prefs->bw = constrain(_prefs->bw, 7.8f, 500.0f);
-    _prefs->sf = constrain(_prefs->sf, 5, 12);
-    _prefs->cr = constrain(_prefs->cr, 5, 8);
-    _prefs->tx_power_dbm = constrain(_prefs->tx_power_dbm, -9, 30);
-    _prefs->multi_acks = constrain(_prefs->multi_acks, 0, 1);
-    _prefs->adc_multiplier = constrain(_prefs->adc_multiplier, 0.0f, 10.0f);
-    _prefs->path_hash_mode = constrain(_prefs->path_hash_mode, 0, 2);   // NOTE: mode 3 reserved for future
+  // Legacy binary layout (295 bytes). Read into a staged NodePrefs object and
+  // reject any short read before publishing or migrating the old file.
+  readExact(&target.airtime_factor, sizeof(target.airtime_factor));       // 0
+  readExact(target.node_name, sizeof(target.node_name));                  // 4
+  readExact(pad, 4);                                                       // 36
+  readExact(&target.node_lat, sizeof(target.node_lat));                   // 40
+  readExact(&target.node_lon, sizeof(target.node_lon));                   // 48
+  readExact(target.password, sizeof(target.password));                    // 56
+  readExact(&target.freq, sizeof(target.freq));                           // 72
+  readExact(&target.tx_power_dbm, sizeof(target.tx_power_dbm));            // 76
+  readExact(&target.disable_fwd, sizeof(target.disable_fwd));             // 77
+  readExact(&target.advert_interval, sizeof(target.advert_interval));     // 78
+  readExact(pad, 1);                                                       // 79
+  readExact(&target.rx_delay_base, sizeof(target.rx_delay_base));         // 80
+  readExact(&target.tx_delay_factor, sizeof(target.tx_delay_factor));     // 84
+  readExact(target.guest_password, sizeof(target.guest_password));        // 88
+  readExact(&target.direct_tx_delay_factor, sizeof(target.direct_tx_delay_factor)); // 104
+  readExact(pad, 4);                                                       // 108
+  readExact(&target.sf, sizeof(target.sf));                               // 112
+  readExact(&target.cr, sizeof(target.cr));                               // 113
+  readExact(&target.allow_read_only, sizeof(target.allow_read_only));     // 114
+  readExact(&target.multi_acks, sizeof(target.multi_acks));               // 115
+  readExact(&target.bw, sizeof(target.bw));                               // 116
+  readExact(&target.agc_reset_interval, sizeof(target.agc_reset_interval)); // 120
+  readExact(&target.path_hash_mode, sizeof(target.path_hash_mode));       // 121
+  readExact(&target.loop_detect, sizeof(target.loop_detect));             // 122
+  readExact(pad, 1);                                                       // 123
+  readExact(&target.flood_max, sizeof(target.flood_max));                 // 124
+  readExact(&target.flood_advert_interval, sizeof(target.flood_advert_interval)); // 125
+  readExact(&target.interference_threshold, sizeof(target.interference_threshold)); // 126
+  readExact(&target.bridge_enabled, sizeof(target.bridge_enabled));       // 127
+  readExact(&target.bridge_delay, sizeof(target.bridge_delay));           // 128
+  readExact(&target.bridge_pkt_src, sizeof(target.bridge_pkt_src));       // 130
+  readExact(&target.bridge_baud, sizeof(target.bridge_baud));             // 131
+  readExact(&target.bridge_channel, sizeof(target.bridge_channel));       // 135
+  readExact(target.bridge_secret, sizeof(target.bridge_secret));          // 136
+  readExact(&target.powersaving_enabled, sizeof(target.powersaving_enabled)); // 152
+  readExact(pad, 3);                                                       // 153
+  readExact(&target.gps_enabled, sizeof(target.gps_enabled));             // 156
+  readExact(&target.gps_interval, sizeof(target.gps_interval));           // 157
+  readExact(&target.advert_loc_policy, sizeof(target.advert_loc_policy)); // 161
+  readExact(&target.discovery_mod_timestamp, sizeof(target.discovery_mod_timestamp)); // 162
+  readExact(&target.adc_multiplier, sizeof(target.adc_multiplier));       // 166
+  readExact(target.owner_info, sizeof(target.owner_info));                // 170
+  readExact(&target.rx_boosted_gain, sizeof(target.rx_boosted_gain));     // 290
+  readExact(&target.flood_max_unscoped, sizeof(target.flood_max_unscoped)); // 291
+  readExact(&target.flood_max_advert, sizeof(target.flood_max_advert));   // 292
+  readExact(&target.radio_fem_rxgain, sizeof(target.radio_fem_rxgain));   // 293
+  readExact(&target.cad_enabled, sizeof(target.cad_enabled));             // 294
+  file.close();
+  if (!ok) return false;
 
-    // sanitise bad bridge pref values
-    _prefs->bridge_enabled = constrain(_prefs->bridge_enabled, 0, 1);
-    _prefs->bridge_delay = constrain(_prefs->bridge_delay, 0, 10000);
-    _prefs->bridge_pkt_src = constrain(_prefs->bridge_pkt_src, 0, 1);
-    _prefs->bridge_baud = constrain(_prefs->bridge_baud, 9600, BRIDGE_MAX_BAUD);
-    _prefs->bridge_channel = constrain(_prefs->bridge_channel, 0, 14);
-
-    _prefs->powersaving_enabled = constrain(_prefs->powersaving_enabled, 0, 1);
-
-    _prefs->gps_enabled = constrain(_prefs->gps_enabled, 0, 1);
-    _prefs->advert_loc_policy = constrain(_prefs->advert_loc_policy, 0, 2);
-
-    // sanitise settings
-    _prefs->rx_boosted_gain = constrain(_prefs->rx_boosted_gain, 0, 1); // boolean
-    _prefs->radio_fem_rxgain = constrain(_prefs->radio_fem_rxgain, 0, 1); // boolean
-    _prefs->radio_fem_txgain = constrain(_prefs->radio_fem_txgain, 0, 1); // boolean
-    _prefs->cad_enabled = constrain(_prefs->cad_enabled, 0, 1); // boolean
-
-    file.close();
-  }
+  // Sanitize legacy values only after the complete record has been read.
+  target.rx_delay_base = constrain(target.rx_delay_base, 0, 20.0f);
+  target.tx_delay_factor = constrain(target.tx_delay_factor, 0, 2.0f);
+  target.direct_tx_delay_factor = constrain(target.direct_tx_delay_factor, 0, 2.0f);
+  target.airtime_factor = constrain(target.airtime_factor, 0, 9.0f);
+  target.freq = constrain(target.freq, 150.0f, 2500.0f);
+  target.bw = constrain(target.bw, 7.8f, 500.0f);
+  target.sf = constrain(target.sf, 5, 12);
+  target.cr = constrain(target.cr, 5, 8);
+  target.tx_power_dbm = constrain(target.tx_power_dbm, -9, 30);
+  target.multi_acks = constrain(target.multi_acks, 0, 1);
+  target.adc_multiplier = constrain(target.adc_multiplier, 0.0f, 10.0f);
+  target.path_hash_mode = constrain(target.path_hash_mode, 0, 2);
+  target.bridge_enabled = constrain(target.bridge_enabled, 0, 1);
+  target.bridge_delay = constrain(target.bridge_delay, 0, 10000);
+  target.bridge_pkt_src = constrain(target.bridge_pkt_src, 0, 1);
+  target.bridge_baud = constrain(target.bridge_baud, 9600, BRIDGE_MAX_BAUD);
+  target.bridge_channel = constrain(target.bridge_channel, 0, 14);
+  target.powersaving_enabled = constrain(target.powersaving_enabled, 0, 1);
+  target.gps_enabled = constrain(target.gps_enabled, 0, 1);
+  target.advert_loc_policy = constrain(target.advert_loc_policy, 0, 2);
+  target.rx_boosted_gain = constrain(target.rx_boosted_gain, 0, 1);
+  target.radio_fem_rxgain = constrain(target.radio_fem_rxgain, 0, 1);
+  target.radio_fem_txgain = constrain(target.radio_fem_txgain, 0, 1);
+  target.cad_enabled = constrain(target.cad_enabled, 0, 1);
+  return true;
 }
 
 bool CommonCLI::savePrefs(FILESYSTEM* fs) {
