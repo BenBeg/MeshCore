@@ -319,7 +319,7 @@ D2 hardware revision / firmware / identity prefix:
 D3 hardware revision / firmware / identity prefix:
 App version / phone OS:
 RF profile (frequency / BW / SF / CR / TX power):
-ISED/compliance approval reference:
+
 Antennas:
 Power source / battery state:
 D1-D2 distance:
