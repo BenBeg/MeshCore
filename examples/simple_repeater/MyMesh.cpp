@@ -2216,7 +2216,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       }
       break;
     case USB_MENU_SAVE:
-      snprintf(reply, 160, "%s", savePrefs()
+      snprintf(reply, 160, "%s", _cli.savePrefsNow()
         ? "Preferences saved"
         : "Save failed; pending changes remain dirty");
       break;
