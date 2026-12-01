@@ -322,6 +322,8 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Integrated the menu only in the physical USB serial line-dispatch path. Ethernet and mesh-admin CLI paths cannot invoke it. Existing diagnostic commands pass through while the menu is open; exiting restores the existing CLI.
 - Added read-only pages for system, Repeater radio/forwarding, Room journal, ACL counts, filesystem state, power-saving state, diagnostic commands, backup/restore status and save.
 - Page 9 commits the current NodePrefs through the verified two-slot persistence path and reports success only after readback verification.
+- **Menu resource cost:** SenseCAP combined production BIN increased by 1,936 bytes versus the preceding persistence-only build; `.bss` is unchanged. The USB menu handler stack frame is 56 bytes in the target compiler `.su` report.
 - Added native parser/navigation tests. This increment intentionally does not expose configuration edits, Room credential changes, secret export/import, destructive actions or reboot controls; those require staged validation and separate tests.
 - Documented USB connection, 115200 8N1, menu navigation, page semantics and current limitations in [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md).
+- **Verification:** native run [46568515364](https://github.com/BenBeg/MeshCore/actions/runs/46568515364) passed 123/123; PR Build Check run [46568515346](https://github.com/BenBeg/MeshCore/actions/runs/46568515346) passed all 16 firmware targets and both resource-audit jobs.
 - Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.
