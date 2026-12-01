@@ -51,6 +51,25 @@ typed destructive-action confirmations and reboot controls are not yet
 available. Do not treat a displayed status page as proof of live hardware
 telemetry or filesystem write health.
 
+### Edit existing Repeater settings from USB
+
+The numbered menu is currently a read-only status/navigation layer. To edit settings today, type `exit` to return to the existing Repeater CLI, then use its normal local serial commands. These are the upstream-compatible CLI commands; they are not a new management protocol and they save through the existing `NodePrefs` serializer.
+
+Examples:
+
+```text
+get name
+set name MyRepeater
+get repeat
+set repeat on
+set advert.interval 120
+set flood.advert.interval 24
+```
+
+The interval values above are minutes for the local advertisement and hours for the flood advertisement. Existing CLI validation applies. These commands apply and save immediately; they do not provide staged edits, a preview, or a batch rollback. Use `menu` again to return to the status pages.
+
+Room enable/disable and independent Room credentials are not yet exposed as USB settings. Do not change Repeater credentials expecting them to configure a separate Room password; credential separation remains an implementation item.
+
 ### Submit a local Room post
 
 From the ordinary Repeater CLI (exit the numbered menu first), enter:
