@@ -34,13 +34,20 @@ Use the same D2/D3 firmware, region, frequency, bandwidth, spreading factor, cod
 
 A phone running the official MeshCore app is the user interface. Connect it to D2 or D3 using the supported BLE/USB method. One phone can be used sequentially; two phones make simultaneous A/B interaction easier but are optional.
 
-## 3. RF and Canadian compliance gate
+## 3. North American radio preset
 
-**Do not begin transmitting tests until the exact P1-Pro/Wio-SX1262 configuration, antenna, frequency, bandwidth, output power and Canadian ISED authorization/operating conditions have been verified.** The firmware's 910.525 MHz / 62.5 kHz / SF7 / CR5 profile is a MeshCore interoperability preset, not proof of Canadian regulatory authorization. The configured 22 dBm capability is not permission to transmit at that power.
+Use the project's selected North American MeshCore interoperability preset on D1, D2 and D3, unchanged between stock and combined phases:
 
-Important baseline trap: the unmodified base-branch SenseCAP configuration inherits a generic 869.618 MHz default. Do not flash or transmit with that default in Canada. The stock-Repeater comparison must use the stock upstream Repeater source with a reviewed, Canada-appropriate RF configuration. Keep the RF profile identical between stock and combined firmware.
+- Frequency: **910.525 MHz**
+- Bandwidth: **62.5 kHz**
+- Spreading factor: **SF7**
+- Coding rate: **5**
 
-For an RF-isolated bench, use only a properly rated 50-ohm conducted setup with suitable attenuation and a verified RF load, and only if the device exposes a suitable RF connector and the setup is designed by someone competent in RF testing. Never transmit into an open connector, improvised cable, or an attenuator/load with inadequate power rating. Do not disconnect an antenna while transmitting. If a compliant, isolated setup is unavailable, defer RF transmission until the compliance gate is cleared.
+Keep the radio profile identical across all three devices and both test phases. Record the effective compiled frequency, bandwidth, spreading factor, coding rate and transmit-power setting for each firmware image. Do not infer a transmit-power value from the frequency preset; use and record the actual target configuration.
+
+The user has explicitly selected this North American preset and asked that Canadian RF-compliance research be left out of this firmware work. No further local compliance research is in scope. This configuration choice is an interoperability setting, not a claim that every hardware/antenna/power combination is authorized in every jurisdiction.
+
+Hardware flashing and over-the-air bench testing remain separate operator actions and are not authorized merely by this protocol.
 
 ## 4. Software and bench setup
 
@@ -92,7 +99,7 @@ Run and label separate captures for:
 
 Retain at least 10 minutes of samples per steady-state scenario and note every induced event with a timestamp. Compare packet/queue peaks and stack/heap trends across scenarios; do not treat one quiet sample as a worst-case result. `heap_free_total_bytes` is aggregate free allocator space, **not** the largest contiguous allocatable block. The loop stack metric covers only the Arduino loop task, not BLE callback or interrupt stacks. These diagnostics do not measure current consumption, forwarding latency or packet loss; collect those independently.
 
-The diagnostic firmware has passed CI compilation/linking but has not yet been run on hardware. Do not flash it or transmit until the RF/Canadian ISED compliance gate is cleared and the user explicitly authorizes hardware testing.
+The diagnostic firmware has passed CI compilation/linking but has not yet been run on hardware. Do not flash it or transmit until the user explicitly authorizes hardware testing.
 
 ### Record before each run
 
@@ -123,12 +130,12 @@ If the test location cannot create a reliable one-hop relay path, mark repeater-
 
 ### Firmware baseline
 
-- D1: upstream/vanilla MeshCore SenseCAP Solar Repeater source at the PR base commit `75b04ef06def54b348400cb1b138afb6749ffd4f`, built with a reviewed Canada-appropriate RF profile.
+- D1: upstream/vanilla MeshCore SenseCAP Solar Repeater source at the PR base commit `75b04ef06def54b348400cb1b138afb6749ffd4f`, built with the selected North American radio preset.
 - D2 and D3: official, unmodified MeshCore ThinkNode M5 BLE companion-radio firmware, target `ThinkNode_M5_companion_radio_ble`.
 - No Room Server service on D1.
 - Keep a recoverable copy of the original D1 firmware and configuration before any firmware change. Do not erase or format storage as part of baseline setup.
 
-The base-branch target is `SenseCap_Solar_repeater`; the M5 client target is `ThinkNode_M5_companion_radio_ble`. The combined SenseCAP target is also `SenseCap_Solar_repeater` on the feature branch. Their source/build commands are `pio run -e SenseCap_Solar_repeater` and `pio run -e ThinkNode_M5_companion_radio_ble` from the corresponding checked-out source trees. **Neither generic baseline is safe to transmit with unchanged in Canada:** the base SenseCAP target and the M5 target inherit the generic 869.618 MHz default, and the M5 target also defines 22 dBm hardware capability. The combined SenseCAP branch's 910.525 MHz / 62.5 kHz / SF7 / CR5 values are only an interoperability preset, not regulatory authorization. An ISED-reviewed frequency, bandwidth, power and antenna configuration must be applied consistently to all three devices before any RF test. Explicitly inspect effective compiler flags; do not assume the last `-D` wins safely if a macro is defined more than once. Do not use a prebuilt binary unless its target, commit, region and RF settings are known.
+The base-branch target is `SenseCap_Solar_repeater`; the M5 client target is `ThinkNode_M5_companion_radio_ble`. The combined SenseCAP target is also `SenseCap_Solar_repeater` on the feature branch. Their source/build commands are `pio run -e SenseCap_Solar_repeater` and `pio run -e ThinkNode_M5_companion_radio_ble` from the corresponding checked-out source trees. Apply the selected 910.525 MHz / 62.5 kHz / SF7 / CR5 preset consistently to all three test devices. Explicitly inspect effective compiler flags; do not assume the last `-D` wins safely if a macro is defined more than once. Do not use a prebuilt binary unless its target, commit and effective radio settings are known.
 
 ### Baseline procedure
 
@@ -352,5 +359,5 @@ Before any flash:
 - Full 16-target firmware matrix: passed on `bcbd534a3021bfa4bed72495aff8ea7c637c62de`, including the SenseCAP Repeater and ThinkNode M5 BLE companion target. Subsequent firmware changes have not yet received a fresh matrix run.
 - Physical test execution: not started.
 - Firmware flashed: no.
-- RF compliance gate: unresolved; no over-the-air transmission authorized by this protocol.
+- North American radio preset: selected (910.525 MHz / 62.5 kHz / SF7 / CR5); physical tests remain pending separate explicit authorization.
 - Official client interoperability: not yet demonstrated.
