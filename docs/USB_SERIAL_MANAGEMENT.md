@@ -61,7 +61,7 @@ apply
 
 - `edit name`: follows the existing upstream Repeater CLI's forbidden-character rules and the 31-character storage limit.
 - `edit repeat`: `on` or `off`.
-- `edit advert.interval`: `0` (disabled) or an even number from 60 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit.
+- `edit advert.interval`: `0` (disabled) or an even number from 60 to 240 minutes. Even values preserve the existing NodePrefs two-minute storage unit. The USB-only editor intentionally permits intervals below the stock CLI's 60-minute minimum for controlled lab testing; the stock CLI behavior is unchanged.
 - `edit flood.advert.interval`: `0` (disabled) or 3 to 168 hours.
 - `edit powersaving`: `on` or `off`.
 - `show`: reports whether the values are staged, live-but-unsaved, or saved. It never prints passwords or keys.
