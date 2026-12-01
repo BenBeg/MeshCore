@@ -1189,6 +1189,50 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
   _cli.handleCommand(timestamp, command, reply);
 }
 
+void MyMesh::processRoomPostQueue() {
+  RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+  if (!room_pending_posts.pop(pending)) return;
+
+  ClientInfo* client = NULL;
+  for (int i = 0; i < room_acl.getNumClients(); i++) {
+    ClientInfo* candidate = room_acl.getClientByIdx(i);
+    if (memcmp(candidate->id.pub_key, pending.author, PUB_KEY_SIZE) == 0) {
+      client = candidate;
+      break;
+    }
+  }
+  if (!client || pending.timestamp < client->last_timestamp) return;
+
+  // A matching timestamp means this post was already committed by an earlier
+  // attempt. Otherwise persist and verify before advancing the replay guard.
+  if (pending.timestamp > client->last_timestamp) {
+    if (!roomAddPost(client, pending.text)) {
+      MESH_DEBUG_PRINTLN("WARNING: Room post commit failed; sender must retry");
+      return;
+    }
+    client->last_timestamp = pending.timestamp;
+  }
+
+  client->last_activity = getRTCClock()->getCurrentTimeUnique();
+  client->extra.room.push_failures = 0;
+
+  if (client->out_path_len == OUT_PATH_UNKNOWN) {
+    mesh::Packet* ack = createAck(pending.ack_hash);
+    if (ack) sendRoomFloodReply(ack, ROOM_TXT_ACK_DELAY, pending.path_hash_size);
+  } else {
+    uint32_t delay = ROOM_TXT_ACK_DELAY;
+    if (getExtraAckTransmitCount() > 0) {
+      mesh::Packet* multi_ack = createMultiAck(pending.ack_hash, 1);
+      if (multi_ack) sendRoomDirectPriority(multi_ack, client->out_path,
+                                            client->out_path_len, delay, ROOM_TX_PRIORITY);
+      delay += 300;
+    }
+    mesh::Packet* ack = createAck(pending.ack_hash);
+    if (ack) sendRoomDirectPriority(ack, client->out_path, client->out_path_len,
+                                    delay, ROOM_TX_PRIORITY);
+  }
+}
+
 void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx,
                                 const uint8_t* secret, uint8_t* data, size_t len) {
   int i = room_matching_peer_indexes[sender_idx];
@@ -1201,6 +1245,25 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     if (timestamp < client->last_timestamp) return;
     bool retry = timestamp == client->last_timestamp;
     data[len] = 0;
+
+    // Queue non-guest Room posts by value. The decrypted receive buffer and
+    // Packet are temporary and must not escape this callback. The queue is
+    // drained from roomLoop(), after Dispatcher has scheduled forwarding/TX.
+    if (flags == TXT_TYPE_PLAIN &&
+        (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST && !retry) {
+      RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+      memcpy(pending.author, client->id.pub_key, PUB_KEY_SIZE);
+      pending.timestamp = timestamp;
+      mesh::Utils::sha256((uint8_t*)&pending.ack_hash, 4, data,
+                          5 + strlen((char*)&data[5]), client->id.pub_key, PUB_KEY_SIZE);
+      pending.path_hash_size = packet->getPathHashSize();
+      StrHelper::strncpy(pending.text, (const char*)&data[5], sizeof(pending.text));
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        MESH_DEBUG_PRINTLN("Room post queue full or conflicting retry; withholding ACK");
+      }
+      return;
+    }
+
     if (flags == TXT_TYPE_PLAIN && (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST &&
         !retry && !roomAddPost(client, (const char*)&data[5])) {
       return; // Do not ACK a post that was not committed to persistent storage.
@@ -1324,6 +1387,10 @@ void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
 
 void MyMesh::roomLoop() {
   if (!room_service_enabled) return;
+
+  // One durable Room post transaction per loop pass. Dispatcher::loop() runs
+  // before this method, giving queued Repeater traffic first scheduling access.
+  processRoomPostQueue();
   if (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
     if (room_acl.saveAtomic(_room_fs)) {
       room_dirty_contacts_expiry = 0;
@@ -2243,6 +2310,7 @@ bool MyMesh::hasPendingWork() const {
 #endif
   return _mgr->getOutboundTotal() > 0 ||
          (room_service_enabled &&
-          ((room_next_push && millisHasNowPassed(room_next_push)) ||
+          (!room_pending_posts.empty() ||
+           (room_next_push && millisHasNowPassed(room_next_push)) ||
            (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry))));
 }
