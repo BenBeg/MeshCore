@@ -28,213 +28,24 @@ static bool isValidName(const char *n) {
   return true;
 }
 
-namespace {
-static File openPrefsRead(FILESYSTEM* fs, const char* path) {
-#if defined(RP2040_PLATFORM)
-  return fs->open(path, "r");
-#else
-  return fs->open(path);
-#endif
-}
-
-static File openPrefsWrite(FILESYSTEM* fs, const char* path) {
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  return fs->open(path, FILE_O_WRITE);
-#elif defined(RP2040_PLATFORM)
-  return fs->open(path, "w");
-#else
-  return fs->open(path, "w", true);
-#endif
-}
-
-static File openPrefsUpdate(FILESYSTEM* fs, const char* path) {
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  return fs->open(path, FILE_O_READ | FILE_O_WRITE);
-#elif defined(RP2040_PLATFORM)
-  return fs->open(path, "r+");
-#else
-  return fs->open(path, "r+", false);
-#endif
-}
-
-// ConfigSerializer writes through Arduino Stream. This adapter hashes exactly
-// the bytes accepted by the underlying File and records short writes, allowing
-// the slot header to be finalized only after a complete payload was emitted.
-class PrefsHashStream : public Stream {
-  File& _file;
-  uint32_t _hash;
-  size_t _written;
-  bool _good;
-public:
-  explicit PrefsHashStream(File& file)
-    : _file(file), _hash(2166136261UL), _written(0), _good(true) {}
-  int available() override { return _file.available(); }
-  int read() override { return _file.read(); }
-  int peek() override { return _file.peek(); }
-  void flush() override { _file.flush(); }
-  size_t write(uint8_t value) override { return write(&value, 1); }
-  size_t write(const uint8_t* data, size_t len) override {
-    size_t written = _file.write(data, len);
-    if (written > len) written = len;
-    _hash = nodePrefsSlotHashUpdate(_hash, data, written);
-    _written += written;
-    if (written != len) _good = false;
-    return written;
-  }
-  uint32_t hash() const { return _hash; }
-  size_t written() const { return _written; }
-  bool good() const { return _good; }
-};
-
-class PrefsReadHashStream : public Stream {
-  File& _file;
-  uint32_t _hash;
-  size_t _read;
-  bool _good;
-public:
-  explicit PrefsReadHashStream(File& file)
-    : _file(file), _hash(2166136261UL), _read(0), _good(true) {}
-  int available() override { return _file.available(); }
-  int read() override {
-    int value = _file.read();
-    if (value >= 0) {
-      uint8_t byte = (uint8_t)value;
-      _hash = nodePrefsSlotHashUpdate(_hash, &byte, 1);
-      ++_read;
-    } else if (_file.available() > 0) {
-      _good = false;
-    }
-    return value;
-  }
-  int peek() override { return _file.peek(); }
-  void flush() override {}
-  size_t write(uint8_t) override { _good = false; return 0; }
-  size_t write(const uint8_t*, size_t) override { _good = false; return 0; }
-  uint32_t hash() const { return _hash; }
-  size_t bytesRead() const { return _read; }
-  bool good() const { return _good; }
-};
-
-static bool readPrefsSlotHeader(FILESYSTEM* fs, const char* path,
-                                NodePrefsSlotHeader* result_header) {
-  File file = openPrefsRead(fs, path);
-  if (!file) return false;
-  NodePrefsSlotHeader header = {};
-  bool ok = nodePrefsReadExact(
-    [&](uint8_t* dest, size_t len) { return file.read(dest, len); },
-    (uint8_t*)&header, sizeof(header));
-  if (ok) ok = nodePrefsSlotHeaderValid(header, (uint32_t)file.size());
-  file.close();
-  if (ok && result_header) *result_header = header;
-  return ok;
-}
-
-static bool readPrefsSlot(FILESYSTEM* fs, const char* path,
-                          NodePrefsSlotHeader* result_header, NodePrefs* result_prefs,
-                          const NodePrefsSlotHeader* expected_header = NULL) {
-  File file = openPrefsRead(fs, path);
-  if (!file) return false;
-  NodePrefsSlotHeader header = {};
-  bool ok = nodePrefsReadExact(
-    [&](uint8_t* dest, size_t len) { return file.read(dest, len); },
-    (uint8_t*)&header, sizeof(header));
-  if (ok) ok = nodePrefsSlotHeaderValid(header, (uint32_t)file.size());
-  if (ok && expected_header) ok = nodePrefsSlotHeaderEqual(header, *expected_header);
-  if (ok) ok = nodePrefsSeekJsonObject(
-    [&](uint32_t offset) { return file.seek(offset); },
-    [&]() { return file.read(); }, sizeof(header));
-
-  // Hash the exact bytes consumed by the parser in the same pass. This avoids
-  // a second unverified read and does not allocate a payload-sized stack buffer.
-  NodePrefs parsed;
-  PrefsReadHashStream input(file);
-  if (ok) ok = parsed.loadSerial(input);
-  if (ok) ok = input.good() &&
-               input.bytesRead() == header.payload_size &&
-               input.hash() == header.payload_hash &&
-               file.available() == 0;
-  file.close();
-  if (!ok) return false;
-  if (result_prefs) result_prefs->copyValuesFrom(parsed);
-  if (result_header) *result_header = header;
-  return true;
-}
-static bool loadLegacyPrefsJson(FILESYSTEM* fs, NodePrefs& staged) {
-  File file = openPrefsRead(fs, "/prefs.json");
-  if (!file) return false;
-  bool ok = file.size() > 0 && file.size() <= NODE_PREFS_SLOT_MAX_PAYLOAD &&
-    nodePrefsSeekJsonObject(
-      [&](uint32_t offset) { return file.seek(offset); },
-      [&]() { return file.read(); }, 0) &&
-    staged.loadSerial(file) && file.available() == 0;
-  file.close();
-  return ok;
-}
-}
-
 void CommonCLI::loadPrefs(FILESYSTEM* fs) {
-  _prefs_slot = 1;
-  _prefs_generation = 0;
-  _prefs_slot_loaded = false;
   if (!fs) return;
 
-  const char* paths[2] = { "/prefs.0", "/prefs.1" };
-  NodePrefsSlotHeader headers[2] = {};
-  bool valid[2] = {
-    readPrefsSlotHeader(fs, paths[0], &headers[0]),
-    readPrefsSlotHeader(fs, paths[1], &headers[1])
-  };
-
-  if (valid[0] || valid[1]) {
-    uint8_t loaded_slot = 0;
-    bool loaded = nodePrefsSlotLoadNewest(
-      valid[0], headers[0].generation, valid[1], headers[1].generation,
-      [&](uint8_t slot) {
-        // Reopen the selected slot, require the scanned header to match, and
-        // parse/checksum the full payload before publishing any live values.
-        return readPrefsSlot(fs, paths[slot], NULL, _prefs, &headers[slot]);
-      },
-      &loaded_slot);
-    if (loaded) {
-      _prefs_slot = loaded_slot;
-      _prefs_generation = headers[loaded_slot].generation;
-      _prefs_slot_loaded = true;
-      _prefs->clearDirty();
-    }
-    return;
-  }
-
-  // If either slot exists but neither header validates, preserve both files and
-  // do not resurrect an older single-file snapshot. Defaults remain in RAM.
-  if (fs->exists(paths[0]) || fs->exists(paths[1])) return;
-
   if (fs->exists("/prefs.json")) {
-    NodePrefs legacy;
-    if (loadLegacyPrefsJson(fs, legacy)) {
-      _prefs->copyValuesFrom(legacy);
-      if (savePrefs(fs)) {
-        if (fs->exists("/prefs.json")) fs->remove("/prefs.json");
-        _prefs->clearDirty();
-      } else {
-        // No committed slot existed before migration. Remove an incomplete
-        // first-slot artifact where possible so the legacy source can retry.
-        if (fs->exists(paths[0])) fs->remove(paths[0]);
-        _prefs->markDirty();
-      }
+#if defined(RP2040_PLATFORM)
+    File file = fs->open("/prefs.json", "r");
+#else
+    File file = fs->open("/prefs.json");
+#endif
+    if (file) {
+      _prefs->loadSerial(file);
+      file.close();
     }
-    return;
-  }
-
-  if (fs->exists("/com_prefs")) {
+  } else if (fs->exists("/com_prefs")) {
     NodePrefs legacy;
-    if (!loadPrefsInt(fs, "/com_prefs", legacy)) return;
-    _prefs->copyValuesFrom(legacy);
-    if (savePrefs(fs)) {
-      if (fs->exists("/com_prefs")) fs->remove("/com_prefs");
-      _prefs->clearDirty();
-    } else {
-      if (fs->exists(paths[0])) fs->remove(paths[0]);
-      _prefs->markDirty();
+    if (loadPrefsInt(fs, "/com_prefs", legacy)) {
+      _prefs->copyValuesFrom(legacy);
+      (void)savePrefs(fs);  // migrate the legacy binary file to the normal JSON file
     }
   }
 }
@@ -350,60 +161,19 @@ bool CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& ta
 
 bool CommonCLI::savePrefs(FILESYSTEM* fs) {
   if (!fs) return false;
-  const uint8_t target = _prefs_slot_loaded ? (uint8_t)(1 - _prefs_slot) : 0;
-  const uint32_t generation = _prefs_generation + 1;
-  char path[16];
-  snprintf(path, sizeof(path), "/prefs.%u", (unsigned)target);
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  fs->remove("/prefs.json");
+  File file = fs->open("/prefs.json", FILE_O_WRITE);
+#elif defined(RP2040_PLATFORM)
+  File file = fs->open("/prefs.json", "w");
+#else
+  File file = fs->open("/prefs.json", "w", true);
+#endif
+  if (!file) return false;
 
-  size_t payload_size = 0;
-  uint32_t payload_hash = 0;
-  NodePrefsSlotHeader header = {};
-  bool success = nodePrefsSlotCommitInactive(
-    [&]() {
-      // Only the inactive slot may be removed. The last committed slot remains
-      // untouched until the replacement has passed full readback validation.
-      return !fs->exists(path) || fs->remove(path);
-    },
-    [&]() {
-      File file = openPrefsWrite(fs, path);
-      if (!file) return false;
-      NodePrefsSlotHeader placeholder = {};
-      bool header_written = file.write((const uint8_t*)&placeholder, sizeof(placeholder)) == sizeof(placeholder);
-      PrefsHashStream output(file);
-      bool serialized = header_written && _prefs->saveSerial(output);
-      output.flush();
-      bool stream_ok = output.good();
-      payload_hash = output.hash();
-      payload_size = output.written();
-      file.close();
-      return header_written && serialized && stream_ok && payload_size > 0 &&
-             payload_size <= NODE_PREFS_SLOT_MAX_PAYLOAD;
-    },
-    [&]() {
-      header.generation = generation;
-      header.payload_size = (uint32_t)payload_size;
-      header.payload_hash = payload_hash;
-      nodePrefsSlotSealHeader(header);
-
-      // A torn header rewrite leaves this inactive slot invalid and the old
-      // committed slot intact.
-      File update = openPrefsUpdate(fs, path);
-      if (!update) return false;
-      bool updated = update.seek(0) &&
-        update.write((const uint8_t*)&header, sizeof(header)) == sizeof(header);
-      update.flush();
-      update.close();
-      return updated;
-    },
-    [&]() {
-      return readPrefsSlot(fs, path, NULL, NULL, &header);
-    });
-
-  if (!success) return false;
-  _prefs_slot = target;
-  _prefs_generation = generation;
-  _prefs_slot_loaded = true;
-  return true;
+  bool success = _prefs->saveSerial(file);
+  file.close();
+  return success;
 }
 
 #define MIN_LOCAL_ADVERT_INTERVAL   60
