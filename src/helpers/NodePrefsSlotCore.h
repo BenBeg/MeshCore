@@ -62,3 +62,18 @@ inline uint8_t nodePrefsSlotNewest(bool valid0, uint32_t generation0,
   uint32_t delta = generation1 - generation0;
   return (delta != 0 && delta < 0x80000000UL) ? 1 : 0;
 }
+
+template <typename RemoveInactive, typename WritePayload,
+          typename FinalizeHeader, typename VerifyReadback>
+bool nodePrefsSlotCommitInactive(RemoveInactive remove_inactive,
+                                 WritePayload write_payload,
+                                 FinalizeHeader finalize_header,
+                                 VerifyReadback verify_readback) {
+  // Keep the transaction order explicit and injectable for native tests.
+  // The caller supplies only the inactive slot; the active slot is never
+  // touched by this sequence.
+  if (!remove_inactive()) return false;
+  if (!write_payload()) return false;
+  if (!finalize_header()) return false;
+  return verify_readback();
+}
