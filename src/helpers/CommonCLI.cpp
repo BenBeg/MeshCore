@@ -269,6 +269,14 @@ bool CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& ta
   file.close();
   if (!ok) return false;
 
+  // Enforce termination for fixed-width legacy string fields before exposing
+  // them to CLI formatting or C-string comparisons.
+  target.node_name[sizeof(target.node_name) - 1] = 0;
+  target.password[sizeof(target.password) - 1] = 0;
+  target.guest_password[sizeof(target.guest_password) - 1] = 0;
+  target.bridge_secret[sizeof(target.bridge_secret) - 1] = 0;
+  target.owner_info[sizeof(target.owner_info) - 1] = 0;
+
   // Sanitize legacy values only after the complete record has been read.
   target.rx_delay_base = constrain(target.rx_delay_base, 0, 20.0f);
   target.tx_delay_factor = constrain(target.tx_delay_factor, 0, 2.0f);
