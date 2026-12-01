@@ -59,10 +59,11 @@ format, delete or rewrite occurs.
 
 If no slot file exists, the loader may migrate the prior `/prefs.json`
 serializer format. The legacy file is retained until a new slot has been
-written, reopened, checksummed and parsed successfully. The old `/com_prefs`
-binary format is also retained as a migration source, but a file shorter than
-the documented 295-byte legacy layout is rejected. The source is removed only
-after the new slot is verified.
+written, reopened, checksummed and parsed successfully. The old `/com_prefs` binary format is also retained as a migration source.
+Every field and padding range in its documented 295-byte layout is read
+completely into a staged NodePrefs. Short reads abort migration before any
+live values are published, and fixed-width strings are terminated before
+C-string use. The legacy source is removed only after the new slot is verified.
 
 ## Remaining verification
 
@@ -75,8 +76,9 @@ path in deployment. No hardware flashing or RF testing is part of this work.
 
 ## Latest automated verification
 
-On source revision `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`:
+On source revision `244988322e1ed0d81cd023d58c6b38989f1d421a`:
 
-- Native unit tests: [run 46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254), **113/113 passed**. The NodePrefs slot core suite passed all seven tests.
-- Firmware matrix and resource audit: [run 46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205), all 16 firmware targets and both resource-audit jobs passed. The stock, Room-only, combined production and instrumented combined images were built and the two report archives uploaded.
+- Native unit tests: [run 46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265), **116/116 passed** in approximately 53 seconds. All ten `NodePrefsSlotCore` tests passed.
+- Firmware matrix and resource audit: [run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231), **18/18 jobs succeeded** in approximately 4m23s: all 16 firmware matrix targets and both resource-audit jobs.
+- The stock Repeater, Room-only, combined production and instrumented combined SenseCAP images were built; both resource-report archives were downloaded and inspected. Current measurements are recorded in [RESOURCE_AUDIT.md](./RESOURCE_AUDIT.md).
 - No device flashing, RF transmission or physical power-interruption testing was performed. In-place update semantics and power-loss behavior still require controlled target-device validation.

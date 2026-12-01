@@ -295,8 +295,10 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 
 - Boot scans both bounded slot headers first, selects by wrap-safe generation, and performs one complete parser/checksum pass on the preferred slot. The full read must match the scanned header; a failed preferred read falls back to the other header-valid slot without publishing partial values.
 - The payload checksum is computed over the exact bytes consumed by the serializer parser, avoiding a separate checksum pass followed by an unchecked parse pass.
-- A production-shared exact-read helper handles short positive filesystem reads and rejects truncation. Legacy binary migration remains staged and terminates fixed-width strings before exposing them to C-string operations.
+- A production-shared exact-read helper handles short positive filesystem reads and rejects truncation. Legacy binary migration remains staged, checks the complete 295-byte layout and terminates fixed-width strings before exposing them to C-string operations.
 - Failed first-time legacy migrations attempt to remove the uncommitted first-slot artifact, retain the original legacy source and keep the live preferences dirty for a later retry.
-- Native tests add coverage for header selection/fallback, short-read handling at every truncation boundary, and inactive-slot payload/header byte-boundary fault injection.
+- Native tests cover header selection/fallback, short-read handling at every truncation boundary, and inactive-slot payload/header byte-boundary fault injection.
 - Removed the remaining Canadian RF-compliance gate from the SenseCAP integration guide. The selected North American preset remains 910.525 MHz / SF7 / 62.5 kHz / CR5.
-- This follow-up requires fresh native tests and full firmware/resource CI on the new commit. Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
+- **Native CI:** [run 46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265) passed **116/116** tests, including all ten NodePrefs slot-core tests, on commit `244988322e1ed0d81cd023d58c6b38989f1d421a`.
+- **Firmware/resource CI:** [run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231) passed **18/18 jobs** on the same commit: all 16 firmware matrix targets and both resource-audit jobs. The combined SenseCAP image is 392,536 bytes, with 316,072 bytes of configured flash headroom; static data+BSS is 48,556 bytes and the linker heap reserve is 186,964 bytes. See [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+- Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.

@@ -115,10 +115,10 @@ Storage source audit:
 
 ## Remaining implementation and verification
 
-- Source/build verification is complete on `80b4006`: 113/113 native tests, all 16 firmware targets and both resource-audit jobs passed. Remaining qualification is physical storage/power/interoperability testing under separate explicit authorization.
+- Source/build verification is complete on `2449883`: 116/116 native tests, all 16 firmware targets and both resource-audit jobs passed. Remaining qualification is physical storage/power/interoperability testing under separate explicit authorization.
 - Confirm official Android/iOS clients can retain both identities from one physical device and validate Room discovery/login/post synchronization over the air.
 - Implement and run the deterministic storage fault-injection matrix in [ROOM_STORAGE_FAILURE_INJECTION.md](./ROOM_STORAGE_FAILURE_INJECTION.md), then test SafeRoomExtraFS first-use formatting and nonblank mount-failure preservation, power-loss recovery, full ExtraFS behavior, ACL persistence, and simultaneous Repeater/Room traffic.
 - Back up existing device firmware/data and verify a documented recovery route before hardware flashing.
 - Exercise identity-file corruption/recovery, atomic ACL clear interruption points, and journal generation rollover in controlled automated or sacrificial-device tests before deployment.
 
-Latest source/build verification (2026-12-01): native unit tests run [46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254) passed 113/113, and PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) passed all 16 firmware targets and both resource-audit jobs. Hardware storage/power/radio testing and official-client interoperability remain outstanding. No firmware has been flashed.
+Latest source/build verification (2026-12-01): native unit tests run [46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265) passed 116/116, and PR Build Check run [46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231) passed all 16 firmware targets and both resource-audit jobs. Hardware storage/power/radio testing and official-client interoperability remain outstanding. No firmware has been flashed.

@@ -167,22 +167,24 @@ The packet queues and diagnostic peak counters are not mutex-protected. The insp
 
 ## Latest production build comparison (2026-12-01)
 
-**Source revision:** `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`  
-**CI:** [PR Build Check run 46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) — completed successfully. All 16 firmware matrix targets passed; stock, Room-only, combined production and instrumented resource-audit builds passed. Both resource report artifacts were uploaded and inspected. Native unit tests run [46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254) also passed 113/113.
+**Source revision:** `244988322e1ed0d81cd023d58c6b38989f1d421a`  
+**CI:** [PR Build Check run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231) — **18/18 jobs succeeded** in approximately 4m23s. All 16 firmware matrix targets and both resource-audit jobs passed. Native unit tests [46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265) passed 116/116 in approximately 53s. Both resource-report archives were downloaded and inspected.
 
 | SenseCAP image | BIN bytes | ELF text | data | bss | linker .heap |
 |---|---:|---:|---:|---:|---:|
 | Upstream stock Repeater | 365,396 | 363,536 | 1,860 | 33,016 | 200,644 |
-| Fork Room-only | 363,460 | 361,616 | 1,844 | 36,760 | 196,916 |
-| Fork combined Repeater + Room | 391,656 | 389,792 | 1,864 | 46,692 | 186,964 |
-| Combined diagnostic audit image | 393,368 | 391,504 | 1,864 | 46,732 | 186,924 |
+| Fork Room-only | 364,356 | 362,512 | 1,844 | 36,760 | 196,916 |
+| Fork combined Repeater + Room | 392,536 | 390,672 | 1,864 | 46,692 | 186,964 |
+| Combined diagnostic audit image | 394,248 | 392,384 | 1,864 | 46,732 | 186,924 |
 
 **Combined-image delta versus upstream stock:**
-- Firmware BIN: +26,260 bytes (+7.19%).
-- ELF text: +26,256 bytes.
+- Firmware BIN: +27,140 bytes (+7.43%).
+- ELF text: +27,136 bytes.
 - Static data + BSS: +13,680 bytes (34,876 → 48,556 bytes).
 - Linker-reserved heap: −13,680 bytes (200,644 → 186,964 bytes).
 
-The SenseCAP application FLASH region is 708,608 bytes, giving 316,952 bytes of BIN-based headroom for the combined production image. The diagnostic image leaves 315,240 bytes. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,680 bytes from the linker heap reserve into static data/BSS. The diagnostic-only state adds 40 bytes of `.bss` and reduces linker heap by 40 bytes. These are build-time accounting results, not runtime free-heap measurements.
+The SenseCAP application FLASH region is 708,608 bytes, leaving 316,072 bytes of BIN-based headroom for the combined production image and 314,360 bytes for the diagnostic image. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,680 bytes from the linker heap reserve into static data/BSS. The diagnostic build adds 1,712 BIN bytes and 40 BSS bytes over production, reducing the linker heap reserve by 40 bytes.
 
-The archived target-compiler `.su` files report a largest individual frame of 2,352 bytes in `ge_double_scalarmult_vartime`. This is not a worst-case call-chain or runtime stack high-water measurement. The combined image fits the configured linker regions with substantial flash headroom, but runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior and power consumption remain unmeasured. Runtime serial captures and the three-device lab protocol remain necessary before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.
+The current diagnostic `.su` reports show individual static frames of 768 bytes for `readPrefsSlot`, 768 bytes for `CommonCLI::loadPrefs`, 152 bytes for `readPrefsSlotHeader`, and 144 bytes for `CommonCLI::loadPrefsInt`; the largest individual frame in the full artifact remains 2,352 bytes in `ge_double_scalarmult_vartime`. These are per-function compiler estimates, not a summed call-chain or measured runtime stack high-water value.
+
+**Interpretation and limits:** the combined image fits the configured linker regions with substantial flash headroom. Static RAM growth is material and reduces the linker heap reserve by about 13.7 KB. This does not prove runtime heap safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior or power consumption. Runtime serial captures and the three-device lab protocol remain mandatory before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.
