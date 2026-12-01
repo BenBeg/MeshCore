@@ -45,7 +45,7 @@ Use the project's selected North American MeshCore interoperability preset on D1
 
 Keep the radio profile identical across all three devices and both test phases. Record the effective compiled frequency, bandwidth, spreading factor, coding rate and transmit-power setting for each firmware image. Do not infer a transmit-power value from the frequency preset; use and record the actual target configuration.
 
-The user has explicitly selected this North American preset and asked that Canadian RF-compliance research be left out of this firmware work. No further local compliance research is in scope. This configuration choice is an interoperability setting, not a claim that every hardware/antenna/power combination is authorized in every jurisdiction.
+The user has selected this North American preset as the project's fixed interoperability configuration. Keep it identical across devices and test phases.
 
 Hardware flashing and over-the-air bench testing remain separate operator actions and are not authorized merely by this protocol.
 
@@ -339,7 +339,7 @@ Notes:
 ## 11. Stop conditions and recovery
 
 Stop the run immediately if:
-- The RF configuration or Canadian authorization is uncertain.
+- The effective radio profile differs between devices or phases.
 - Device identity changes unexpectedly or a key/ACL store appears to be overwritten.
 - The device repeatedly reboots, overheats, reports flash errors or enters a format loop.
 - Repeater forwarding stops when Room activity begins.
