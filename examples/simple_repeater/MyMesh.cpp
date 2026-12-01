@@ -1257,17 +1257,16 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
       mesh::Utils::sha256((uint8_t*)&pending.ack_hash, 4, data,
                           5 + strlen((char*)&data[5]), client->id.pub_key, PUB_KEY_SIZE);
       pending.path_hash_size = packet->getPathHashSize();
-      StrHelper::strncpy(pending.text, (const char*)&data[5], sizeof(pending.text));
+      size_t text_len = strlen((const char*)&data[5]);
+      if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
+      memcpy(pending.text, &data[5], text_len);
+      pending.text[text_len] = 0;
       if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
         MESH_DEBUG_PRINTLN("Room post queue full or conflicting retry; withholding ACK");
       }
       return;
     }
 
-    if (flags == TXT_TYPE_PLAIN && (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST &&
-        !retry && !roomAddPost(client, (const char*)&data[5])) {
-      return; // Do not ACK a post that was not committed to persistent storage.
-    }
     client->last_timestamp = timestamp;
     uint32_t now = getRTCClock()->getCurrentTimeUnique();
     client->last_activity = now;
