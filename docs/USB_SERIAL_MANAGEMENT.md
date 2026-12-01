@@ -6,7 +6,63 @@ Provide a standalone, computer-connected management interface for the SenseCAP P
 
 The Repeater remains the primary application. Management, Room Server work, diagnostic output and test facilities must never block the main loop, starve the radio dispatcher, or weaken the existing bounded Room transmit/storage policy.
 
-## Top-level menu
+## Using the USB-C serial interface (current firmware)
+
+### Connect
+
+1. Use a USB-C **data** cable to connect the SenseCAP P1-Pro to the computer. A charge-only cable will power the board but will not create a serial port.
+2. Open a serial-terminal application (for example, PuTTY or Tera Term on Windows, or a serial terminal such as `screen` on macOS/Linux) and select the serial/COM device that appears when the board is connected.
+3. Set **115200 baud, 8 data bits, no parity, 1 stop bit (8N1)**. Use CR or CRLF line endings. Turn **local echo off** because the firmware echoes typed characters.
+4. Open the port, then press Enter once if the prompt appears inactive. The existing firmware accepts line-oriented commands; it does not yet present the planned numbered configuration menu.
+
+Port discovery:
+- **Windows:** Device Manager → Ports (COM & LPT); select the new COM port.
+- **macOS:** inspect `/dev/cu.usb*` or `/dev/cu.usbmodem*`.
+- **Linux:** inspect `/dev/ttyACM*` or `/dev/ttyUSB*`; the account may need serial-device group permission.
+
+If no port appears, try a known data-capable cable and another USB port. Board/OS driver requirements depend on the USB interface exposed by the installed firmware; do not assume a particular COM-port name.
+
+### Available live diagnostic commands
+
+Enter each command as a line in the terminal:
+
+| Command | Effect |
+|---|---|
+| `diag status` | Shows live state, event history/stream depth, dropped-event count and current counters |
+| `diag on` | Starts streaming diagnostic events to this USB serial terminal |
+| `diag off` | Stops live event output; counters and recent history remain available |
+| `diag level 0` | Errors only |
+| `diag level 1` | Warnings and errors |
+| `diag level 2` | Information, warnings and errors |
+| `diag level 3` | Debug and more severe events |
+| `diag level 4` | Trace and all more severe events |
+| `diag filter radio` | Shows radio-subsystem events only |
+| `diag filter room` | Shows Room Server events only |
+| `diag filter storage` | Shows storage events only |
+| `diag filter queue` | Shows queue events only |
+| `diag filter repeater` | Shows Repeater events only |
+| `diag filter access` | Shows access-control events only |
+| `diag filter system` / `power` | Filters to the named subsystem |
+| `diag filter all` | Re-enables all subsystems |
+| `diag history` | Prints the retained recent-event history |
+| `diag clear` | Clears event queues, history and diagnostic counters |
+
+The numeric event fields are compact diagnostic metadata, not decoded packet contents. The current integration intentionally does not print credentials, private keys, shared secrets or decrypted message text. The live stream is bounded: if the computer cannot keep up, events may be dropped; check `diag status` for the drop count. The serial drain writes at most one event per main-loop pass.
+
+### Suggested first lab session
+
+1. Connect the board and confirm that the serial terminal is set to 115200 8N1.
+2. Run `diag status` to capture the starting counters.
+3. Run `diag level 2`, then `diag filter all`, then `diag on`.
+4. Reproduce one test condition at a time. For focused investigation, change the filter to `radio`, `room`, `storage` or `queue`.
+5. Run `diag off`, then `diag history` and `diag status` to review retained events and any dropped output.
+6. Save the terminal transcript with the firmware commit/build identifier when reporting a defect.
+
+### Current limitation
+
+The numbered USB configuration menu, editable settings, transactional backup/restore and guided self-test are **not implemented yet**. The commands above are the diagnostic interface available in the current firmware. Do not use undocumented commands to alter persistent configuration. Hardware flashing and RF tests remain separate, explicitly authorized steps.
+
+## Planned top-level menu
 
 1. System overview
 2. Repeater configuration
