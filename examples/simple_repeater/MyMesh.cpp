@@ -987,6 +987,63 @@ bool MyMesh::compactRoomPosts() {
   return true;
 }
 
+bool MyMesh::loadRoomSettings() {
+  if (!_room_fs) return false;
+  const char* path = "/room_prefs.json";
+  if (_room_fs->exists(path)) {
+#if defined(RP2040_PLATFORM)
+    File file = _room_fs->open(path, "r");
+#else
+    File file = _room_fs->open(path);
+#endif
+    if (!file) return false;
+    bool ok = room_prefs.loadSerial(file);
+    file.close();
+    return ok && room_prefs.valid();
+  }
+
+  // One-time migration: preserve the existing Room access values, then
+  // persist them independently before allowing Room traffic.
+  StrHelper::strncpy(room_prefs.admin_password, _prefs.password, sizeof(room_prefs.admin_password));
+  StrHelper::strncpy(room_prefs.guest_password, _prefs.guest_password, sizeof(room_prefs.guest_password));
+  room_prefs.allow_read_only = _prefs.allow_read_only ? 1 : 0;
+  return saveRoomSettings();
+}
+
+bool MyMesh::saveRoomSettings() {
+  if (!_room_fs || !room_prefs.valid()) return false;
+  const char* path = "/room_prefs.json";
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  File file = _room_fs->open(path, FILE_O_WRITE);
+#elif defined(RP2040_PLATFORM)
+  File file = _room_fs->open(path, "w");
+#else
+  File file = _room_fs->open(path, "w", true);
+#endif
+  if (!file) return false;
+  bool written = room_prefs.saveSerial(file);
+  file.flush();
+  file.close();
+  if (!written) return false;
+
+  // Verify the complete persisted representation before considering it saved.
+#if defined(RP2040_PLATFORM)
+  File verify_file = _room_fs->open(path, "r");
+#else
+  File verify_file = _room_fs->open(path);
+#endif
+  if (!verify_file) return false;
+  RoomServerPrefs verified;
+  bool read_ok = verified.loadSerial(verify_file);
+  verify_file.close();
+  if (!read_ok || !verified.valid() ||
+      memcmp(verified.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) != 0 ||
+      memcmp(verified.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) != 0 ||
+      verified.allow_read_only != room_prefs.allow_read_only) return false;
+  room_prefs.clearDirty();
+  return true;
+}
+
 void MyMesh::loadRoomPosts() {
   room_journal_ready = false;
   room_journal_needs_compact = false;
@@ -1106,9 +1163,9 @@ void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
   if (data[8] == 0) client = room_acl.getClient(sender.pub_key, PUB_KEY_SIZE);
   if (client == NULL) {
     uint8_t perm;
-    if (strcmp((char *)&data[8], _prefs.password) == 0) perm = PERM_ACL_ADMIN;
-    else if (strcmp((char *)&data[8], _prefs.guest_password) == 0) perm = PERM_ACL_READ_WRITE;
-    else if (_prefs.allow_read_only) perm = PERM_ACL_GUEST;
+    if (strcmp((char *)&data[8], room_prefs.admin_password) == 0) perm = PERM_ACL_ADMIN;
+    else if (strcmp((char *)&data[8], room_prefs.guest_password) == 0) perm = PERM_ACL_READ_WRITE;
+    else if (room_prefs.allow_read_only) perm = PERM_ACL_GUEST;
     else return;
 
     client = room_acl.putClient(sender, 0);
@@ -1222,6 +1279,37 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
         strcpy(reply, "Queued");
       }
     }
+    return;
+  }
+  if (strncmp(command, "password ", 9) == 0) {
+    StrHelper::strncpy(room_prefs.admin_password, command + 9, sizeof(room_prefs.admin_password));
+    if (saveRoomSettings()) strcpy(reply, "Room administrator password saved");
+    else strcpy(reply, "ERR Room settings save failed");
+    return;
+  }
+  if (strncmp(command, "set guest.password ", 19) == 0) {
+    StrHelper::strncpy(room_prefs.guest_password, command + 19, sizeof(room_prefs.guest_password));
+    if (saveRoomSettings()) strcpy(reply, "Room guest password saved");
+    else strcpy(reply, "ERR Room settings save failed");
+    return;
+  }
+  if (strncmp(command, "set allow.read.only ", 20) == 0) {
+    const char* value = command + 20;
+    if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+      strcpy(reply, "ERR use on or off");
+    } else {
+      room_prefs.allow_read_only = strcmp(value, "on") == 0 ? 1 : 0;
+      if (saveRoomSettings()) strcpy(reply, "Room read-only guest access saved");
+      else strcpy(reply, "ERR Room settings save failed");
+    }
+    return;
+  }
+  if (strcmp(command, "get guest.password") == 0) {
+    strcpy(reply, room_prefs.guest_password[0] ? "> configured" : "> not set");
+    return;
+  }
+  if (strcmp(command, "get allow.read.only") == 0) {
+    strcpy(reply, room_prefs.allow_read_only ? "> on" : "> off");
     return;
   }
   if (strncmp(command, "setperm ", 8) == 0) {
@@ -1882,6 +1970,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   pending_discover_tag = 0;
   pending_discover_until = 0;
 
+  room_prefs_ready = false;
   memset(default_scope.key, 0, sizeof(default_scope.key));
 }
 
@@ -1899,9 +1988,15 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
   acl.load(_fs, self_id);
 #if defined(ROOM_EXTRA_FS)
   if (room_service_enabled) {
-    room_acl.setStoragePath("/room_contacts");
-    room_acl.loadAtomic(_room_fs, room_id);
-    loadRoomPosts();
+    room_prefs_ready = loadRoomSettings();
+    if (!room_prefs_ready) {
+      room_service_enabled = false;
+      Serial.println("WARNING: Room settings unavailable or invalid; disabling Room service");
+    } else {
+      room_acl.setStoragePath("/room_contacts");
+      room_acl.loadAtomic(_room_fs, room_id);
+      loadRoomPosts();
+    }
   }
 #endif
   // TODO: key_store.begin();
