@@ -1207,9 +1207,21 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
   if (strncmp(command, "room.post", 9) == 0) {
     char* msg = command + 9;
     while (*msg == ' ') msg++;
-    if (!*msg) strcpy(reply, "ERR empty message");
-    else if (roomStorePost(room_id, msg)) strcpy(reply, "OK");
-    else strcpy(reply, "ERR room storage unavailable");
+    if (!*msg) {
+      strcpy(reply, "ERR empty message");
+    } else {
+      RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
+      memcpy(pending.author, room_id.pub_key, PUB_KEY_SIZE);
+      pending.timestamp = getRTCClock()->getCurrentTimeUnique();
+      pending.path_hash_size = 1;
+      pending.local = 1;
+      StrHelper::strncpy(pending.text, msg, ROOM_MAX_POST_TEXT_LEN);
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        strcpy(reply, "ERR Room post queue full");
+      } else {
+        strcpy(reply, "Queued");
+      }
+    }
     return;
   }
   if (strncmp(command, "setperm ", 8) == 0) {
@@ -1229,9 +1241,31 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
   _cli.handleCommand(timestamp, command, reply);
 }
 
-void MyMesh::processRoomPostQueue() {
+bool MyMesh::processRoomPostQueue() {
   RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
-  if (!room_pending_posts.pop(pending)) return;
+  if (!room_pending_posts.pop(pending)) {
+    room_storage_retry_at = 0;
+    return false;
+  }
+
+  // Local Room-admin posts use the same deferred storage window as radio
+  // posts; never write the journal from inside the synchronous RX callback.
+  if (pending.local) {
+    if (!roomStorePost(room_id, pending.text)) {
+      DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
+      DiagnosticCounters::increment(diagnostic_counters.storage_failures);
+      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        MESH_DEBUG_PRINTLN("WARNING: local Room post could not be requeued");
+      }
+      room_storage_retry_at = futureMillis(5000);
+      return true;
+    }
+    room_storage_retry_at = 0;
+    DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
+    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+    return true;
+  }
 
   ClientInfo* client = NULL;
   for (int i = 0; i < room_acl.getNumClients(); i++) {
@@ -1243,7 +1277,10 @@ void MyMesh::processRoomPostQueue() {
   }
   if (!client ||
       (client->permissions & PERM_ACL_ROLE_MASK) == PERM_ACL_GUEST ||
-      pending.timestamp < client->last_timestamp) return;
+      pending.timestamp < client->last_timestamp) {
+    room_storage_retry_at = 0;
+    return true;
+  }
 
   // A matching timestamp means this post was already committed by an earlier
   // attempt. Otherwise persist and verify before advancing the replay guard.
@@ -1253,13 +1290,18 @@ void MyMesh::processRoomPostQueue() {
       DiagnosticCounters::increment(diagnostic_counters.storage_failures);
       recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
       MESH_DEBUG_PRINTLN("WARNING: Room post commit failed; sender must retry");
-      return;
+      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+        MESH_DEBUG_PRINTLN("WARNING: failed Room post could not be requeued");
+      }
+      room_storage_retry_at = futureMillis(5000);
+      return true;
     }
     DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
     recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
     client->last_timestamp = pending.timestamp;
   }
 
+  room_storage_retry_at = 0;
   client->last_activity = getRTCClock()->getCurrentTimeUnique();
   client->extra.room.push_failures = 0;
 
@@ -1278,6 +1320,7 @@ void MyMesh::processRoomPostQueue() {
     if (ack) sendRoomDirectPriority(ack, client->out_path, client->out_path_len,
                                     delay, ROOM_TX_PRIORITY);
   }
+  return true;
 }
 
 void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx,
@@ -1436,14 +1479,18 @@ void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
 void MyMesh::roomLoop() {
   if (!room_service_enabled) return;
 
-  // One durable Room post transaction per loop pass, and only while the
-  // radio is back in RX mode with no queued packet awaiting TX. Dispatcher
-  // therefore gets first claim on forwarding/control traffic and airtime.
-  if (_radio->isReceiving() && _mgr->getOutboundTotal() == 0 &&
-      _mgr->getInboundTotal() == 0) {
-    processRoomPostQueue();
+  // All Room filesystem writes are deferred until the radio is in RX mode
+  // and both packet queues are empty. Perform at most one durable operation
+  // per pass so Repeater forwarding/control always gets first claim.
+  bool storage_window = _radio->isReceiving() && _mgr->getOutboundTotal() == 0 &&
+                        _mgr->getInboundTotal() == 0;
+  bool did_storage_work = false;
+  if (storage_window &&
+      (!room_storage_retry_at || millisHasNowPassed(room_storage_retry_at))) {
+    did_storage_work = processRoomPostQueue();
   }
-  if (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
+  if (storage_window && !did_storage_work && room_pending_posts.empty() &&
+      room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
     if (room_acl.saveAtomic(_room_fs)) {
       room_dirty_contacts_expiry = 0;
     } else {
@@ -1764,7 +1811,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   uptime_millis = 0;
   next_local_advert = next_flood_advert = 0;
   room_next_local_advert = room_next_flood_advert = 0;
-  room_dirty_contacts_expiry = room_next_push = 0;
+  room_dirty_contacts_expiry = room_next_push = room_storage_retry_at = 0;
   room_journal_ready = room_journal_needs_compact = false;
   room_journal_generation = room_journal_size = room_next_sequence = 0;
   room_journal_slot = room_post_count = 0;
