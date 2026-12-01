@@ -69,6 +69,26 @@ static unsigned long userBtnDownAt = 0;
 #define USER_BTN_HOLD_OFF_MILLIS 1500
 #endif
 
+static const char* diagnosticLevelName(uint8_t level) {
+  static const char* names[] = {"ERROR", "WARN", "INFO", "DEBUG", "TRACE"};
+  return level <= DIAG_LEVEL_TRACE ? names[level] : "UNKNOWN";
+}
+static const char* diagnosticSubsystemName(uint8_t subsystem) {
+  static const char* names[] = {"SYSTEM", "RADIO", "REPEATER", "ROOM", "STORAGE", "ACCESS", "QUEUE", "POWER"};
+  return subsystem < DIAG_SUBSYSTEM_COUNT ? names[subsystem] : "UNKNOWN";
+}
+static void drainDiagnosticSerial() {
+  if (!the_mesh.isDiagnosticLive() || Serial.availableForWrite() < 72) return;
+  DiagnosticEvent event = {};
+  if (!the_mesh.popDiagnosticEvent(event)) return;
+  char line[72];
+  int n = snprintf(line, sizeof(line), "[%lu] %-5s %-8s event=%u a=%lu b=%lu\\r\\n",
+    (unsigned long)event.timestamp_ms, diagnosticLevelName(event.level),
+    diagnosticSubsystemName(event.subsystem), event.code,
+    (unsigned long)event.arg0, (unsigned long)event.arg1);
+  if (n > 0 && n < (int)sizeof(line)) Serial.write((const uint8_t*)line, (size_t)n);
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -322,6 +342,7 @@ void loop() {
 #endif
 
   the_mesh.loop();
+  drainDiagnosticSerial();
   sensors.loop();
 #ifdef DISPLAY_CLASS
   ui_task.loop();
