@@ -12,7 +12,7 @@ The Repeater remains the primary application. Management, Room Server work, diag
 
 1. Use a USB-C **data** cable to connect the SenseCAP P1-Pro to the computer. A charge-only cable will power the board but will not create a serial port.
 2. Open a serial-terminal application (for example, PuTTY or Tera Term on Windows, or a serial terminal such as `screen` on macOS/Linux) and select the serial/COM device that appears when the board is connected.
-3. Set **115200 baud, 8 data bits, no parity, 1 stop bit (8N1)**. Use CR or CRLF line endings. Turn **local echo off** because the firmware echoes typed characters.
+3. Set **115200 baud, 8 data bits, no parity, 1 stop bit (8N1)**. Use CR or CRLF line endings. Firmware echoes ordinary menu/CLI input but suppresses character echo during Room admin/guest password prompts. Turn **local echo off** in the terminal application as an additional precaution.
 4. Open the port, then press Enter once if the prompt appears inactive. The firmware provides a numbered navigation menu and a number-selected staged settings editor.
 
 Port discovery:
@@ -43,7 +43,7 @@ Use `back`, `0`, `help` or `?` to return to the menu; use `exit` or
 `diag status` pass through to the existing diagnostic handler while the menu
 is open. On page 2, select a setting by its number, enter the requested value, use `show` to review, and `apply` to save through the normal single-file `/prefs.json` path. On page 9, `save` still saves the current live preferences.
 
-The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until `apply`; invalid values are rejected without changing the staged value. `apply` uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, independent Room credentials, backup/restore, typed destructive-action confirmations and reboot controls are not yet available. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.
+The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until `apply`; invalid values are rejected without changing the staged value. `apply` uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, backup/restore, typed destructive-action confirmations and reboot controls are not yet available. Independent Room credentials and read-only guest access are edited on page 3. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.
 
 ### Edit Repeater settings from USB
 
