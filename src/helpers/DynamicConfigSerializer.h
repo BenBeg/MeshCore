@@ -20,4 +20,5 @@ public:
 
   bool setByKey(const char* key, const char* value) override;
   bool getByKey(const char* key, char* value, size_t max_len) override;
+  void copyValuesFrom(const DynamicConfigSerializer& other) { memcpy(_config, other._config, sizeof(_config)); _config[sizeof(_config)-1] = 0; }
 };
