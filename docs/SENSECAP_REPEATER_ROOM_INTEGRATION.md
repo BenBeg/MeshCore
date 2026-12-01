@@ -82,7 +82,7 @@ Room-admin CLI commands:
 - `get guest.password` reports only whether a guest password is configured; it never reveals the secret.
 - `get allow.read.only` reports the current read-only access setting.
 
-Passwords use the existing 15-character storage limit and accept printable non-space ASCII only. The Room-admin CLI rejects empty, overlength or invalid values rather than silently truncating them; `set guest.password none` clears the guest password. When read-only guest access is enabled, clients without a matching admin or guest password can connect with guest/read-only permissions. When disabled, a valid Room admin or guest password is required. These commands are handled by the Room-admin command path and do not modify Repeater credentials. Failed persistence restores the previous in-memory Room settings.
+Passwords use the existing 15-character storage limit and accept printable non-space ASCII only. The Room-admin CLI rejects empty, overlength or invalid values rather than silently truncating them; `set guest.password none` clears the guest password. An unset guest password never matches an empty-password login, preventing an accidental blank-password read/write account. When read-only guest access is enabled, clients without a matching admin or guest password can connect with guest/read-only permissions. When disabled, a valid Room admin or guest password is required. These commands are handled by the Room-admin command path and do not modify Repeater credentials. Failed persistence restores the previous in-memory Room settings.
 
 ## Repeater behavior that must remain unchanged
 
