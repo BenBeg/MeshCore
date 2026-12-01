@@ -30,23 +30,26 @@ Record:
 | Metric | Stock Repeater | Room-only | Combined production | Combined diagnostic |
 |---|---:|---:|---:|---:|
 | Build result | PASS | PASS | PASS | PASS |
-| Firmware BIN bytes | 365,396 | 364,644 | 394,744 | 396,456 |
-| ELF `.text` + `.ARM.exidx` | 363,536 | 362,800 | 392,880 | 394,592 |
+| Firmware BIN bytes | 365,396 | 361,108 | 391,160 | 392,856 |
+| ELF `.text` + `.ARM.exidx` | 363,536 | 359,264 | 389,296 | 390,992 |
 | `.data` | 1,860 | 1,844 | 1,864 | 1,864 |
-| `.bss` | 33,016 | 36,760 | 46,692 | 46,732 |
-| Linker `.heap` reservation | 200,644 | 196,916 | 186,964 | 186,924 |
-| `.data` + `.bss` (PlatformIO RAM use) | 34,876 | 38,604 | 48,556 | 48,596 |
+| `.bss` | 33,016 | 36,752 | 46,676 | 46,716 |
+| Linker `.heap` reservation | 200,644 | 196,924 | 186,980 | 186,940 |
+| `.data` + `.bss` (PlatformIO RAM use) | 34,876 | 38,596 | 48,540 | 48,580 |
 | Total `.data` + `.bss` + `.heap` region | 235,520 | 235,520 | 235,520 | 235,520 |
 | Flash ceiling | 811,008 | 708,608 | 708,608 | 708,608 |
-| BIN-based flash headroom | 445,612 | 343,964 | 313,864 | 312,152 |
+| BIN-based flash headroom | 445,612 | 347,500 | 317,448 | 315,752 |
 | Target `sizeof` inventory | — | — | — | Built; serial capture pending |
 
-**Artifact source:** PR Build Check run [46569900920](https://github.com/BenBeg/MeshCore/actions/runs/46569900920), exact source revision `3fe0ed8b732afbe8060b865171736ac200d8f595`. All 16 firmware targets, the upstream stock audit and the fork Room-only/combined/instrumented audit jobs passed (18/18 jobs); both resource report archives were downloaded and inspected. The stock report is from the pinned upstream baseline; the other images are from the fork. The runner did not have `arm-none-eabi-readelf` on PATH, so the archived reports contain `arm-none-eabi-size` ELF section data and raw BINs but no program-header/load-segment report. BIN-based headroom is linker-region length minus BIN size and remains a first estimate, not a substitute for checking bootloader reservations or deployment packaging.
+**Artifact source:** PR Build Check run [46575116994](https://github.com/BenBeg/MeshCore/actions/runs/46575116994), exact source revision `7ec429474abc31eb551666aab023c796bba1552c`. All 16 firmware targets and both stock/fork resource-audit jobs passed (18/18 jobs); both resource report archives were downloaded and inspected. Native tests passed 113/113 in run [46575116997](https://github.com/BenBeg/MeshCore/actions/runs/46575116997). The stock report is from the pinned upstream baseline; the other images are from the fork. The runner did not have `arm-none-eabi-readelf` on PATH, so the archived reports contain `arm-none-eabi-size` ELF section data and raw BINs but no program-header/load-segment report. BIN-based headroom is linker-region length minus BIN size and remains a first estimate, not a substitute for checking bootloader reservations or deployment packaging.
 
-**Interpretation:** the combined production image is 29,348 bytes (8.03%) larger than the stock Repeater BIN. Its linked `.data` + `.bss` rises by 13,680 bytes, from 34,876 to 48,556 bytes. The linker correspondingly reserves 13,680 fewer bytes for `.heap`, leaving the total RAM region allocation unchanged at 235,520 bytes. This does **not** prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 313,864 bytes (about 44.3% of the fork's 708,608-byte application region).
+**Interpretation:** the combined production image is 25,764 bytes (7.05%) larger than the stock Repeater BIN. Its linked `.data` + `.bss` rises by 13,664 bytes, from 34,876 to 48,540 bytes. The linker correspondingly reserves 13,664 fewer bytes for `.heap`, leaving the total RAM region allocation unchanged at 235,520 bytes. This does **not** prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 317,448 bytes (about 44.8% of the fork's 708,608-byte application region).
+
+The simple NodePrefs save/load restoration reduced the combined production BIN by 3,584 bytes versus the preceding two-slot build (394,744 to 391,160 bytes). Static `.data` + `.bss` decreased by 16 bytes and linker heap reserve increased by 16 bytes; the main saving is flash/code size, not RAM.
 
 The stock and fork flash ceilings differ because their linker layouts differ; compare absolute bytes and the actual image-specific region, not percentages against a shared assumed ceiling. The generated raw BIN is useful for image size/headroom, but ELF section and linker data remain authoritative for understanding RAM.
 
+**Current-head qualification:** the subsequent Room TX-priority and idle-only storage changes are on a newer branch head. Current-head CI/resource audit is pending and must supersede these figures when it completes.
 ## Source-level RAM inventory (preliminary, not a measurement)
 
 A first source inspection identifies the main fixed-memory costs that the ELF report must confirm:
