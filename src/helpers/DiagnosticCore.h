@@ -97,6 +97,41 @@ public:
   void clear() { head = tail = count = 0; }
 };
 
+// Retains the most recent events independently of the live serial stream.
+// New events overwrite the oldest entry when full; readers use chronological
+// zero-based indexes from the oldest retained event.
+template <size_t Capacity>
+class DiagnosticEventHistory {
+  static_assert(Capacity > 0, "diagnostic history capacity must be nonzero");
+  DiagnosticEvent events[Capacity];
+  size_t next;
+  size_t count;
+  uint32_t overwritten;
+
+public:
+  DiagnosticEventHistory() : next(0), count(0), overwritten(0) {
+    memset(events, 0, sizeof(events));
+  }
+
+  void push(const DiagnosticEvent& event) {
+    if (count == Capacity && overwritten != UINT32_MAX) ++overwritten;
+    else if (count < Capacity) ++count;
+    events[next] = event;
+    next = (next + 1) % Capacity;
+  }
+
+  bool get(size_t chronological_index, DiagnosticEvent& event) const {
+    if (chronological_index >= count) return false;
+    const size_t oldest = (next + Capacity - count) % Capacity;
+    event = events[(oldest + chronological_index) % Capacity];
+    return true;
+  }
+
+  size_t size() const { return count; }
+  uint32_t overwrittenCount() const { return overwritten; }
+  void clear() { next = count = 0; }
+};
+
 struct DiagnosticCounters {
   uint32_t rx_packets;
   uint32_t tx_packets;
