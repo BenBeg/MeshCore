@@ -27,24 +27,28 @@ cryptographic authentication.
 A save always targets the inactive slot. It removes only that slot, writes an
 invalid placeholder header, serializes the existing NodePrefs JSON through a
 short-write-aware stream, flushes and closes the file, then reopens it for an
-in-place finalized header update. It finally reopens the complete slot,
-checks exact file length and both checksums, and parses the entire JSON payload
-into a temporary NodePrefs object. Only after all checks pass does CommonCLI
+in-place finalized header update. It finally reopens the complete slot, checks exact file length and both
+checksums, and parses the entire JSON payload into a temporary NodePrefs
+object. The payload checksum is computed over the exact bytes consumed by the
+parser in that same read pass. Only after all checks pass does CommonCLI
 advance its active-slot/generation metadata. A failed operation leaves the
 previous active snapshot untouched and keeps the preference dirty flag set.
 
-The generic transaction-stage helper is shared with native fault-injection
-tests. Tests inject failure at inactive-slot removal, payload writing, header
-finalization and readback validation, and verify the prior active generation is
-not retired.
+The generic transaction-stage, exact-read and boot-fallback helpers are shared
+with native tests. Fault injection covers inactive-slot removal, payload
+writing, header finalization and readback validation, including short writes at
+every payload/header byte boundary. Tests also cover short legacy reads and
+fallback when the newest slot fails its second read.
 
 ## Boot and recovery
 
-Boot validates both slots, including a complete serializer parse, then selects
-the newest valid generation using wrap-safe serial-number ordering. The
-selected slot is loaded into a temporary NodePrefs object and copied into the
-live object only after full validation. If the selected slot fails on the
-second read, the other valid slot is attempted.
+Boot first validates both bounded headers and their exact file lengths, then
+selects the newest generation using wrap-safe serial-number ordering. It
+reopens that slot, requires the header to match the initial scan, and verifies
+the payload checksum while parsing the complete JSON into a temporary
+NodePrefs. If the preferred slot fails its full read/parse, the other
+header-valid slot is attempted. No live values are changed until one complete
+snapshot passes.
 
 If neither slot validates but either slot file exists, both files are
 preserved and the loader does not fall back to an older legacy snapshot. It

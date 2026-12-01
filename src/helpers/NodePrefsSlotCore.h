@@ -33,6 +33,19 @@ inline uint32_t nodePrefsSlotHash(const uint8_t* data, size_t len) {
   return nodePrefsSlotHashUpdate(2166136261UL, data, len);
 }
 
+// Read a complete fixed-size field even when the underlying filesystem returns
+// short positive reads. A zero/negative read before completion is a hard error.
+template <typename Read>
+inline bool nodePrefsReadExact(Read read, uint8_t* dest, size_t len) {
+  size_t offset = 0;
+  while (offset < len) {
+    int got = read(dest + offset, len - offset);
+    if (got <= 0 || (size_t)got > len - offset) return false;
+    offset += (size_t)got;
+  }
+  return true;
+}
+
 inline void nodePrefsSlotSealHeader(NodePrefsSlotHeader& header) {
   header.magic = NODE_PREFS_SLOT_MAGIC;
   header.version = NODE_PREFS_SLOT_VERSION;
@@ -54,6 +67,17 @@ inline bool nodePrefsSlotHeaderValid(const NodePrefsSlotHeader& header, uint32_t
     reinterpret_cast<const uint8_t*>(&header), offsetof(NodePrefsSlotHeader, header_hash));
 }
 
+inline bool nodePrefsSlotHeaderEqual(const NodePrefsSlotHeader& a,
+                                     const NodePrefsSlotHeader& b) {
+  return a.magic == b.magic &&
+         a.version == b.version &&
+         a.header_size == b.header_size &&
+         a.generation == b.generation &&
+         a.payload_size == b.payload_size &&
+         a.payload_hash == b.payload_hash &&
+         a.header_hash == b.header_hash;
+}
+
 // Serial-number arithmetic is wrap-safe as long as generations never differ
 // by half the uint32_t range. Equal/ambiguous generations prefer slot zero.
 inline uint8_t nodePrefsSlotNewest(bool valid0, uint32_t generation0,
@@ -62,6 +86,25 @@ inline uint8_t nodePrefsSlotNewest(bool valid0, uint32_t generation0,
   if (!valid1) return 0;
   uint32_t delta = generation1 - generation0;
   return (delta != 0 && delta < 0x80000000UL) ? 1 : 0;
+}
+
+template <typename LoadSlot>
+inline bool nodePrefsSlotLoadNewest(bool valid0, uint32_t generation0,
+                                    bool valid1, uint32_t generation1,
+                                    LoadSlot load_slot, uint8_t* loaded_slot) {
+  const uint8_t preferred = nodePrefsSlotNewest(valid0, generation0, valid1, generation1);
+  const bool preferred_valid = preferred == 0 ? valid0 : valid1;
+  if (preferred_valid && load_slot(preferred)) {
+    if (loaded_slot) *loaded_slot = preferred;
+    return true;
+  }
+  const uint8_t fallback = (uint8_t)(1 - preferred);
+  const bool fallback_valid = fallback == 0 ? valid0 : valid1;
+  if (fallback_valid && load_slot(fallback)) {
+    if (loaded_slot) *loaded_slot = fallback;
+    return true;
+  }
+  return false;
 }
 
 template <typename RemoveInactive, typename WritePayload,

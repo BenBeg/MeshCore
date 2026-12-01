@@ -134,21 +134,17 @@ The initial fixed-memory diagnostic primitives and partial event instrumentation
 
 ## Configuration persistence
 
-The Repeater's actual `NodePrefs` now uses verified two-slot persistence; see [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md) for the save, recovery and legacy-migration contract.
- safety gate
+The Repeater's actual `NodePrefs` now uses the verified two-slot save/load path
+described in [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md). This supersedes the
+former single-file `/prefs.json` overwrite hazard in the existing CommonCLI
+save path.
 
-Historical source inspection found that the upstream single-file `CommonCLI::savePrefs(FILESYSTEM*)` implementation was not transactional: on NRF52/STM32 it removed `/prefs.json` before opening the replacement. The implementation has since been replaced by the verified two-slot `NodePrefs` transaction; see [PREFS_PERSISTENCE.md](./PREFS_PERSISTENCE.md).
-
-Required implementation before exposing editable settings:
-- preserve the last known-good preferences file;
-- write a bounded temporary/alternate slot;
-- check serializer success, flush/close, reopen and validate the complete result;
-- only then select the new slot as active;
-- on any failure, retain the previous valid configuration and report the error;
-- add native fault-injection tests for open, short-write, verification and slot-selection failures.
-
-This was a source-inspection finding before the two-slot implementation. The current Repeater preferences now use the verified transactional path; the USB configuration menu itself remains unimplemented.
-
+The numbered USB configuration menu and its staged-edit workflow remain
+unimplemented. Before exposing editable settings, the menu still needs staged
+input validation, safe import/export framing, typed confirmation for defaults
+and destructive actions, credential redaction, and native tests for its parser
+and configuration-transfer state machine. These are menu prerequisites, not
+a remaining persistence gate.
 
 ## Source-of-truth clarification
 

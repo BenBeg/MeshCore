@@ -200,7 +200,7 @@ A deferred Room-post work queue is a plausible mitigation, but it must preserve 
 
 The packet-manager queues and diagnostic high-water counters are plain, unsynchronized structures. In the traced radio path they are accessed synchronously from the dispatcher/main loop, not from a dedicated radio worker; do not treat this as proof that every future caller is single-threaded. The heap snapshot is now protected against task preemption, but the packet queue is intentionally not given a lock absent evidence of concurrent access.
 
-The lab protocol now uses the user's selected North American preset (910.525 MHz, 62.5 kHz, SF7, CR5) consistently. Canadian RF-compliance research is out of scope per user instruction. Hardware flashing and RF tests remain separate actions requiring explicit authorization.
+The lab protocol uses the selected North American preset (910.525 MHz, SF7, 62.5 kHz bandwidth, CR5) consistently. Hardware flashing and RF tests remain separate actions requiring explicit authorization.
 
 **CI:** the documentation-only branch head before this code adjustment, `a89e4d765684e57e3811f2e880ad4120c819fea8`, passed PR Build Check run [46198047692](https://github.com/BenBeg/MeshCore/actions/runs/46198047692) and native unit tests run [46198047705](https://github.com/BenBeg/MeshCore/actions/runs/46198047705). The allocator snapshot change has not yet been built; fresh CI is required.
 
@@ -289,3 +289,14 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - **Firmware CI:** PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) passed all 16 firmware targets plus stock, Room-only, combined production and instrumented resource audits. Both resource artifacts were uploaded and inspected.
 - Latest combined SenseCAP image: BIN 391,656 bytes; `.text` 389,792; `.data` 1,864; `.bss` 46,692; linker `.heap` 186,964. Versus stock, BIN is +26,260 bytes (+7.19%), static data+BSS +13,680 bytes, and linker heap reserve −13,680 bytes. Runtime resource qualification remains pending device measurements.
 - Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
+
+
+## 2026-12-01 — Repeater preference boot validation follow-up
+
+- Boot scans both bounded slot headers first, selects by wrap-safe generation, and performs one complete parser/checksum pass on the preferred slot. The full read must match the scanned header; a failed preferred read falls back to the other header-valid slot without publishing partial values.
+- The payload checksum is computed over the exact bytes consumed by the serializer parser, avoiding a separate checksum pass followed by an unchecked parse pass.
+- A production-shared exact-read helper handles short positive filesystem reads and rejects truncation. Legacy binary migration remains staged and terminates fixed-width strings before exposing them to C-string operations.
+- Failed first-time legacy migrations attempt to remove the uncommitted first-slot artifact, retain the original legacy source and keep the live preferences dirty for a later retry.
+- Native tests add coverage for header selection/fallback, short-read handling at every truncation boundary, and inactive-slot payload/header byte-boundary fault injection.
+- Removed the remaining Canadian RF-compliance gate from the SenseCAP integration guide. The selected North American preset remains 910.525 MHz / SF7 / 62.5 kHz / CR5.
+- This follow-up requires fresh native tests and full firmware/resource CI on the new commit. Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.

@@ -67,7 +67,7 @@ The current RAM-only cyclic queue is insufficient. Implement a bounded, recovera
 - Inspect all Room methods and identify every use of `self_id`, ACL state, `CommonCLI`, prefs, region/scope, packet send priority and ACK processing before extraction.
 - Inspect the full Repeater main loop and `hasPendingWork()` to preserve sleep correctness with Room service work and pending Room posts.
 - Confirm standard discovery protocol details and validate whether official clients tolerate two distinct advertised identities from one physical device.
-- Confirm Canadian 915 MHz regional parameters and legal TX limits from authoritative Canadian sources before changing radio defaults. Do not use the source's 869.618 MHz default for this deployment.
+- Keep the selected North American MeshCore interoperability preset consistent across the Repeater and lab clients: 910.525 MHz, SF7, 62.5 kHz bandwidth, CR5.
 
 ## Acceptance tests
 

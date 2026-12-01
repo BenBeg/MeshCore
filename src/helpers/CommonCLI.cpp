@@ -86,45 +86,77 @@ public:
   bool good() const { return _good; }
 };
 
-static bool readPrefsSlot(FILESYSTEM* fs, const char* path,
-                          NodePrefsSlotHeader* result_header, NodePrefs* result_prefs) {
+class PrefsReadHashStream : public Stream {
+  File& _file;
+  uint32_t _hash;
+  size_t _read;
+  bool _good;
+public:
+  explicit PrefsReadHashStream(File& file)
+    : _file(file), _hash(2166136261UL), _read(0), _good(true) {}
+  int available() override { return _file.available(); }
+  int read() override {
+    int value = _file.read();
+    if (value >= 0) {
+      uint8_t byte = (uint8_t)value;
+      _hash = nodePrefsSlotHashUpdate(_hash, &byte, 1);
+      ++_read;
+    } else if (_file.available() > 0) {
+      _good = false;
+    }
+    return value;
+  }
+  int peek() override { return _file.peek(); }
+  void flush() override {}
+  size_t write(uint8_t) override { _good = false; return 0; }
+  size_t write(const uint8_t*, size_t) override { _good = false; return 0; }
+  uint32_t hash() const { return _hash; }
+  size_t bytesRead() const { return _read; }
+  bool good() const { return _good; }
+};
+
+static bool readPrefsSlotHeader(FILESYSTEM* fs, const char* path,
+                                NodePrefsSlotHeader* result_header) {
   File file = openPrefsRead(fs, path);
   if (!file) return false;
-
   NodePrefsSlotHeader header = {};
-  bool ok = file.read((uint8_t*)&header, sizeof(header)) == sizeof(header);
-  uint32_t file_size = (uint32_t)file.size();
-  if (ok) ok = nodePrefsSlotHeaderValid(header, file_size);
-
-  uint32_t hash = 2166136261UL;
-  uint32_t remaining = ok ? header.payload_size : 0;
-  uint8_t buffer[64];
-  if (ok) ok = file.seek(sizeof(header));
-  while (ok && remaining) {
-    size_t want = remaining > sizeof(buffer) ? sizeof(buffer) : remaining;
-    int got = file.read(buffer, want);
-    if (got <= 0 || (size_t)got != want) {
-      ok = false;
-      break;
-    }
-    hash = nodePrefsSlotHashUpdate(hash, buffer, (size_t)got);
-    remaining -= (uint32_t)got;
-  }
-  if (ok) ok = hash == header.payload_hash && file.available() == 0;
-  if (ok) ok = file.seek(sizeof(header));
-
-  // Parse into a temporary object. A failed or partial parse can never mutate
-  // the live Repeater preferences; publication happens only after full EOF.
-  NodePrefs parsed;
-  if (ok) ok = parsed.loadSerial(file) && file.available() == 0;
+  bool ok = nodePrefsReadExact(
+    [&](uint8_t* dest, size_t len) { return file.read(dest, len); },
+    (uint8_t*)&header, sizeof(header));
+  if (ok) ok = nodePrefsSlotHeaderValid(header, (uint32_t)file.size());
   file.close();
+  if (ok && result_header) *result_header = header;
+  return ok;
+}
 
+static bool readPrefsSlot(FILESYSTEM* fs, const char* path,
+                          NodePrefsSlotHeader* result_header, NodePrefs* result_prefs,
+                          const NodePrefsSlotHeader* expected_header = NULL) {
+  File file = openPrefsRead(fs, path);
+  if (!file) return false;
+  NodePrefsSlotHeader header = {};
+  bool ok = nodePrefsReadExact(
+    [&](uint8_t* dest, size_t len) { return file.read(dest, len); },
+    (uint8_t*)&header, sizeof(header));
+  if (ok) ok = nodePrefsSlotHeaderValid(header, (uint32_t)file.size());
+  if (ok && expected_header) ok = nodePrefsSlotHeaderEqual(header, *expected_header);
+  if (ok) ok = file.seek(sizeof(header));
+
+  // Hash the exact bytes consumed by the parser in the same pass. This avoids
+  // a second unverified read and does not allocate a payload-sized stack buffer.
+  NodePrefs parsed;
+  PrefsReadHashStream input(file);
+  if (ok) ok = parsed.loadSerial(input);
+  if (ok) ok = input.good() &&
+               input.bytesRead() == header.payload_size &&
+               input.hash() == header.payload_hash &&
+               file.available() == 0;
+  file.close();
   if (!ok) return false;
   if (result_prefs) result_prefs->copyValuesFrom(parsed);
   if (result_header) *result_header = header;
   return true;
 }
-
 static bool loadLegacyPrefsJson(FILESYSTEM* fs, NodePrefs& staged) {
   File file = openPrefsRead(fs, "/prefs.json");
   if (!file) return false;
@@ -138,26 +170,25 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
   _prefs_slot = 1;
   _prefs_generation = 0;
   _prefs_slot_loaded = false;
+  if (!fs) return;
 
   const char* paths[2] = { "/prefs.0", "/prefs.1" };
   NodePrefsSlotHeader headers[2] = {};
   bool valid[2] = {
-    readPrefsSlot(fs, paths[0], &headers[0], NULL),
-    readPrefsSlot(fs, paths[1], &headers[1], NULL)
+    readPrefsSlotHeader(fs, paths[0], &headers[0]),
+    readPrefsSlotHeader(fs, paths[1], &headers[1])
   };
 
   if (valid[0] || valid[1]) {
-    uint8_t preferred = nodePrefsSlotNewest(valid[0], headers[0].generation,
-                                             valid[1], headers[1].generation);
-    uint8_t loaded_slot = preferred;
-    // readPrefsSlot stages internally and copies only after a complete parse,
-    // so the live NodePrefs is never partially changed and no second staging
-    // object is needed on the embedded startup stack.
-    bool loaded = readPrefsSlot(fs, paths[preferred], NULL, _prefs);
-    if (!loaded) {
-      loaded_slot = 1 - preferred;
-      loaded = readPrefsSlot(fs, paths[loaded_slot], NULL, _prefs);
-    }
+    uint8_t loaded_slot = 0;
+    bool loaded = nodePrefsSlotLoadNewest(
+      valid[0], headers[0].generation, valid[1], headers[1].generation,
+      [&](uint8_t slot) {
+        // Reopen the selected slot, require the scanned header to match, and
+        // parse/checksum the full payload before publishing any live values.
+        return readPrefsSlot(fs, paths[slot], NULL, _prefs, &headers[slot]);
+      },
+      &loaded_slot);
     if (loaded) {
       _prefs_slot = loaded_slot;
       _prefs_generation = headers[loaded_slot].generation;
@@ -167,12 +198,10 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
     return;
   }
 
-  // If either slot exists but neither validates, preserve both files and do
-  // not resurrect an older single-file snapshot. Defaults remain in RAM.
+  // If either slot exists but neither header validates, preserve both files and
+  // do not resurrect an older single-file snapshot. Defaults remain in RAM.
   if (fs->exists(paths[0]) || fs->exists(paths[1])) return;
 
-  // One-time migration from the previous JSON serializer. Keep the legacy
-  // file until the new inactive-slot transaction has passed full readback.
   if (fs->exists("/prefs.json")) {
     NodePrefs legacy;
     if (loadLegacyPrefsJson(fs, legacy)) {
@@ -180,13 +209,16 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
       if (savePrefs(fs)) {
         if (fs->exists("/prefs.json")) fs->remove("/prefs.json");
         _prefs->clearDirty();
+      } else {
+        // No committed slot existed before migration. Remove an incomplete
+        // first-slot artifact where possible so the legacy source can retry.
+        if (fs->exists(paths[0])) fs->remove(paths[0]);
+        _prefs->markDirty();
       }
     }
     return;
   }
 
-  // Preserve the historical binary migration path, but retire its source only
-  // after the versioned slot has been committed and reopened successfully.
   if (fs->exists("/com_prefs")) {
     NodePrefs legacy;
     if (!loadPrefsInt(fs, "/com_prefs", legacy)) return;
@@ -194,23 +226,28 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
     if (savePrefs(fs)) {
       if (fs->exists("/com_prefs")) fs->remove("/com_prefs");
       _prefs->clearDirty();
+    } else {
+      if (fs->exists(paths[0])) fs->remove(paths[0]);
+      _prefs->markDirty();
     }
   }
 }
 
 bool CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& target) {
-#if defined(RP2040_PLATFORM)
-  File file = fs->open(filename, "r");
-#else
-  File file = fs->open(filename);
-#endif
+  File file = openPrefsRead(fs, filename);
   if (!file) return false;
+  if (file.size() < 295) {
+    file.close();
+    return false;
+  }
 
   uint8_t pad[8];
   bool ok = true;
   auto readExact = [&](void* dest, size_t len) {
     if (!ok) return false;
-    if (file.read((uint8_t*)dest, len) != (int)len) {
+    if (!nodePrefsReadExact(
+          [&](uint8_t* data, size_t count) { return file.read(data, count); },
+          (uint8_t*)dest, len)) {
       ok = false;
       return false;
     }
@@ -353,9 +390,7 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
       return updated;
     },
     [&]() {
-      NodePrefsSlotHeader verified_header = {};
-      return readPrefsSlot(fs, path, &verified_header, NULL) &&
-             verified_header.generation == generation;
+      return readPrefsSlot(fs, path, NULL, NULL, &header);
     });
 
   if (!success) return false;
