@@ -8,6 +8,10 @@ Target branch: `feature/sensecap-repeater-room`
 Target PlatformIO environment: `SenseCap_Solar_repeater`
 Base: upstream-compatible MeshCore `main`
 
+## Stock MeshCore compatibility contract
+
+See [STOCK_MESHCORE_COMPATIBILITY.md](./STOCK_MESHCORE_COMPATIBILITY.md) for the explicit compatibility promise, protocol invariants, peer expectations, automated verification requirements and separately authorized physical interoperability matrix. This is a release gate: ordinary MeshCore operation must remain fully usable by unmodified stock nodes; Room is an optional additive service using the standard Room protocol.
+
 ## Objective
 
 Keep the complete upstream Repeater application and add a standard MeshCore Room Server service to it. The combined device must use one SX1262 radio, one Dispatcher, one Mesh transport engine, one packet pool/queue, and the existing Repeater main loop. It must operate without Internet access and remain compatible with unmodified MeshCore clients and repeaters.
