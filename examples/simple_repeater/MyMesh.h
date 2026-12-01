@@ -113,7 +113,8 @@ public:
     memset(guest_password, 0, sizeof(guest_password));
   }
   bool valid() const {
-    return memchr(admin_password, 0, sizeof(admin_password)) != NULL &&
+    return admin_password[0] != 0 &&
+           memchr(admin_password, 0, sizeof(admin_password)) != NULL &&
            memchr(guest_password, 0, sizeof(guest_password)) != NULL &&
            allow_read_only <= 1;
   }
