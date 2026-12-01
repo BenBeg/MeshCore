@@ -2155,6 +2155,38 @@ void MyMesh::clearStats() {
   ((SimpleMeshTables *)getTables())->resetStats();
 }
 
+bool MyMesh::handleDiagnosticCommand(char* command, char* reply) {
+  if (!command || !reply || strncmp(command, "diag ", 5) != 0) return false;
+  char* arg = command + 5;
+  if (strcmp(arg, "on") == 0) { diagnostic_live = true; strcpy(reply, "Live diagnostics ON"); }
+  else if (strcmp(arg, "off") == 0) { diagnostic_live = false; strcpy(reply, "Live diagnostics OFF"); }
+  else if (strncmp(arg, "level ", 6) == 0) {
+    int level = atoi(arg + 6);
+    if (level < DIAG_LEVEL_ERROR || level > DIAG_LEVEL_TRACE) strcpy(reply, "ERR level must be 0-4");
+    else { diagnostic_filter.minimum_level = (uint8_t)level; strcpy(reply, "OK"); }
+  } else if (strncmp(arg, "filter ", 7) == 0) {
+    strcpy(reply, setDiagnosticSubsystem(arg + 7) ? "OK" : "ERR unknown subsystem");
+  } else if (strcmp(arg, "status") == 0 || strcmp(arg, "stats") == 0) {
+    snprintf(reply, 160, "live:%s history:%u stream:%u dropped:%lu rx:%lu tx:%lu room_ok:%lu room_fail:%lu storage_fail:%lu",
+      diagnostic_live ? "on" : "off", (unsigned)diagnostic_history.size(), (unsigned)diagnostic_events.size(),
+      (unsigned long)diagnostic_events.droppedCount(), (unsigned long)diagnostic_counters.rx_packets,
+      (unsigned long)diagnostic_counters.tx_packets, (unsigned long)diagnostic_counters.room_posts_committed,
+      (unsigned long)diagnostic_counters.room_posts_failed, (unsigned long)diagnostic_counters.storage_failures);
+  } else if (strcmp(arg, "history") == 0) {
+    DiagnosticEvent event = {};
+    for (size_t i = 0; i < diagnostic_history.size(); ++i) {
+      if (diagnostic_history.get(i, event)) Serial.printf("[%lu] L%u S%u C%u a=%lu b=%lu\\n",
+        (unsigned long)event.timestamp_ms, event.level, event.subsystem, event.code,
+        (unsigned long)event.arg0, (unsigned long)event.arg1);
+    }
+    strcpy(reply, "History complete");
+  } else if (strcmp(arg, "clear") == 0) {
+    diagnostic_events.clear(); diagnostic_history.clear(); diagnostic_counters.reset();
+    strcpy(reply, "Diagnostics cleared");
+  } else strcpy(reply, "diag: on|off|level 0-4|filter name|status|history|clear");
+  return true;
+}
+
 void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply) {
   if (region_load_active) {
     if (StrHelper::isBlank(command)) {  // empty/blank line, signal to terminate 'load' operation
@@ -2244,34 +2276,6 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
       else strcpy(reply, "ERR room storage unavailable");
     }
 #endif
-  } else if (sender_timestamp == 0 && strncmp(command, "diag ", 5) == 0) {
-    char* arg = command + 5;
-    if (strcmp(arg, "on") == 0) { diagnostic_live = true; strcpy(reply, "Live diagnostics ON"); }
-    else if (strcmp(arg, "off") == 0) { diagnostic_live = false; strcpy(reply, "Live diagnostics OFF"); }
-    else if (strncmp(arg, "level ", 6) == 0) {
-      int level = atoi(arg + 6);
-      if (level < DIAG_LEVEL_ERROR || level > DIAG_LEVEL_TRACE) strcpy(reply, "ERR level must be 0-4");
-      else { diagnostic_filter.minimum_level = (uint8_t)level; strcpy(reply, "OK"); }
-    } else if (strncmp(arg, "filter ", 7) == 0) {
-      strcpy(reply, setDiagnosticSubsystem(arg + 7) ? "OK" : "ERR unknown subsystem");
-    } else if (strcmp(arg, "status") == 0 || strcmp(arg, "stats") == 0) {
-      snprintf(reply, 160, "live:%s history:%u stream:%u dropped:%lu rx:%lu tx:%lu room_ok:%lu room_fail:%lu storage_fail:%lu",
-        diagnostic_live ? "on" : "off", (unsigned)diagnostic_history.size(), (unsigned)diagnostic_events.size(),
-        (unsigned long)diagnostic_events.droppedCount(), (unsigned long)diagnostic_counters.rx_packets,
-        (unsigned long)diagnostic_counters.tx_packets, (unsigned long)diagnostic_counters.room_posts_committed,
-        (unsigned long)diagnostic_counters.room_posts_failed, (unsigned long)diagnostic_counters.storage_failures);
-    } else if (strcmp(arg, "history") == 0) {
-      DiagnosticEvent event = {};
-      for (size_t i = 0; i < diagnostic_history.size(); ++i) {
-        if (diagnostic_history.get(i, event)) Serial.printf("[%lu] L%u S%u C%u a=%lu b=%lu\n",
-          (unsigned long)event.timestamp_ms, event.level, event.subsystem, event.code,
-          (unsigned long)event.arg0, (unsigned long)event.arg1);
-      }
-      strcpy(reply, "History complete");
-    } else if (strcmp(arg, "clear") == 0) {
-      diagnostic_events.clear(); diagnostic_history.clear(); diagnostic_counters.reset();
-      strcpy(reply, "Diagnostics cleared");
-    } else strcpy(reply, "diag: on|off|level 0-4|filter name|status|history|clear");
   } else if (memcmp(command, "discover.neighbors", 18) == 0) {
     const char* sub = command + 18;
     while (*sub == ' ') sub++;
