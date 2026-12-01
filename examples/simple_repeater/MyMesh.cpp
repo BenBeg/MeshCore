@@ -1357,10 +1357,28 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       strncmp(command, "set allow.read.only ", 20) == 0) {
     RoomServerPrefs previous;
     previous.copyValuesFrom(room_prefs);
-    if (strncmp(command, "password ", 9) == 0) {
-      StrHelper::strncpy(room_prefs.admin_password, command + 9, sizeof(room_prefs.admin_password));
-    } else if (strncmp(command, "set guest.password ", 19) == 0) {
-      StrHelper::strncpy(room_prefs.guest_password, command + 19, sizeof(room_prefs.guest_password));
+    if (strncmp(command, "password ", 9) == 0 ||
+        strncmp(command, "set guest.password ", 19) == 0) {
+      bool is_admin_password = strncmp(command, "password ", 9) == 0;
+      const char* value = command + (is_admin_password ? 9 : 19);
+      size_t value_len = strlen(value);
+      bool clear_guest = !is_admin_password && strcmp(value, "none") == 0;
+      if (!clear_guest) {
+        if (value_len == 0 || value_len > 15) {
+          strcpy(reply, "ERR password must be 1-15 characters");
+          return;
+        }
+        for (size_t i = 0; i < value_len; i++) {
+          unsigned char c = (unsigned char)value[i];
+          if (c < 0x21 || c > 0x7E) {
+            strcpy(reply, "ERR password must use printable non-space ASCII");
+            return;
+          }
+        }
+      }
+      char* target = is_admin_password ? room_prefs.admin_password : room_prefs.guest_password;
+      memset(target, 0, 16);
+      if (!clear_guest) memcpy(target, value, value_len);
     } else {
       const char* value = command + 20;
       if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
