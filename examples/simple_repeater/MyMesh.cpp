@@ -1461,6 +1461,9 @@ bool MyMesh::processRoomPostQueue() {
     DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
     recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
     client->last_timestamp = pending.timestamp;
+    // Persist the replay guard with the Room ACL. The save is deferred to a
+    // later idle storage pass, never performed in this receive/commit pass.
+    room_dirty_contacts_expiry = futureMillis(5000);
   }
 
   room_storage_retry_at = 0;
