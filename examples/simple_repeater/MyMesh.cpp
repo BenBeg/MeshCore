@@ -2443,19 +2443,28 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       return true;
     }
     if (usb_menu_state.edit_field != 0) {
+      if (strcmp(command, "back") == 0) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value entry cancelled.");
+        return true;
+      }
       UsbConfigEditResult result = usbConfigStageMenuValue(
         usb_staged_config, usb_menu_state.edit_field, command);
       if (result == USB_CONFIG_EDIT_OK) {
         usb_menu_state.edit_field = 0;
         strcpy(reply, "Value staged. Select another setting, show, apply or discard.");
-      } else if (strcmp(command, "back") == 0) {
-        usb_menu_state.edit_field = 0;
-        strcpy(reply, "Value entry cancelled.");
       } else {
         strcpy(reply, "Invalid value; setting unchanged. Re-enter a valid value or type back.");
       }
       return true;
     }
+  }
+
+  if (usb_menu_state.active && usb_menu_state.page == 3 &&
+      (!room_service_enabled || !room_prefs_ready) &&
+      (strcmp(command, "apply") == 0 || strcmp(command, "discard") == 0)) {
+    strcpy(reply, "Room settings unavailable; no configuration changes applied.");
+    return true;
   }
 
   // Staging commands are handled only while the physical USB menu is active.
