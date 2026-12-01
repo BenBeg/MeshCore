@@ -36,6 +36,7 @@
 #include <helpers/RegionMap.h>
 #include <helpers/RoutingPolicy.h>
 #include <helpers/RoomPostQueueCore.h>
+#include <helpers/DiagnosticCore.h>
 #include "RateLimiter.h"
 
 #ifdef WITH_BRIDGE
@@ -143,6 +144,11 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   bool room_journal_ready, room_journal_needs_compact;
   RoomPostInfo room_posts[ROOM_MAX_UNSYNCED_POSTS];
   RoomPostQueue<ROOM_PENDING_POST_QUEUE_CAPACITY, PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> room_pending_posts;
+  DiagnosticEventQueue<16> diagnostic_events;
+  DiagnosticEventHistory<16> diagnostic_history;
+  DiagnosticFilter diagnostic_filter;
+  DiagnosticCounters diagnostic_counters;
+  bool diagnostic_live;
 #if defined(WITH_RS232_BRIDGE)
   RS232Bridge bridge;
 #elif defined(WITH_ESPNOW_BRIDGE)
@@ -172,6 +178,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   void onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx, const uint8_t* secret, uint8_t* data, size_t len);
   bool onRoomPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint8_t* secret, uint8_t* path, uint8_t path_len, uint8_t extra_type, uint8_t* extra, uint8_t extra_len);
   void roomLoop();
+  void recordDiagnostic(uint8_t level, uint8_t subsystem, uint16_t code, uint32_t arg0 = 0, uint32_t arg1 = 0);
 
   File openAppend(const char* fname);
   bool isLooped(const mesh::Packet* packet, const uint8_t max_counters[]);
@@ -240,6 +247,16 @@ public:
   void setRoomIdentity(const mesh::LocalIdentity& id) { room_id = id; }
   mesh::LocalIdentity& getRoomIdentity() { return room_id; }
   bool isRoomServiceEnabled() const { return room_service_enabled; }
+  void setDiagnosticLive(bool enabled) { diagnostic_live = enabled; }
+  bool isDiagnosticLive() const { return diagnostic_live; }
+  void setDiagnosticLevel(uint8_t level) { if (level <= DIAG_LEVEL_TRACE) diagnostic_filter.minimum_level = level; }
+  bool setDiagnosticSubsystem(const char* name);
+  bool popDiagnosticEvent(DiagnosticEvent& event) { return diagnostic_events.pop(event); }
+  size_t getDiagnosticHistoryCount() const { return diagnostic_history.size(); }
+  bool getDiagnosticHistory(size_t index, DiagnosticEvent& event) const { return diagnostic_history.get(index, event); }
+  const DiagnosticCounters& getDiagnosticCounters() const { return diagnostic_counters; }
+  uint32_t getDiagnosticDroppedEvents() const { return diagnostic_events.droppedCount(); }
+  uint32_t getDiagnosticHistoryOverwrites() const { return diagnostic_history.overwrittenCount(); }
   void onAdvertRecv(mesh::Packet* packet, const mesh::Identity& id, uint32_t timestamp, const uint8_t* app_data, size_t app_data_len);
   void onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx, const uint8_t* secret, uint8_t* data, size_t len) override;
   bool onPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint8_t* secret, uint8_t* path, uint8_t path_len, uint8_t extra_type, uint8_t* extra, uint8_t extra_len) override;
