@@ -84,6 +84,10 @@ Room-admin CLI commands:
 
 Passwords use the existing 15-character storage limit and accept printable non-space ASCII only. The Room-admin CLI rejects empty, overlength or invalid values rather than silently truncating them; `set guest.password none` clears the guest password. An unset guest password never matches an empty-password login, preventing an accidental blank-password read/write account. When read-only guest access is enabled, clients without a matching admin or guest password can connect with guest/read-only permissions. When disabled, a valid Room admin or guest password is required. These commands are handled by the Room-admin command path and do not modify Repeater credentials. Failed persistence restores the previous in-memory Room settings.
 
+## Contact-table capacity and administrator protection
+
+The shared `ClientACL` implementation evicts the least-recently-active non-administrator when a contact table is full. It never evicts an administrator. If all entries are administrators, a new login or permission addition is rejected cleanly rather than replacing an administrator or dereferencing a null slot. Four native tests cover the candidate-selection policy.
+
 ## Repeater behavior that must remain unchanged
 
 - Full existing flood and direct forwarding, duplicate suppression, route-path handling, retransmit timing, airtime budgeting, CAD and rate limiting.
