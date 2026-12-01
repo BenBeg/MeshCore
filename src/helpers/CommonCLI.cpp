@@ -296,46 +296,54 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
   char path[16];
   snprintf(path, sizeof(path), "/prefs.%u", (unsigned)target);
 
-  // Only the inactive slot may be removed. The last committed slot remains
-  // untouched until the replacement has been fully read back and parsed.
-  if (fs->exists(path) && !fs->remove(path)) return false;
-  File file = openPrefsWrite(fs, path);
-  if (!file) return false;
-
-  NodePrefsSlotHeader placeholder = {};
-  bool header_written = file.write((const uint8_t*)&placeholder, sizeof(placeholder)) == sizeof(placeholder);
-  PrefsHashStream output(file);
-  bool serialized = header_written && _prefs->saveSerial(output);
-  output.flush();
-  bool stream_ok = output.good();
-  uint32_t payload_hash = output.hash();
-  size_t payload_size = output.written();
-  file.close();
-
-  if (!header_written || !serialized || !stream_ok || payload_size == 0 ||
-      payload_size > NODE_PREFS_SLOT_MAX_PAYLOAD) return false;
-
+  size_t payload_size = 0;
+  uint32_t payload_hash = 0;
   NodePrefsSlotHeader header = {};
-  header.generation = generation;
-  header.payload_size = (uint32_t)payload_size;
-  header.payload_hash = payload_hash;
-  nodePrefsSlotSealHeader(header);
-
-  // Rewrite only the envelope after the payload has been closed. A torn
-  // header update leaves this inactive slot invalid and the old slot intact.
-  File update = openPrefsUpdate(fs, path);
-  if (!update) return false;
-  bool updated = update.seek(0) &&
-    update.write((const uint8_t*)&header, sizeof(header)) == sizeof(header);
-  update.flush();
-  update.close();
-  if (!updated) return false;
-
-  NodePrefsSlotHeader verified_header = {};
   NodePrefs verified_prefs;
-  if (!readPrefsSlot(fs, path, &verified_header, &verified_prefs) ||
-      verified_header.generation != generation) return false;
+  bool success = nodePrefsSlotCommitInactive(
+    [&]() {
+      // Only the inactive slot may be removed. The last committed slot remains
+      // untouched until the replacement has passed full readback validation.
+      return !fs->exists(path) || fs->remove(path);
+    },
+    [&]() {
+      File file = openPrefsWrite(fs, path);
+      if (!file) return false;
+      NodePrefsSlotHeader placeholder = {};
+      bool header_written = file.write((const uint8_t*)&placeholder, sizeof(placeholder)) == sizeof(placeholder);
+      PrefsHashStream output(file);
+      bool serialized = header_written && _prefs->saveSerial(output);
+      output.flush();
+      bool stream_ok = output.good();
+      payload_hash = output.hash();
+      payload_size = output.written();
+      file.close();
+      return header_written && serialized && stream_ok && payload_size > 0 &&
+             payload_size <= NODE_PREFS_SLOT_MAX_PAYLOAD;
+    },
+    [&]() {
+      header.generation = generation;
+      header.payload_size = (uint32_t)payload_size;
+      header.payload_hash = payload_hash;
+      nodePrefsSlotSealHeader(header);
 
+      // A torn header rewrite leaves this inactive slot invalid and the old
+      // committed slot intact.
+      File update = openPrefsUpdate(fs, path);
+      if (!update) return false;
+      bool updated = update.seek(0) &&
+        update.write((const uint8_t*)&header, sizeof(header)) == sizeof(header);
+      update.flush();
+      update.close();
+      return updated;
+    },
+    [&]() {
+      NodePrefsSlotHeader verified_header = {};
+      return readPrefsSlot(fs, path, &verified_header, &verified_prefs) &&
+             verified_header.generation == generation;
+    });
+
+  if (!success) return false;
   _prefs_slot = target;
   _prefs_generation = generation;
   _prefs_slot_loaded = true;
