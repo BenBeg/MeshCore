@@ -51,7 +51,19 @@ Keep the complete upstream Repeater application and add a standard MeshCore Room
 
 ## Persistent Room posts
 
-The current RAM-only cyclic queue is insufficient. Implement a bounded, recoverable append journal only after confirming the SenseCAP Solar InternalFS capacity, filesystem semantics and write endurance. Records should include a format/version marker, monotonically increasing sequence, timestamp, author public key, bounded text length/text, and integrity check. Recovery must stop safely at a truncated/corrupt tail and retain earlier valid records. Compaction must be bounded and power-loss-safe; do not erase or rewrite the only valid copy before a replacement is verified. Room-post persistence failure must not damage `_main.id`, `_room.id`, contacts, or Repeater configuration.
+Room posts are stored in a bounded two-slot journal on the dedicated 100 KiB Room ExtraFS. Records carry a versioned header, sequence, timestamp, author key, bounded text and integrity checks. Startup verifies both slots, selects the newest valid generation with wrap-safe ordering, and falls back to the other valid slot if needed. Recovery retains valid records before a damaged/truncated tail. Compaction writes and verifies a replacement generation before switching the active slot; the latest 32 posts are retained for synchronization.
+
+### Receive, commit and ACK ordering
+
+A received non-guest plain-text post is copied into a fixed-capacity queue (two pending entries). The receive callback does not write the filesystem and does not ACK the post at enqueue time. The copied item contains the author, timestamp, bounded text, ACK hash and path-hash size; no pointer to the temporary decrypted receive buffer or packet escapes the callback.
+
+The Repeater dispatcher runs before `roomLoop()`. A queued post is committed only when the radio is back in RX mode and both inbound and outbound packet queues are empty. At most one durable Room storage operation is performed per loop pass. Journal append/compaction is verified by reopening and reading back the record before the sender's replay timestamp is advanced and its attempt-specific ACK is queued. If the queue is full or storage commit fails, no ACK is sent; storage failures are retried after a five-second delay, allowing the normal client retry path to recover. This defers storage out of the synchronous receive callback, but filesystem operations themselves remain synchronous and can still occupy the main loop during a commit or compaction.
+
+Room ACL persistence is also deferred to an idle storage window and is postponed while a Room post is pending. Room filesystem failures remain isolated from Repeater InternalFS, identity, contacts and preference data.
+
+### Local Room-admin post command
+
+Use `room.post <message>` from the existing Repeater CLI or Room-admin CLI to enqueue a local Room post. The immediate response is `Queued`, not a durable-commit confirmation. The post is appended and verified later by `roomLoop()` during an idle storage window. The command reports an error if the Room service is unavailable, the message is empty, or the bounded queue is full.
 
 ## Repeater behavior that must remain unchanged
 
