@@ -177,7 +177,7 @@ TEST(UsbMenuCore, StagesRoomCredentialsWithoutExposingOrAcceptingInvalidValues) 
   EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 1, ""));
   EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 1, "1234567890123456"));
   EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 1, "contains space"));
-  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 2, "bad\\nvalue"));
+  EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 2, "bad\nvalue"));
   EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 3, "yes"));
   EXPECT_FALSE(usbRoomConfigStageMenuValue(cfg, 4, "ignored"));
   EXPECT_STREQ("new-admin", cfg.admin_password);
