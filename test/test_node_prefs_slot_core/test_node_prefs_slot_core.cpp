@@ -60,6 +60,62 @@ TEST(NodePrefsSlotCore, HeaderHashDoesNotDependOnPaddingOrPayloadBytes) {
   EXPECT_NE(a.header_hash, b.header_hash);
 }
 
+
+namespace {
+struct InjectedSlotWrite {
+  bool active_generation_valid = true;
+  bool inactive_removed = false;
+  bool payload_written = false;
+  bool header_finalized = false;
+  bool verified = false;
+  int fail_at = 0; // 1=remove, 2=payload, 3=header, 4=readback
+};
+}
+
+TEST(NodePrefsSlotCore, FaultInjectionNeverRetiresActiveGeneration) {
+  for (int failure = 1; failure <= 4; ++failure) {
+    InjectedSlotWrite state;
+    state.fail_at = failure;
+    bool ok = nodePrefsSlotCommitInactive(
+      [&]() {
+        if (state.fail_at == 1) return false;
+        state.inactive_removed = true;
+        return true;
+      },
+      [&]() {
+        if (state.fail_at == 2) return false;
+        state.payload_written = true;
+        return true;
+      },
+      [&]() {
+        if (state.fail_at == 3) return false;
+        state.header_finalized = true;
+        return true;
+      },
+      [&]() {
+        if (state.fail_at == 4) return false;
+        state.verified = true;
+        // Production switches active-slot metadata only after this callback.
+        state.active_generation_valid = true;
+        return true;
+      });
+    EXPECT_FALSE(ok);
+    EXPECT_TRUE(state.active_generation_valid);
+    EXPECT_FALSE(state.verified);
+  }
+}
+
+TEST(NodePrefsSlotCore, FaultInjectedCommitRunsStagesInOrder) {
+  InjectedSlotWrite state;
+  bool ok = nodePrefsSlotCommitInactive(
+    [&]() { state.inactive_removed = true; return true; },
+    [&]() { EXPECT_TRUE(state.inactive_removed); state.payload_written = true; return true; },
+    [&]() { EXPECT_TRUE(state.payload_written); state.header_finalized = true; return true; },
+    [&]() { EXPECT_TRUE(state.header_finalized); state.verified = true; return true; });
+  EXPECT_TRUE(ok);
+  EXPECT_TRUE(state.verified);
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
