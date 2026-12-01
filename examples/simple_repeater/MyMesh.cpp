@@ -2263,7 +2263,7 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     } else if (strcmp(arg, "history") == 0) {
       DiagnosticEvent event = {};
       for (size_t i = 0; i < diagnostic_history.size(); ++i) {
-        if (diagnostic_history.get(i, event)) Serial.printf("[%lu] L%u S%u C%u a=%lu b=%lu\\n",
+        if (diagnostic_history.get(i, event)) Serial.printf("[%lu] L%u S%u C%u a=%lu b=%lu\n",
           (unsigned long)event.timestamp_ms, event.level, event.subsystem, event.code,
           (unsigned long)event.arg0, (unsigned long)event.arg1);
       }
