@@ -2219,6 +2219,38 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
   UsbMenuAction action;
   uint8_t page = 0;
 
+  // Page 2 is a menu-driven editor: choose a setting by number, then enter
+  // its value without typing a command or setting name.
+  if (usb_menu_state.active && usb_menu_state.page == 2) {
+    if (usb_menu_state.edit_field == 0 && command[0] >= '1' &&
+        command[0] <= '5' && command[1] == 0) {
+      usb_menu_state.edit_field = (uint8_t)(command[0] - '0');
+      static const char* prompts[5] = {
+        "Enter node name:",
+        "Forwarding: enter on or off:",
+        "Local advertisement interval: enter 0 or an even number 2-240 minutes:",
+        "Flood advertisement interval: enter 0 or 3-168 hours:",
+        "Power saving: enter on or off:"
+      };
+      snprintf(reply, 160, "%s", prompts[usb_menu_state.edit_field - 1]);
+      return true;
+    }
+    if (usb_menu_state.edit_field != 0) {
+      UsbConfigEditResult result = usbConfigStageMenuValue(
+        usb_staged_config, usb_menu_state.edit_field, command);
+      if (result == USB_CONFIG_EDIT_OK) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value staged. Select another setting, show, apply or discard.");
+      } else if (strcmp(command, "back") == 0) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value entry cancelled.");
+      } else {
+        strcpy(reply, "Invalid value; setting unchanged. Re-enter a valid value or type back.");
+      }
+      return true;
+    }
+  }
+
   // Staging commands are handled only while the physical USB menu is active.
   // They are not reachable through MeshCore admin or Ethernet command paths.
   if (usb_menu_state.active) {
@@ -2240,12 +2272,14 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
     }
 
     if (strcmp(command, "discard") == 0) {
+      usb_menu_state.edit_field = 0;
       load_staged();
       strcpy(reply, "Staged edits discarded; showing current live preferences");
       return true;
     }
 
     if (strcmp(command, "apply") == 0) {
+      usb_menu_state.edit_field = 0;
       NodePrefs previous;
       previous.copyValuesFrom(_prefs);
       const bool previously_dirty = _prefs.isDirty();
@@ -2302,7 +2336,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
             room_service_enabled ? "enabled" : "disabled");
           break;
         case 2:
-          snprintf(reply, 160, "Repeater config: edit name <text>; edit repeat on|off; edit advert.interval 0|2-240 (USB lab); edit flood.advert.interval 0|3-168; edit powersaving on|off; show; apply; discard");
+          snprintf(reply, 160, "Repeater settings: 1 Name 2 Forwarding 3 Local advert 4 Flood advert 5 Power saving | show/apply/discard/back");
           break;
         case 3:
           snprintf(reply, 160, "Room: %s journal %s gen %lu posts %u bytes %lu",
@@ -2350,7 +2384,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       snprintf(reply, 160, "USB management menu closed; CLI restored");
       break;
     case USB_MENU_INVALID:
-      snprintf(reply, 160, "Unknown menu input; enter 1-9, show, edit, apply, discard, back or exit");
+      snprintf(reply, 160, "Unknown menu input; choose a page or setting number, show, apply, discard, back or exit");
       break;
     default:
       reply[0] = 0;
