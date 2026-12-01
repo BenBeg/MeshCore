@@ -87,7 +87,7 @@ struct NeighbourInfo {
 #define ROOM_MAX_POST_TEXT_LEN (160-9)
 #define ROOM_SERVER_RESPONSE_DELAY 300
 #define ROOM_TXT_ACK_DELAY 200
-#define ROOM_TX_PRIORITY 4  // lower priority than Repeater forwarding/control (queue selects the lowest value)
+#include <helpers/RoomTxPriority.h>
 #define ROOM_MAX_PENDING_TX 4
 #define ROOM_RESERVED_FREE_PACKETS 4
 #define ROOM_PENDING_POST_QUEUE_CAPACITY 2
@@ -137,7 +137,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint8_t pending_cr;
   int  matching_peer_indexes[MAX_CLIENTS];
   int  room_matching_peer_indexes[MAX_CLIENTS];
-  unsigned long room_dirty_contacts_expiry, room_next_push;
+  unsigned long room_dirty_contacts_expiry, room_next_push, room_storage_retry_at;
   uint16_t room_num_posted, room_num_post_pushes;
   int room_next_client_idx, room_next_post_idx;
   uint8_t room_post_count, room_journal_slot;
@@ -166,7 +166,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   mesh::Packet* createSelfAdvert();
   mesh::Packet* createRoomAdvert();
   bool roomAddPost(ClientInfo* client, const char* text);
-  void processRoomPostQueue();
+  bool processRoomPostQueue();
   bool roomStorePost(const mesh::Identity& author, const char* text);
   void loadRoomPosts();
   bool compactRoomPosts();
