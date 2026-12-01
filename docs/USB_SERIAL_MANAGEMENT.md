@@ -130,3 +130,18 @@ The menu is a non-blocking serial state machine layered over the existing local 
 ## Implementation status — 2026-12-01
 
 The initial fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level menu, transactional config transfer, independent Room settings, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.
+
+
+## Configuration persistence safety gate
+
+Source inspection found that the current upstream `CommonCLI::savePrefs(FILESYSTEM*)` implementation is not transactional: on NRF52/STM32 it removes `/prefs.json` before opening the replacement, and the higher-level save callback does not propagate the write result before clearing the dirty state. The USB menu must **not** use this path for user edits until a verified recoverable write strategy is implemented.
+
+Required implementation before exposing editable settings:
+- preserve the last known-good preferences file;
+- write a bounded temporary/alternate slot;
+- check serializer success, flush/close, reopen and validate the complete result;
+- only then select the new slot as active;
+- on any failure, retain the previous valid configuration and report the error;
+- add native fault-injection tests for open, short-write, verification and slot-selection failures.
+
+This is a source-inspection finding, not a claim that the current firmware has transactional preferences. Existing CLI persistence behavior is unchanged by the diagnostics work.
