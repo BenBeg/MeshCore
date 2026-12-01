@@ -2383,10 +2383,48 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
     usb_staged_config.flood_advert_interval_hours = _prefs.flood_advert_interval;
     usb_staged_config.powersaving_enabled = _prefs.powersaving_enabled ? 1 : 0;
   };
+  auto load_room_staged = [this]() {
+    memset(&usb_staged_room_config, 0, sizeof(usb_staged_room_config));
+    strncpy(usb_staged_room_config.admin_password, room_prefs.admin_password,
+            sizeof(usb_staged_room_config.admin_password) - 1);
+    strncpy(usb_staged_room_config.guest_password, room_prefs.guest_password,
+            sizeof(usb_staged_room_config.guest_password) - 1);
+    usb_staged_room_config.allow_read_only = room_prefs.allow_read_only;
+  };
 
   const bool entering_menu = !usb_menu_state.active && strcmp(command, "menu") == 0;
   UsbMenuAction action;
   uint8_t page = 0;
+
+  // Page 3 edits independent Room credentials and guest access over USB only.
+  if (usb_menu_state.active && usb_menu_state.page == 3 && room_service_enabled && room_prefs_ready) {
+    if (usb_menu_state.edit_field == 0 && command[0] >= '1' &&
+        command[0] <= '3' && command[1] == 0) {
+      usb_menu_state.edit_field = (uint8_t)(command[0] - '0');
+      static const char* prompts[3] = {
+        "Enter new Room admin password (1-15 printable characters):",
+        "Enter Room guest password (1-15 characters), or none to clear:",
+        "Allow password-free read-only guests: enter on or off:"
+      };
+      snprintf(reply, 160, "%s", prompts[usb_menu_state.edit_field - 1]);
+      return true;
+    }
+    if (usb_menu_state.edit_field != 0) {
+      if (strcmp(command, "back") == 0) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Value entry cancelled.");
+        return true;
+      }
+      if (usbRoomConfigStageMenuValue(usb_staged_room_config,
+                                      usb_menu_state.edit_field, command)) {
+        usb_menu_state.edit_field = 0;
+        strcpy(reply, "Room value staged (passwords hidden). Select another setting, show, apply or discard.");
+      } else {
+        strcpy(reply, "Invalid value; setting unchanged. Check length/characters or type back.");
+      }
+      return true;
+    }
+  }
 
   // Page 2 is a menu-driven editor: choose a setting by number, then enter
   // its value without typing a command or setting name.
@@ -2424,6 +2462,18 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
   // They are not reachable through MeshCore admin or Ethernet command paths.
   if (usb_menu_state.active) {
     if (strcmp(command, "show") == 0 || strcmp(command, "status") == 0) {
+      if (usb_menu_state.page == 3) {
+        const bool differs =
+          strcmp(usb_staged_room_config.admin_password, room_prefs.admin_password) != 0 ||
+          strcmp(usb_staged_room_config.guest_password, room_prefs.guest_password) != 0 ||
+          usb_staged_room_config.allow_read_only != room_prefs.allow_read_only;
+        snprintf(reply, 160, "Room config %s; admin=%s guest=%s read-only=%s; passwords hidden",
+          differs ? "STAGED (not applied)" : (room_prefs.isDirty() ? "LIVE (unsaved)" : "SAVED"),
+          usb_staged_room_config.admin_password[0] ? "configured" : "not set",
+          usb_staged_room_config.guest_password[0] ? "configured" : "not set",
+          usb_staged_room_config.allow_read_only ? "on" : "off");
+        return true;
+      }
       const bool differs =
         strcmp(usb_staged_config.name, _prefs.node_name) != 0 ||
         usb_staged_config.repeat_enabled != (uint8_t)(!_prefs.disable_fwd) ||
@@ -2442,13 +2492,38 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
 
     if (strcmp(command, "discard") == 0) {
       usb_menu_state.edit_field = 0;
-      load_staged();
-      strcpy(reply, "Staged edits discarded; showing current live preferences");
+      if (usb_menu_state.page == 3) {
+        load_room_staged();
+        strcpy(reply, "Staged Room edits discarded; showing current saved settings");
+      } else {
+        load_staged();
+        strcpy(reply, "Staged edits discarded; showing current live preferences");
+      }
       return true;
     }
 
     if (strcmp(command, "apply") == 0) {
       usb_menu_state.edit_field = 0;
+      if (usb_menu_state.page == 3) {
+        RoomServerPrefs previous;
+        previous.copyValuesFrom(room_prefs);
+        memset(room_prefs.admin_password, 0, sizeof(room_prefs.admin_password));
+        memset(room_prefs.guest_password, 0, sizeof(room_prefs.guest_password));
+        strncpy(room_prefs.admin_password, usb_staged_room_config.admin_password,
+                sizeof(room_prefs.admin_password) - 1);
+        strncpy(room_prefs.guest_password, usb_staged_room_config.guest_password,
+                sizeof(room_prefs.guest_password) - 1);
+        room_prefs.allow_read_only = usb_staged_room_config.allow_read_only;
+        room_prefs.markDirty();
+        if (!saveRoomSettings()) {
+          room_prefs.copyValuesFrom(previous);
+          strcpy(reply, "Room save failed; live settings rolled back and staged edits retained.");
+          return true;
+        }
+        load_room_staged();
+        strcpy(reply, "Room settings applied and saved; passwords hidden.");
+        return true;
+      }
       NodePrefs previous;
       previous.copyValuesFrom(_prefs);
       const bool previously_dirty = _prefs.isDirty();
@@ -2489,7 +2564,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
   }
 
   if (!usbMenuHandleLine(usb_menu_state, command, action, page)) return false;
-  if (entering_menu) load_staged();
+  if (entering_menu) { load_staged(); load_room_staged(); }
 
   switch (action) {
     case USB_MENU_SHOW_HOME:
@@ -2508,11 +2583,14 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
           snprintf(reply, 160, "Repeater settings: 1 Name 2 Forwarding 3 Local advert 4 Flood advert 5 Power saving | show/apply/discard/back");
           break;
         case 3:
-          snprintf(reply, 160, "Room: %s journal %s gen %lu posts %u bytes %lu",
-            room_service_enabled ? "enabled" : "disabled",
-            room_journal_ready ? "ready" : "unavailable",
-            (unsigned long)room_journal_generation,
-            (unsigned)room_post_count, (unsigned long)room_journal_size);
+          if (!room_service_enabled || !room_prefs_ready) {
+            snprintf(reply, 160, "Room settings unavailable; Room service %s", room_service_enabled ? "not ready" : "disabled");
+          } else {
+            snprintf(reply, 160, "Room: 1 Admin password 2 Guest password 3 Read-only guests | admin %s guest %s read-only %s | show/apply/discard/back",
+              usb_staged_room_config.admin_password[0] ? "configured" : "not set",
+              usb_staged_room_config.guest_password[0] ? "configured" : "not set",
+              usb_staged_room_config.allow_read_only ? "on" : "off");
+          }
           break;
         case 4:
           snprintf(reply, 160, "Access: Repeater ACL %d/%d, Room ACL %d/%d; credentials are not editable here",
