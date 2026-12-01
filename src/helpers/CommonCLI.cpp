@@ -187,6 +187,10 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
   // Preserve the historical binary migration path, but retire its source only
   // after the versioned slot has been committed and reopened successfully.
   if (fs->exists("/com_prefs")) {
+    File legacy_file = openPrefsRead(fs, "/com_prefs");
+    bool complete_legacy = legacy_file && legacy_file.size() >= 295;
+    if (legacy_file) legacy_file.close();
+    if (!complete_legacy) return;
     loadPrefsInt(fs, "/com_prefs");
     if (savePrefs(fs)) {
       if (fs->exists("/com_prefs")) fs->remove("/com_prefs");
