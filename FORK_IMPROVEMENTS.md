@@ -425,3 +425,14 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 ## Development log — USB menu simplification
 
 The USB menu no longer advertises an unimplemented backup/restore page. The former page 9 save action is now page 8, keeping navigation contiguous and removing a misleading status-only placeholder. The duplicate `edit ...` command parser was also removed in favor of the numbered setting prompts. This preserves the useful management workflow while reducing duplicate parsing logic; no Room service, Repeater protocol or radio behavior changed. CI validation is pending for the resulting branch head.
+
+
+## 2026-12-08 — Exact-head CI and resource audit verification (f246b91)
+
+- **Verified branch head:** `f246b9126c4c36ea00aa207ba67d43fc038b2c84`. The latest change removes six lines of an obsolete USB-menu parser test that still referenced the removed `usbConfigStageEdit()` function; no firmware behavior changed.
+- **PR Build Check:** [run 47998317932](https://github.com/BenBeg/MeshCore/actions/runs/47998317932) completed successfully in approximately **4m23s**, with **19/19 jobs passed**: 16 firmware targets, both stock/fork resource-audit jobs, and Native unit tests. Native suite: **127/127**; KISS suite: **8/8**.
+- Downloaded and inspected both resource artifacts from this exact run. Stock SenseCAP Repeater BIN: **365,396 B**. Combined production BIN: **402,296 B** (**+36,900 B / +10.10%**). Room-only BIN: **360,884 B**. Combined diagnostic BIN: **404,584 B**.
+- Combined production ELF sections: `.text` **400,424 B**, `.data` **1,864 B**, `.bss` **46,740 B**, linker `.heap` reserve **186,916 B**. Stock comparison: `.text` **363,528 B**, `.data` **1,860 B**, `.bss` **33,016 B**, linker `.heap` reserve **200,644 B**. Combined static `.data + .bss` is **48,604 B**, an increase of **13,728 B**; linker heap reserve is **3,728 B lower** than stock.
+- Diagnostic build adds **2,288 B** to production BIN and **56 B** to `.bss`. The runner lacked `arm-none-eabi-readelf`, so program-header/load-segment reporting was unavailable.
+- These are build/linker measurements, not runtime free-heap, fragmentation, stack high-water, queue-peak, BLE callback stack, forwarding-latency, RF, sleep-current or power measurements. No hardware was flashed and no RF test was performed. PR #1 remains open, draft and unmerged.
+- **Remaining source-level test gap:** identity-aware receive tries each matching local identity and accepts the one whose MAC authenticates; Room and Repeater peer-index maps are separate. Automated native coverage for truncated destination-hash collisions across both identities remains desirable. The source path was reviewed, but that collision case is not described as end-to-end tested.

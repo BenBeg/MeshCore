@@ -370,3 +370,17 @@ The earlier direct-record refactor of `roomStorePost()` increased its measured f
 The chunked 32-byte journal readback verifier remains in place: after restoring the staging implementation, `roomStorePost()` returned to 24 B, while the queue-processing frame remains 80 B. The diagnostic BIN is 2,288 bytes larger than production and its `.bss` is 56 bytes larger; diagnostic-only state is excluded from production.
 
 Per-function `.su` figures are individual static frame estimates, not complete call-chain or runtime stack high-water measurements. Runtime heap fragmentation, BLE callback stack, forwarding latency, queue peaks under real RF load, sleep current and power consumption remain unmeasured. No hardware was flashed and no RF testing was performed.
+
+
+## Exact-head resource audit — 2026-12-08 (f246b91)
+
+The latest exact-head artifacts are from [PR Build Check run 47998317932](https://github.com/BenBeg/MeshCore/actions/runs/47998317932), commit `f246b9126c4c36ea00aa207ba67d43fc038b2c84`. Both resource-audit jobs and all 16 firmware matrix targets passed; native tests passed 127/127 and KISS modem tests 8/8.
+
+| SenseCAP image | BIN | `.text` | `.data` | `.bss` | Linker `.heap` reserve |
+|---|---:|---:|---:|---:|---:|
+| Stock Repeater | 365,396 B | 363,528 B | 1,860 B | 33,016 B | 200,644 B |
+| Combined production | 402,296 B | 400,424 B | 1,864 B | 46,740 B | 186,916 B |
+| Combined diagnostic | 404,584 B | 402,712 B | 1,864 B | 46,796 B | 186,860 B |
+| Room-only | 360,884 B | 359,032 B | 1,844 B | 36,752 B | 196,924 B |
+
+Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.data + .bss` is **48,604 B**, an increase of **13,728 B**. Linker heap reservation is **3,728 B smaller** than stock; this is not runtime free-heap evidence. Diagnostic image adds 2,288 B of BIN and 56 B of BSS over production. The runner lacked `arm-none-eabi-readelf`, so load-segment reporting was unavailable. Runtime heap/stack, queue peaks, dispatcher delay under traffic, RF behavior and power remain unmeasured; no hardware or RF testing was performed.
