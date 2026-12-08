@@ -188,11 +188,7 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
 
 #define MIN_LOCAL_ADVERT_INTERVAL   60
 
-bool CommonCLI::savePrefsNow(bool allow_short_advert_interval) {
-  if (!allow_short_advert_interval &&
-      _prefs->advert_interval * 2 < MIN_LOCAL_ADVERT_INTERVAL) {
-    _prefs->advert_interval = 0;  // turn it off, now that device has been manually configured
-  }
+bool CommonCLI::savePrefsNow() {
   if (!_callbacks->savePrefs()) return false;
   _prefs->clearDirty();
   return true;

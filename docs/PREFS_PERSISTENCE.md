@@ -22,8 +22,13 @@ path writes `/prefs.json`; the original legacy file is retained.
 
 A save reports failure if the filesystem cannot be opened or the serializer
 reports failure. The CommonCLI callback clears the dirty flag only after the
-save callback succeeds. This is ordinary single-file persistence, not a
-transactional or power-loss-safe storage system.
+save callback succeeds. Saving does not normalize the local advertisement
+interval: the USB-only menu may persist even intervals from 2 to 58 minutes
+for controlled lab testing, while the ordinary CLI setter continues to reject
+nonzero values below 60 minutes. This also prevents unrelated later CLI saves
+from silently disabling a short interval configured through USB. This is
+ordinary single-file persistence, not a transactional or power-loss-safe
+storage system.
 
 ## Recovery expectations
 

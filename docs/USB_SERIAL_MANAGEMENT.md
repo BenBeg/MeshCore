@@ -12,7 +12,7 @@ The Repeater remains the primary application. Management, Room Server work, diag
 
 1. Use a USB-C **data** cable to connect the SenseCAP P1-Pro to the computer. A charge-only cable will power the board but will not create a serial port.
 2. Open a serial-terminal application (for example, PuTTY or Tera Term on Windows, or a serial terminal such as `screen` on macOS/Linux) and select the serial/COM device that appears when the board is connected.
-3. Set **115200 baud, 8 data bits, no parity, 1 stop bit (8N1)**. Use CR or CRLF line endings. Firmware echoes ordinary menu/CLI input but suppresses character echo during Room admin/guest password prompts. Turn **local echo off** in the terminal application as an additional precaution.
+3. Set **115200 baud, 8 data bits, no parity, 1 stop bit (8N1)**. Use CR or CRLF line endings. Firmware echoes all typed input, including Room admin/guest password characters, so the characters remain visible while typing. Turn **local echo off** in the terminal application to avoid duplicate characters.
 4. Open the port, then press Enter once if the prompt appears inactive. The firmware provides a numbered navigation menu and a number-selected staged settings editor.
 
 Port discovery:
