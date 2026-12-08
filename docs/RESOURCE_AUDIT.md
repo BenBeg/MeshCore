@@ -389,3 +389,17 @@ Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.da
 ## Documentation revision CI verification — 2026-12-08 (62c9a5d)
 
 [PR Build Check run 47999329566](https://github.com/BenBeg/MeshCore/actions/runs/47999329566) passed **19/19 jobs** on exact source revision `62c9a5d34a667bbef1badc23ac9f55017559e777`: 16 firmware targets, both resource-audit jobs, native tests (127/127) and KISS modem tests (8/8). Exact-head artifacts **16140812421** (stock) and **16139544135** (fork) were downloaded and inspected. They reproduce the prior measurements exactly: stock BIN 365,396 B; combined production BIN 402,296 B; combined diagnostic BIN 404,584 B; Room-only BIN 360,884 B. No firmware-source changes were included in this documentation-only revision. Runtime resource and RF measurements remain outstanding.
+
+
+## Exact-head resource audit — 2026-12-08 (b5e2953)
+
+[PR Build Check run 48000955809](https://github.com/BenBeg/MeshCore/actions/runs/48000955809) passed **19/19 jobs** on source revision `b5e2953ffe8cdb44228a099d3312243c59f557a1`. Exact-head artifacts: stock report **16141541012**, fork report **16141781012**.
+
+| SenseCAP image | BIN | `.text` | `.data` | `.bss` | Linker `.heap` reserve |
+|---|---:|---:|---:|---:|---:|
+| Stock Repeater | 365,396 B | 363,528 B | 1,860 B | 33,016 B | 200,644 B |
+| Combined production | 402,360 B | 400,488 B | 1,864 B | 46,740 B | 186,916 B |
+| Combined diagnostic | 404,648 B | 402,776 B | 1,864 B | 46,796 B | 186,860 B |
+| Room-only | 360,948 B | 359,096 B | 1,844 B | 36,752 B | 196,924 B |
+
+Combined production is **36,964 B (+10.12%)** larger than stock. Static `.data + .bss` is **48,604 B**, +**13,728 B**. The linker heap reservation is 3,728 B lower than stock; it is not a runtime free-heap measurement. The identity selector adds 64 B to production BIN and does not change production `.data` or `.bss`. Runtime heap/stack, queue peaks, forwarding latency, RF behavior and power remain unmeasured.
