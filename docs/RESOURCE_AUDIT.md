@@ -274,3 +274,47 @@ For a manual run outside a PR update, use GitHub Actions `workflow_dispatch` wit
 - The source-level reduction in simultaneous local storage is approximately one `RoomPostInfo` object (expected 196 bytes on the target layout) compared with the original implementation. The intermediate text staging buffer was also eliminated; the final implementation does not allocate a second 152-byte text array.
 - This is a stack-footprint optimization only; it does not reduce static `.bss`, change the Room post cache capacity, alter journal format, or change ACK/durability ordering. The cache slot is still updated only after the journal append is verified.
 - Exact-head compiler `.su` output and the full native + firmware/resource matrix are required to measure the actual frame change and validate all target builds. No hardware flashing or RF testing.
+
+## 2026-12-08 — Room post cache optimization: responsiveness gate
+
+### Current scheduler finding
+
+The proposed journal-backed, metadata-only post cache is **not approved for implementation under the current cooperative scheduler**.
+
+The source call path is:
+
+1. `MyMesh::loop()` calls `mesh::Mesh::loop()` first, then calls `roomLoop()`.
+2. `mesh::Mesh::loop()` delegates to `Dispatcher::loop()`.
+3. `Dispatcher::loop()` polls the radio, drains one eligible inbound packet, checks receive state, and schedules outbound traffic.
+4. `roomLoop()` then performs Room work synchronously on the same main-loop thread.
+
+The existing `roomStorageWindowOpen()` check requires RX mode and empty inbound/outbound queues before Room storage work begins. This is useful scheduling discipline, but it is only a point-in-time check: a packet can arrive after the check, while a filesystem operation is running. A synchronous journal read, write, or compaction therefore delays the next call to `Dispatcher::loop()` and can delay radio polling/packet processing.
+
+The current Room post queue correctly avoids filesystem writes inside the synchronous packet receive callback. It does not make the later storage operation non-blocking.
+
+### Why a lazy journal-backed cache is rejected for now
+
+Replacing 32 full post entries with metadata and journal offsets would save several KB of fixed RAM, but it would introduce journal reads into Room operations that currently use in-memory text:
+
+- Sending a retained post to a Room client.
+- Comparing a new/retried post against retained content to enforce timestamp/content replay rules.
+- Rebuilding or compacting the journal from retained history.
+
+Even if each read were limited to one record per loop pass, it would still be synchronous work on the same thread that must call the Repeater Dispatcher again. A full duplicate scan could require multiple record reads. The current code does not provide an independent storage worker, asynchronous filesystem API, or demonstrated concurrency-safe access model that would isolate those reads from radio scheduling.
+
+**Decision:** keep the existing in-memory Room post cache. Do not add journal-backed reads to the live Room loop merely to reduce static RAM.
+
+### Re-entry criteria for a future design
+
+Revisit this optimization only if one of these architectures is proven on the SenseCAP target:
+
+- A dedicated storage worker can perform bounded journal operations independently of the Dispatcher, with a documented thread-safe filesystem/flash access model and bounded queueing; or
+- A storage design can supply all Room post text without synchronous journal access in the Dispatcher/Room main-loop thread.
+
+Any future implementation must preserve the 32-post history, 151-byte text limit, author/sequence/timestamp/origin metadata, duplicate/replay checks, v1 journal migration, valid-tail recovery, two-slot compaction semantics, and durable-write-before-ACK ordering.
+
+Acceptance must include measured worst-case Dispatcher loop gaps and packet-forwarding latency under concurrent Room history, post commits, and compaction, plus native fault-injection and the full firmware/resource matrix. Build-time success alone is not proof of responsiveness. No RF or hardware testing is authorized by this documentation change.
+
+### Next resource-optimization direction
+
+Continue with candidates that do not introduce filesystem reads into the Repeater scheduling path. Audit the separate Room ACL representation and other fixed-memory duplication first. Any capacity reduction or public MeshCore behavior change remains out of scope; quantify the achievable savings and compatibility cost before editing code.
