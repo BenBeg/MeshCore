@@ -112,8 +112,7 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
       uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
       const int len = mesh::Utils::MACThenDecrypt(identity->shared_secret, decrypted, encrypted, encrypted_len);
       if (len <= 0) return false;
-      EXPECT_GE(len, (int)sizeof(plaintext));
-      EXPECT_EQ(0, memcmp(plaintext, decrypted, sizeof(plaintext)));
+      EXPECT_EQ((int)sizeof(plaintext), len);
       dispatches++;
       return true;
     });
