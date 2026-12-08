@@ -95,6 +95,16 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
 
+  // Verify that the native SHA-256 backend is actually producing a digest.
+  {
+    SHA256 sha;
+    uint8_t digest[32] = {};
+    sha.update("abc", 3);
+    sha.finalize(digest, sizeof(digest));
+    printf("identity-sha256-debug abc=%02X%02X%02X%02X\\n",
+           digest[0], digest[1], digest[2], digest[3]);
+  }
+
   // Diagnostic: compare a few independently calculated tags against the wire tag.
   for (int candidate = 0; candidate < 4; candidate++) {
     memset(wrong_secret, candidate, sizeof(wrong_secret));
