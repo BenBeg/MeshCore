@@ -130,10 +130,10 @@ TEST(UsbMenuCore, RejectsInvalidOrOutOfRangeStagedValuesWithoutMutation) {
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit name "));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit repeat yes"));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit powersaving 1"));
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 1"));
-  EXPECT_EQ(1, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 3"));
-  EXPECT_EQ(3, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 2"));
+  EXPECT_EQ(2, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 3"));
+  EXPECT_EQ(2, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 61"));
   EXPECT_EQ(3, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 241"));
@@ -151,10 +151,10 @@ TEST(UsbMenuCore, MenuValuesStageAdvertisementIntervalWithoutEditCommand) {
   EXPECT_EQ(2, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "0"));
   EXPECT_EQ(0, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "1"));
-  EXPECT_EQ(1, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "3"));
-  EXPECT_EQ(3, cfg.advert_interval_minutes);
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "1"));
+  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "3"));
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "4"));
+  EXPECT_EQ(4, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "61"));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "241"));
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 2, "off"));
@@ -163,23 +163,24 @@ TEST(UsbMenuCore, MenuValuesStageAdvertisementIntervalWithoutEditCommand) {
   EXPECT_EQ(1, cfg.powersaving_enabled);
 }
 
-TEST(UsbMenuCore, AcceptsEveryShortAdvertisementIntervalForUsbLabUse) {
+TEST(UsbMenuCore, AcceptsEvenAdvertisementIntervalsAndRejectsOddValues) {
   UsbRepeaterConfig cfg = {};
-  for (uint8_t minutes = 1; minutes < 60; ++minutes) {
-    char value[4];
-    snprintf(value, sizeof(value), "%u", (unsigned)minutes);
-    EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, value))
-      << "interval " << (unsigned)minutes << " minutes";
-    EXPECT_EQ(minutes, cfg.advert_interval_minutes);
-  }
   EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "0"));
   EXPECT_EQ(0, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "60"));
-  EXPECT_EQ(60, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "61"));
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "240"));
-  EXPECT_EQ(240, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, "241"));
+  for (unsigned minutes = 2; minutes <= 240; minutes += 2) {
+    char value[4];
+    snprintf(value, sizeof(value), "%u", minutes);
+    EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, value))
+      << "interval " << minutes << " minutes";
+    EXPECT_EQ(minutes, cfg.advert_interval_minutes);
+  }
+  const unsigned odd_values[] = {1, 3, 59, 61, 239, 241};
+  for (unsigned minutes : odd_values) {
+    char value[4];
+    snprintf(value, sizeof(value), "%u", minutes);
+    EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageMenuValue(cfg, 3, value))
+      << "interval " << minutes << " minutes";
+  }
 }
 
 TEST(UsbMenuCore, StagesRoomCredentialsWithoutExposingOrAcceptingInvalidValues) {

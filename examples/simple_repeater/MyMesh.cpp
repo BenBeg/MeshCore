@@ -2293,7 +2293,7 @@ void MyMesh::sendSelfAdvertisement(int delay_millis, bool flood) {
 }
 
 void MyMesh::updateAdvertTimer() {
-  const uint8_t advert_interval_minutes = _prefs.getLocalAdvertIntervalMinutes();
+  const uint8_t advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
   if (advert_interval_minutes > 0) {
     next_local_advert = futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000);
 #if defined(ROOM_EXTRA_FS)
@@ -2466,7 +2466,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
     memset(&usb_staged_config, 0, sizeof(usb_staged_config));
     strncpy(usb_staged_config.name, _prefs.node_name, sizeof(usb_staged_config.name) - 1);
     usb_staged_config.repeat_enabled = _prefs.disable_fwd ? 0 : 1;
-    usb_staged_config.advert_interval_minutes = _prefs.getLocalAdvertIntervalMinutes();
+    usb_staged_config.advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
     usb_staged_config.flood_advert_interval_hours = _prefs.flood_advert_interval;
     usb_staged_config.powersaving_enabled = _prefs.powersaving_enabled ? 1 : 0;
   };
@@ -2522,7 +2522,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       static const char* prompts[5] = {
         "Enter node name:",
         "Forwarding: enter on or off:",
-        "Local advertisement interval: enter 0, 1-59, or an even number 60-240 minutes:",
+        "Local advertisement interval: enter 0 or an even number 2-240 minutes:",
         "Flood advertisement interval: enter 0 or 3-168 hours:",
         "Power saving: enter on or off:"
       };
@@ -2627,13 +2627,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       strncpy(_prefs.node_name, usb_staged_config.name, sizeof(_prefs.node_name) - 1);
       _prefs.node_name[sizeof(_prefs.node_name) - 1] = 0;
       _prefs.disable_fwd = usb_staged_config.repeat_enabled ? 0 : 1;
-      if (usb_staged_config.advert_interval_minutes < 60) {
-        _prefs.usb_advert_interval_minutes = usb_staged_config.advert_interval_minutes;
-        _prefs.advert_interval = 0;
-      } else {
-        _prefs.usb_advert_interval_minutes = 0;
-        _prefs.advert_interval = (uint8_t)(usb_staged_config.advert_interval_minutes / 2);
-      }
+      _prefs.advert_interval = (uint8_t)(usb_staged_config.advert_interval_minutes / 2);
       _prefs.flood_advert_interval = usb_staged_config.flood_advert_interval_hours;
       _prefs.powersaving_enabled = usb_staged_config.powersaving_enabled ? 1 : 0;
       _prefs.markDirty();

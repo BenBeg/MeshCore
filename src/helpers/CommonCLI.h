@@ -33,7 +33,6 @@ public:
   int8_t tx_power_dbm = 0;
   uint8_t disable_fwd = 0;
   uint8_t advert_interval = 0;       // stock interval, minutes / 2
-  uint8_t usb_advert_interval_minutes = 0; // USB lab override, 1-59 minutes; 0 uses stock interval
   uint8_t flood_advert_interval = 0; // hours
   float rx_delay_base = 0;
   float tx_delay_factor = 0;
@@ -213,7 +212,6 @@ protected:
     def("guest", guest_password, sizeof(guest_password));
     def("owner", owner_info, sizeof(owner_info));
     def("adv_int", advert_interval);
-    def("usb_adv_int", usb_advert_interval_minutes);
     def("f_adv_int", flood_advert_interval);
     def("lat", node_lat);
     def("lon", node_lon);
@@ -243,7 +241,7 @@ public:
     node_lat = src.node_lat; node_lon = src.node_lon;
     memcpy(password, src.password, sizeof(password));
     freq = src.freq; tx_power_dbm = src.tx_power_dbm; disable_fwd = src.disable_fwd;
-    advert_interval = src.advert_interval; usb_advert_interval_minutes = src.usb_advert_interval_minutes;
+    advert_interval = src.advert_interval;
     flood_advert_interval = src.flood_advert_interval;
     rx_delay_base = src.rx_delay_base; tx_delay_factor = src.tx_delay_factor;
     memcpy(guest_password, src.guest_password, sizeof(guest_password));
@@ -263,11 +261,6 @@ public:
     loop_detect = src.loop_detect; cad_enabled = src.cad_enabled;
     custom.copyValuesFrom(src.custom);
     clearDirty();
-  }
-
-  uint8_t getLocalAdvertIntervalMinutes() const {
-    return (usb_advert_interval_minutes > 0 && usb_advert_interval_minutes < 60)
-      ? usb_advert_interval_minutes : (uint8_t)(advert_interval * 2);
   }
 
   CommonRadioPrefs* getRadioPrefs() { return &radio; }

@@ -128,7 +128,7 @@ inline UsbConfigEditResult usbConfigStageEdit(UsbRepeaterConfig& config,
   if (strncmp(line, "edit advert.interval ", 21) == 0) {
     unsigned value = 0;
     if (!usbConfigParseUnsigned(line + 21, 0, 240, value) ||
-        (value >= 60 && (value & 1))) return USB_CONFIG_EDIT_INVALID;
+        (value != 0 && (value & 1))) return USB_CONFIG_EDIT_INVALID;
     config.advert_interval_minutes = (uint8_t)value;
     return USB_CONFIG_EDIT_OK;
   }
@@ -165,7 +165,7 @@ inline UsbConfigEditResult usbConfigStageMenuValue(UsbRepeaterConfig& config,
   if (field == 3) {
     unsigned parsed = 0;
     if (!usbConfigParseUnsigned(value, 0, 240, parsed) ||
-        (parsed >= 60 && (parsed & 1))) return USB_CONFIG_EDIT_INVALID;
+        (parsed != 0 && (parsed & 1))) return USB_CONFIG_EDIT_INVALID;
     config.advert_interval_minutes = (uint8_t)parsed;
     return USB_CONFIG_EDIT_OK;
   }
