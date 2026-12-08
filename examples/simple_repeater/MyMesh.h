@@ -131,6 +131,7 @@ struct RoomPostInfo {
   mesh::Identity author;
   uint32_t sequence;
   uint32_t post_timestamp;
+  uint32_t origin_timestamp;
   char text[ROOM_MAX_POST_TEXT_LEN + 1];
 };
 
@@ -204,9 +205,9 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   int handleRequest(ClientInfo* sender, uint32_t sender_timestamp, uint8_t* payload, size_t payload_len);
   mesh::Packet* createSelfAdvert();
   mesh::Packet* createRoomAdvert();
-  bool roomAddPost(ClientInfo* client, const char* text);
+  bool roomAddPost(ClientInfo* client, const char* text, uint32_t origin_timestamp);
   bool processRoomPostQueue();
-  bool roomStorePost(const mesh::Identity& author, const char* text);
+  bool roomStorePost(const mesh::Identity& author, const char* text, uint32_t origin_timestamp = 0);
   void loadRoomPosts();
   bool loadRoomSettings();
   bool saveRoomSettings();
