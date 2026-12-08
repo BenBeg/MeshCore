@@ -59,6 +59,8 @@ TEST(RoomPostQueue, PeekDiscardAndRotatePreserveFifoWithoutChangingEntries) {
 
   Entry out = {};
   ASSERT_TRUE(queue.pop(out));
+  EXPECT_STREQ("third", out.text);
+  ASSERT_TRUE(queue.pop(out));
   EXPECT_STREQ("first", out.text);
   EXPECT_TRUE(queue.empty());
   EXPECT_EQ(nullptr, queue.front());
