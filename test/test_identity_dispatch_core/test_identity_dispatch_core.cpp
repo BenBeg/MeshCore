@@ -93,7 +93,7 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
     0x20, 0x52, 0x6F, 0x6F, 0x6D, 0x20, 0x76, 0x31
   };
   uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
-  const int encrypted_len = Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
+  const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
 
   CryptoIdentityCandidate identities[] = {
@@ -110,7 +110,7 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
     [&](CryptoIdentityCandidate* identity) {
       authentication_attempts++;
       uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
-      const int len = Utils::MACThenDecrypt(identity->shared_secret, decrypted, encrypted, encrypted_len);
+      const int len = mesh::Utils::MACThenDecrypt(identity->shared_secret, decrypted, encrypted, encrypted_len);
       if (len <= 0) return false;
       EXPECT_GE(len, (int)sizeof(plaintext));
       EXPECT_EQ(0, memcmp(plaintext, decrypted, sizeof(plaintext)));
@@ -132,7 +132,7 @@ TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
     0x20, 0x52, 0x6F, 0x6F, 0x6D, 0x20, 0x76, 0x31
   };
   uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
-  const int encrypted_len = Utils::encryptThenMAC(secret, encrypted, plaintext, sizeof(plaintext));
+  const int encrypted_len = mesh::Utils::encryptThenMAC(secret, encrypted, plaintext, sizeof(plaintext));
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
   encrypted[0] ^= 0x01;  // corrupt the transmitted MAC
 
@@ -145,7 +145,7 @@ TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
     [&](CryptoIdentityCandidate* candidate) {
       authentication_attempts++;
       uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
-      return Utils::MACThenDecrypt(candidate->shared_secret, decrypted, encrypted, encrypted_len) > 0;
+      return mesh::Utils::MACThenDecrypt(candidate->shared_secret, decrypted, encrypted, encrypted_len) > 0;
     });
 
   EXPECT_EQ(-1, selected);
