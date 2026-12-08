@@ -2657,7 +2657,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
   switch (action) {
     case USB_MENU_SHOW_HOME:
       snprintf(reply, 160,
-        "P1-Pro menu: 1 System 2 Repeater config 3 Room 4 Access 5 Storage 6 Power 7 Diagnostics 8 Backup 9 Save | show/edit/apply/discard/back/exit");
+        "P1-Pro menu: 1 System 2 Repeater config 3 Room 4 Access 5 Storage 6 Power 7 Diagnostics 8 Save | show/apply/discard/back/exit");
       break;
     case USB_MENU_SHOW_PAGE:
       switch (page) {
@@ -2700,13 +2700,10 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
           snprintf(reply, 160, "Diagnostics: diag status/on/off/level/filter/history/clear");
           break;
         case 8:
-          snprintf(reply, 160, "Backup/restore is not implemented yet; secrets are never exported");
-          break;
-        case 9:
           snprintf(reply, 160, "Use apply to save staged Repeater settings; save writes current live preferences");
           break;
         default:
-          snprintf(reply, 160, "Invalid page; enter 1-9, back, help or exit");
+          snprintf(reply, 160, "Invalid page; enter 1-8, back, help or exit");
           break;
       }
       break;
