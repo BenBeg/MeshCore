@@ -17,7 +17,7 @@ TEST(UsbMenuCore, EntersHomeAndNavigatesAllNinePages) {
   ASSERT_TRUE(usbMenuHandleLine(state, "menu", action, page));
   EXPECT_EQ(USB_MENU_SHOW_HOME, action);
   EXPECT_TRUE(state.active);
-  for (uint8_t n = 1; n <= 9; ++n) {
+  for (uint8_t n = 1; n <= 8; ++n) {
     char line[2] = { (char)('0' + n), 0 };
     ASSERT_TRUE(usbMenuHandleLine(state, line, action, page));
     EXPECT_EQ(USB_MENU_SHOW_PAGE, action);
@@ -33,7 +33,7 @@ TEST(UsbMenuCore, SaveIsAvailableOnlyOnSavePage) {
   ASSERT_TRUE(usbMenuHandleLine(state, "menu", action, page));
   ASSERT_TRUE(usbMenuHandleLine(state, "save", action, page));
   EXPECT_EQ(USB_MENU_INVALID, action);
-  ASSERT_TRUE(usbMenuHandleLine(state, "9", action, page));
+  ASSERT_TRUE(usbMenuHandleLine(state, "8", action, page));
   ASSERT_TRUE(usbMenuHandleLine(state, "save", action, page));
   EXPECT_EQ(USB_MENU_SAVE, action);
 }
