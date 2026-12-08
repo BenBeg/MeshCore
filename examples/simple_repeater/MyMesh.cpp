@@ -2631,7 +2631,9 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       _prefs.powersaving_enabled = usb_staged_config.powersaving_enabled ? 1 : 0;
       _prefs.markDirty();
 
-      if (!_cli.savePrefsNow()) {
+      // The USB-only menu intentionally permits 2-58 minute lab intervals.
+      // Do not apply the stock CLI's 60-minute minimum to this explicit path.
+      if (!_cli.savePrefsNow(true)) {
         _prefs.copyValuesFrom(previous);
         if (previously_dirty) _prefs.markDirty();
         strcpy(reply, "Save failed; live settings rolled back and staged edits retained. Retry apply or discard.");
