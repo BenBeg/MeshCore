@@ -399,3 +399,12 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Both resource artifacts were uploaded successfully: `sensecap-stock-repeater-resource-report` and `sensecap-fork-resource-reports`. Their artifact records identify the same exact branch SHA. The build-size measurements recorded above remain the latest inspected numeric measurements; run #242 confirms the audit builds and artifact capture pass again on `69a0dd9`.
 - This closes the earlier native-test CI gap: native tests are now part of the PR Build Check itself, and have passed on the current branch head. Do not confuse this CI result with hardware/runtime validation.
 - Runtime heap fragmentation, task/BLE stack high-water, packet/queue peaks, radio forwarding latency, sleep behavior and power consumption remain unmeasured. No hardware was flashed and no RF test was performed. PR #1 remains draft and unmerged.
+
+
+## 2026-12-08 — Resource optimization phase started
+
+- Established the exact pre-optimization SenseCAP baseline from PR Build Check run 47977429552 on SHA `69a0dd9523c27a2d39d8b64810a68b3c156ad110`: combined production ELF `.text` 401,368 B, `.data` 1,864 B, `.bss` 46,932 B and linker `.heap` reserve 186,724 B. Native CI on that baseline passed 126/126 native and 8/8 KISS modem tests.
+- Source audit identified two peer-index arrays storing only ACL indexes. Changed both from 32-bit `int` to `uint8_t`, guarded by `static_assert(MAX_CLIENTS <= 255)`. With default `MAX_CLIENTS=32`, expected static RAM reduction is 192 B. This is a calculated expectation, not yet a measured saving.
+- Added the optimization baseline, candidate ranking and acceptance criteria to `docs/RESOURCE_AUDIT.md`. Next candidates are the Room post cache, separate Room ACL capacity/layout, packet-pool sizing (only after peak-occupancy evidence), and USB/menu state.
+- Latest branch/PR head is `733953664a080b26bce20e7aa6d233829f02deec`. GitHub currently reports no check runs for this SHA; the byte-sized index change is therefore **not yet CI-verified**. Do not claim it builds or that the 192 B saving is confirmed until a fresh exact-head run and resource report complete.
+- No protocol, ACL capacity, persistence format, Room history limit, packet pool size, hardware, or RF behavior was intentionally changed. PR #1 remains draft.
