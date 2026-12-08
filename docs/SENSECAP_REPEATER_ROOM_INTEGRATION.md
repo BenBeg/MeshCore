@@ -1,6 +1,6 @@
 # SenseCAP Solar Repeater + Room Server Integration
 
-Status: implementation is in progress; latest-head firmware verification is pending. Native unit tests passed on earlier commit `b082231e55112752d29b6f843ca427b7e321dac2`. Its full build matrix exposed a compile error in the Room USB settings apply path (direct call to protected `ConfigSerializer::markDirty()`); the code was corrected with a public `RoomServerPrefs::markChanged()` wrapper. A subsequent reliability review added prompt deferred persistence for Room client replay timestamps, strict Room-admin password validation (including an explicit `none` command to clear the guest password), and administrator-safe ACL eviction. An unset guest password cannot authenticate an empty-password login. USB and Room-admin CLI now share the same password-validation helper, with four native tests covering the helper rules and existing USB-menu tests covering staged credential edits. Current branch head is `e593c58aa14c19085541114991c7b60dd06182ce`; no CI result is associated with this exact head yet. Hardware validation remains outstanding.
+Status: implementation is in progress; latest-head firmware verification is pending. Native unit tests passed on earlier commit `b082231e55112752d29b6f843ca427b7e321dac2`. Its full build matrix exposed a compile error in the Room USB settings apply path (direct call to protected `ConfigSerializer::markDirty()`); the code was corrected with a public `RoomServerPrefs::markChanged()` wrapper. A subsequent reliability review added prompt deferred persistence for Room client replay timestamps, strict Room-admin password validation (including an explicit `none` command to clear the guest password), and administrator-safe ACL eviction. An unset guest password cannot authenticate an empty-password login. USB and Room-admin CLI now share the same password-validation helper, with four native tests covering the helper rules and existing USB-menu tests covering staged credential edits. Latest-head firmware verification remains pending; exact branch SHA and CI status are tracked in the project conversation. Hardware validation remains outstanding.
 
 **Bench protocol:** see [Three-Device Lab Protocol](./THREE_DEVICE_LAB_PROTOCOL.md) for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.
 
@@ -29,6 +29,14 @@ Keep the complete upstream Repeater application and add a standard MeshCore Room
 - Repeater discovery currently responds only as `ADV_TYPE_REPEATER`; combined firmware must also support standard Room discovery as `ADV_TYPE_ROOM`.
 - Dispatcher selects one outbound packet by priority from one queue. The shared packet manager therefore provides the correct single radio scheduler, but Room service work must be bounded and use lower priority than Repeater forwarding/control traffic.
 - `IdentityStore` stores files as `<dir>/<name>.id`; the Repeater and Room identities are `_main.id` and `_room.id`. On NRF52, `save()` removes the target before opening it for write, so it is not an atomic replacement operation. Boot now verifies first-time identity writes by reading them back, refuses to replace an existing unreadable Repeater identity, and preserves an unreadable Room identity while falling back to Repeater-only mode.
+
+## Room journal format and retry recovery
+
+The Room journal uses format version 2. Each durable post stores both its server publication timestamp and the originating Room client's timestamp. On a sender retry, the deferred commit worker checks retained journal records for the same author and origin timestamp: identical content is treated as an already-committed post and the replay guard can advance without appending a duplicate; different content reusing that timestamp is rejected without an ACK. The origin timestamp is preserved through journal compaction.
+
+Version 1 journals remain readable. Their existing posts are loaded with no origin timestamp, and the next successful compaction rewrites them in version 2. If a legacy journal cannot be validated, normal fail-closed recovery remains in effect; existing files are not silently replaced.
+
+Retry lookup is bounded by the retained Room journal history (default 32 posts). It closes the normal commit-before-ACL-save reboot window while the committed post remains in retained history; it does not claim indefinite deduplication after a post ages out of that history.
 
 ## Identity and packet-routing design
 
