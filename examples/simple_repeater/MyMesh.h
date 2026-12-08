@@ -173,8 +173,11 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   float pending_bw;
   uint8_t pending_sf;
   uint8_t pending_cr;
-  int  matching_peer_indexes[MAX_CLIENTS];
-  int  room_matching_peer_indexes[MAX_CLIENTS];
+  // Peer indexes are bounded by MAX_CLIENTS (32 by default); uint8_t is
+  // sufficient and saves 192 bytes across both Repeater and Room lookup tables.
+  static_assert(MAX_CLIENTS <= 255, "Peer index storage requires MAX_CLIENTS <= 255");
+  uint8_t matching_peer_indexes[MAX_CLIENTS];
+  uint8_t room_matching_peer_indexes[MAX_CLIENTS];
   unsigned long room_dirty_contacts_expiry, room_next_push, room_storage_retry_at;
   uint16_t room_num_posted, room_num_post_pushes;
   int room_next_client_idx, room_next_post_idx;
