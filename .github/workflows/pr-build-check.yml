@@ -17,7 +17,13 @@ on:
       - 'variants/**'
       - 'platformio.ini'
       - '.github/workflows/pr-build-check.yml'
-
+  workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: 'Run the complete cross-platform build matrix'
+        required: true
+        type: boolean
+        default: true
 jobs:
   build:
     runs-on: ubuntu-latest
