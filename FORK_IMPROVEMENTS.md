@@ -436,3 +436,12 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Diagnostic build adds **2,288 B** to production BIN and **56 B** to `.bss`. The runner lacked `arm-none-eabi-readelf`, so program-header/load-segment reporting was unavailable.
 - These are build/linker measurements, not runtime free-heap, fragmentation, stack high-water, queue-peak, BLE callback stack, forwarding-latency, RF, sleep-current or power measurements. No hardware was flashed and no RF test was performed. PR #1 remains open, draft and unmerged.
 - **Remaining source-level test gap:** identity-aware receive tries each matching local identity and accepts the one whose MAC authenticates; Room and Repeater peer-index maps are separate. Automated native coverage for truncated destination-hash collisions across both identities remains desirable. The source path was reviewed, but that collision case is not described as end-to-end tested.
+
+
+## 2026-12-08 — Documentation revision CI verification (62c9a5d)
+
+- **Exact source revision:** `62c9a5d34a667bbef1badc23ac9f55017559e777`. This commit updated only project verification/resource documentation; no firmware source changed relative to `f246b91`.
+- **PR Build Check:** [run 47999329566](https://github.com/BenBeg/MeshCore/actions/runs/47999329566) completed successfully in approximately **4m33s**, with **19/19 jobs passed**: all 16 firmware targets, both resource-audit jobs, and native tests. Native suite: **127/127**; KISS modem suite: **8/8**.
+- Both exact-head resource artifacts were downloaded and inspected: `sensecap-stock-repeater-resource-report` (artifact **16140812421**) and `sensecap-fork-resource-reports` (artifact **16139544135**). Measurements are unchanged from the immediately preceding source revision: stock BIN **365,396 B**; combined production BIN **402,296 B** (+36,900 B / +10.10%); Room-only BIN **360,884 B**; combined diagnostic BIN **404,584 B**. Combined production `.data + .bss` is **48,604 B**; linker `.heap` reserve **186,916 B**.
+- The diagnostic image and all builds pass CI. Runtime heap/stack high-water, queue peaks under RF load, actual forwarding latency, physical interoperability, sleep current and power remain unmeasured. No hardware was flashed and no RF test was performed.
+- Automated identity-selection tests for truncated destination-hash collisions remain a known gap. Source inspection shows identity-specific ACL lookup followed by MAC authentication and one-service dispatch, but this case is not yet covered by a dedicated native integration test.

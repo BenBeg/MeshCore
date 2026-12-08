@@ -86,7 +86,7 @@ If a device exposes no useful serial output, capture the app's event/status scre
 
 ### Resource-audit serial capture (diagnostic image only)
 
-The CI-verified diagnostic image is built by the opt-in PlatformIO environment `SenseCap_Solar_repeater_resource_audit` with `RESOURCE_AUDIT=1`. Obtain the exact artifact from PR Build Check run [46101835937](https://github.com/BenBeg/MeshCore/actions/runs/46101835937), and record the artifact's source SHA (`5f202e9a65733157014da08eedcb86660f7b0edf`). Do not confuse this diagnostic image with the production firmware; use the production image for the final functional acceptance run after the diagnostic investigation.
+The exact-head diagnostic image is built by the opt-in PlatformIO environment `SenseCap_Solar_repeater_resource_audit` with `RESOURCE_AUDIT=1`. Obtain the artifact `sensecap-fork-resource-reports` (artifact ID **16139544135**) from PR Build Check run [47999329566](https://github.com/BenBeg/MeshCore/actions/runs/47999329566), source revision `62c9a5d34a667bbef1badc23ac9f55017559e777`. Do not confuse this diagnostic image with production firmware; use the production image for the final functional acceptance run after the diagnostic investigation.
 
 At 115200 baud, save the complete boot output and then capture the periodic `RESOURCE_RUNTIME` lines. The first sample is scheduled around 10 seconds after boot; subsequent samples are approximately 60 seconds apart. Fields include uptime, free packet count, peak packet use, current/peak TX queue, peak delayed-RX queue, loop-task minimum-ever free stack bytes, and newlib aggregate heap arena/used/free totals.
 

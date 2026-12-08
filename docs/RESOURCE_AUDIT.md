@@ -384,3 +384,8 @@ The latest exact-head artifacts are from [PR Build Check run 47998317932](https:
 | Room-only | 360,884 B | 359,032 B | 1,844 B | 36,752 B | 196,924 B |
 
 Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.data + .bss` is **48,604 B**, an increase of **13,728 B**. Linker heap reservation is **3,728 B smaller** than stock; this is not runtime free-heap evidence. Diagnostic image adds 2,288 B of BIN and 56 B of BSS over production. The runner lacked `arm-none-eabi-readelf`, so load-segment reporting was unavailable. Runtime heap/stack, queue peaks, dispatcher delay under traffic, RF behavior and power remain unmeasured; no hardware or RF testing was performed.
+
+
+## Documentation revision CI verification — 2026-12-08 (62c9a5d)
+
+[PR Build Check run 47999329566](https://github.com/BenBeg/MeshCore/actions/runs/47999329566) passed **19/19 jobs** on exact source revision `62c9a5d34a667bbef1badc23ac9f55017559e777`: 16 firmware targets, both resource-audit jobs, native tests (127/127) and KISS modem tests (8/8). Exact-head artifacts **16140812421** (stock) and **16139544135** (fork) were downloaded and inspected. They reproduce the prior measurements exactly: stock BIN 365,396 B; combined production BIN 402,296 B; combined diagnostic BIN 404,584 B; Room-only BIN 360,884 B. No firmware-source changes were included in this documentation-only revision. Runtime resource and RF measurements remain outstanding.
