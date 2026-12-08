@@ -2573,7 +2573,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       const bool differs =
         strcmp(usb_staged_config.name, _prefs.node_name) != 0 ||
         usb_staged_config.repeat_enabled != (uint8_t)(!_prefs.disable_fwd) ||
-        usb_staged_config.advert_interval_minutes != _prefs.getLocalAdvertIntervalMinutes() ||
+        usb_staged_config.advert_interval_minutes != ((uint8_t)(_prefs.advert_interval * 2)) ||
         usb_staged_config.flood_advert_interval_hours != _prefs.flood_advert_interval ||
         usb_staged_config.powersaving_enabled != (uint8_t)(_prefs.powersaving_enabled ? 1 : 0);
       snprintf(reply, 160, "Config %s; name=%s repeat=%s advert=%u min flood=%u h powersaving=%s; select setting by number; apply/discard",
@@ -2968,13 +2968,13 @@ void MyMesh::loop() {
     if (pkt) sendRoomFloodScoped(default_scope, pkt, 0, _prefs.path_hash_mode + 1);
     room_next_flood_advert = _prefs.flood_advert_interval > 0
       ? futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000) : 0;
-    const uint8_t advert_interval_minutes = _prefs.getLocalAdvertIntervalMinutes();
+    const uint8_t advert_interval_minutes = ((uint8_t)(_prefs.advert_interval * 2));
     room_next_local_advert = advert_interval_minutes > 0
       ? futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000) : 0;
   } else if (room_next_local_advert && millisHasNowPassed(room_next_local_advert)) {
     mesh::Packet* pkt = createRoomAdvert();
     if (pkt) sendRoomZeroHopPriority(pkt, 0, ROOM_TX_PRIORITY);
-    const uint8_t advert_interval_minutes = _prefs.getLocalAdvertIntervalMinutes();
+    const uint8_t advert_interval_minutes = ((uint8_t)(_prefs.advert_interval * 2));
     room_next_local_advert = advert_interval_minutes > 0
       ? futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000) : 0;
   }
