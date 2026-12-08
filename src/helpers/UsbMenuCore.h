@@ -175,12 +175,12 @@ inline bool usbMenuHandleLine(UsbMenuState& state, const char* line,
     return true;
   }
 
-  if (state.page == 9 && strcmp(line, "save") == 0) {
+  if (state.page == 8 && strcmp(line, "save") == 0) {
     action = USB_MENU_SAVE;
     return true;
   }
 
-  if (line[0] >= '1' && line[0] <= '9' && line[1] == 0) {
+  if (line[0] >= '1' && line[0] <= '8' && line[1] == 0) {
     state.page = (uint8_t)(line[0] - '0');
     page = state.page;
     action = USB_MENU_SHOW_PAGE;
