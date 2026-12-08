@@ -8,6 +8,11 @@ struct IdentityCandidate {
   uint8_t destination_hash;
   uint8_t authentication_key;
 };
+
+struct CryptoIdentityCandidate {
+  uint8_t destination_hash;
+  const uint8_t* shared_secret;
+};
 }
 
 TEST(IdentityDispatch, ResolvesTruncatedHashCollisionByAuthentication) {
@@ -91,7 +96,7 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   const int encrypted_len = Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
 
-  IdentityCandidate identities[] = {
+  CryptoIdentityCandidate identities[] = {
     {0x5A, wrong_secret},
     {0x5A, correct_secret}
   };
@@ -100,12 +105,12 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
 
   const int selected = mesh::findAuthenticatedIdentity(
     2,
-    [&](int index) -> IdentityCandidate* { return &identities[index]; },
-    [](const IdentityCandidate* identity) { return identity->destination_hash == 0x5A; },
-    [&](IdentityCandidate* identity) {
+    [&](int index) -> CryptoIdentityCandidate* { return &identities[index]; },
+    [](const CryptoIdentityCandidate* identity) { return identity->destination_hash == 0x5A; },
+    [&](CryptoIdentityCandidate* identity) {
       authentication_attempts++;
       uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
-      const int len = Utils::MACThenDecrypt(identity->authentication_key, decrypted, encrypted, encrypted_len);
+      const int len = Utils::MACThenDecrypt(identity->shared_secret, decrypted, encrypted, encrypted_len);
       if (len <= 0) return false;
       EXPECT_GE(len, (int)sizeof(plaintext));
       EXPECT_EQ(0, memcmp(plaintext, decrypted, sizeof(plaintext)));
@@ -131,16 +136,16 @@ TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
   encrypted[0] ^= 0x01;  // corrupt the transmitted MAC
 
-  IdentityCandidate identity = {0x5A, secret};
+  CryptoIdentityCandidate identity = {0x5A, secret};
   int authentication_attempts = 0;
   const int selected = mesh::findAuthenticatedIdentity(
     1,
-    [&](int) -> IdentityCandidate* { return &identity; },
-    [](const IdentityCandidate* candidate) { return candidate->destination_hash == 0x5A; },
-    [&](IdentityCandidate* candidate) {
+    [&](int) -> CryptoIdentityCandidate* { return &identity; },
+    [](const CryptoIdentityCandidate* candidate) { return candidate->destination_hash == 0x5A; },
+    [&](CryptoIdentityCandidate* candidate) {
       authentication_attempts++;
       uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
-      return Utils::MACThenDecrypt(candidate->authentication_key, decrypted, encrypted, encrypted_len) > 0;
+      return Utils::MACThenDecrypt(candidate->shared_secret, decrypted, encrypted, encrypted_len) > 0;
     });
 
   EXPECT_EQ(-1, selected);
