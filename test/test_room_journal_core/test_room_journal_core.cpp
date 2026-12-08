@@ -8,9 +8,13 @@
 #include "helpers/AtomicSlotCore.h"
 
 static const uint32_t MAGIC = 0x31505352UL;
-static const uint16_t VERSION = 1;
+static const uint16_t VERSION = 2;
+static const uint16_t LEGACY_VERSION = 1;
 using Record = RoomJournalRecordCore<32, 151>;
+using LegacyRecord = RoomJournalRecordV1Core<32, 151>;
 using Header = RoomJournalHeaderCore;
+
+static Record makeRecord(uint32_t sequence, const char* text);
 
 TEST(RoomJournalIdempotency, FindsExactCommittedRetryAndRejectsTimestampCollision) {
   Record records[2] = {makeRecord(1, "first"), makeRecord(2, "second")};
@@ -110,11 +114,49 @@ static Record makeRecord(uint32_t sequence, const char* text) {
   Record r = {};
   r.sequence = sequence;
   r.timestamp = sequence + 100;
+  r.origin_timestamp = sequence + 1000;
   for (size_t i = 0; i < sizeof(r.author); i++) r.author[i] = (uint8_t)i;
   r.text_len = (uint16_t)strlen(text);
   memcpy(r.text, text, r.text_len);
   r.checksum = roomJournalHash(reinterpret_cast<const uint8_t*>(&r), offsetof(Record, checksum));
   return r;
+}
+
+TEST(RoomJournalRecovery, ReadsLegacyVersionOneRecordLayout) {
+  LegacyRecord record = {};
+  record.sequence = 9;
+  record.timestamp = 109;
+  for (size_t i = 0; i < sizeof(record.author); i++) record.author[i] = (uint8_t)i;
+  const char* text = "legacy post";
+  record.text_len = (uint16_t)strlen(text);
+  memcpy(record.text, text, record.text_len);
+  record.checksum = roomJournalHash(reinterpret_cast<const uint8_t*>(&record), offsetof(LegacyRecord, checksum));
+
+  Header header = {};
+  header.magic = MAGIC;
+  header.version = LEGACY_VERSION;
+  header.record_size = sizeof(LegacyRecord);
+  header.generation = 3;
+  header.base_count = 1;
+  header.base_checksum = roomJournalHash(reinterpret_cast<const uint8_t*>(&record), sizeof(record));
+  header.checksum = roomJournalHash(reinterpret_cast<const uint8_t*>(&header), offsetof(Header, checksum));
+  std::vector<uint8_t> bytes(sizeof(Header) + sizeof(LegacyRecord));
+  memcpy(bytes.data(), &header, sizeof(header));
+  memcpy(bytes.data() + sizeof(header), &record, sizeof(record));
+  size_t cursor = sizeof(Header);
+  bool loaded = false;
+  RoomJournalScanResult result = roomJournalScan<Header, LegacyRecord>(header, (uint32_t)bytes.size(),
+    MAGIC, LEGACY_VERSION, 32,
+    [&bytes, &cursor](LegacyRecord& out) {
+      if (cursor + sizeof(out) > bytes.size()) return false;
+      memcpy(&out, bytes.data() + cursor, sizeof(out));
+      cursor += sizeof(out);
+      return true;
+    },
+    [&loaded](const LegacyRecord& out) { loaded = out.sequence == 9 && strcmp(out.text, "legacy post") == 0; });
+  EXPECT_TRUE(result.valid);
+  EXPECT_TRUE(loaded);
+  EXPECT_EQ(sizeof(LegacyRecord) + sizeof(uint32_t), sizeof(Record));
 }
 
 static FakeJournalFile makeJournal(const std::vector<Record>& base, const std::vector<Record>& tail = {}) {
