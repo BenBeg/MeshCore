@@ -135,7 +135,7 @@ TEST(UsbMenuCore, RejectsInvalidOrOutOfRangeStagedValuesWithoutMutation) {
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 3"));
   EXPECT_EQ(2, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 61"));
-  EXPECT_EQ(3, cfg.advert_interval_minutes);
+  EXPECT_EQ(2, cfg.advert_interval_minutes);
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 241"));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 60x"));
   EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 999999999999999999999999999"));
