@@ -462,3 +462,12 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Exact-head artifacts downloaded and inspected: stock report **16141541012**, fork report **16141781012**. Stock BIN **365,396 B**; combined production BIN **402,360 B** (**+36,964 B / +10.12%**); Room-only BIN **360,948 B**; combined diagnostic BIN **404,648 B**.
 - Combined production ELF: `.text` **400,488 B**, `.data` **1,864 B**, `.bss` **46,740 B**, linker `.heap` reservation **186,916 B**. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker heap reservation is 3,728 B lower than stock; this is not runtime free-heap evidence. The selector adds **64 B** to the production BIN versus the previous audit and does not increase `.data` or `.bss`.
 - Runtime heap/stack high-water, queue peaks under sustained RF load, forwarding latency, physical interoperability, sleep-current and power remain unmeasured. No hardware was flashed and no RF test was performed.
+
+
+## 2026-12-08 — real MeshCore crypto in identity-dispatch native tests
+
+- Extended `test_identity_dispatch_core` to use the production `Utils::encryptThenMAC()` and `Utils::MACThenDecrypt()` implementations rather than only a simulated authentication callback.
+- A new truncated-destination-hash collision test encrypts with the second candidate's shared secret, verifies that the first candidate fails the real MAC check, and confirms that the second candidate alone receives the plaintext.
+- A second test corrupts the transmitted MAC and verifies that the selector rejects the packet without dispatching it.
+- Added the upstream Crypto library dependency to the native test environment so the same production AES/HMAC implementation is linked on the host. This tests the real MeshCore crypto primitive plus the production candidate-selection helper; it is not yet a full `Mesh::onRecvPacket()` integration test, nor a test of the platform-specific nRF CC310 hardware-crypto backend.
+- CI validation pending on this commit. No hardware or RF activity.
