@@ -214,7 +214,7 @@ The archived target-compiler `.su` files report a largest individual frame of **
 ## Latest production build comparison (2026-12-08)
 
 **Exact source revision:** c0895018c87f07cc741905fbf3ae1ed3bf3d2742  
-**CI:** [PR Build Check run 47976194622](https://github.com/BenBeg/MeshCore/actions/runs/47976194622) — **17/17 jobs succeeded**, including all 16 firmware targets and both resource-audit jobs.
+**CI:** [PR Build Check run 47976194622](https://github.com/BenBeg/MeshCore/actions/runs/47976194622) — **18/18 jobs succeeded**, including all 16 firmware targets and both resource-audit jobs.
 
 | SenseCAP image | BIN bytes | .text | .data | .bss | linker .heap |
 |---|---:|---:|---:|---:|---:|
