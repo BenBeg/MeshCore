@@ -786,10 +786,21 @@ bool MyMesh::onPeerPathRecvForIdentity(mesh::Packet* packet, const mesh::LocalId
 
 #define ROOM_JOURNAL_MAX_BYTES 48000
 #define ROOM_JOURNAL_MAGIC 0x31505352UL  // "RSP1"
-#define ROOM_JOURNAL_VERSION 1
+#define ROOM_JOURNAL_VERSION 2
+#define ROOM_JOURNAL_LEGACY_VERSION 1
 
 using RoomJournalHeader = RoomJournalHeaderCore;
 using RoomJournalRecord = RoomJournalRecordCore<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN>;
+struct __attribute__((packed)) RoomJournalRecordV1 {
+  uint32_t sequence;
+  uint32_t timestamp;
+  uint8_t author[PUB_KEY_SIZE];
+  uint16_t text_len;
+  char text[ROOM_MAX_POST_TEXT_LEN];
+  uint32_t checksum;
+};
+static_assert(sizeof(RoomJournalRecordV1) == sizeof(RoomJournalRecord) - sizeof(uint32_t),
+              "Legacy Room journal record layout changed");
 
 static const char* roomJournalPath(uint8_t slot) {
   return slot == 0 ? "/room_posts.a" : "/room_posts.b";
@@ -863,10 +874,11 @@ static bool roomJournalRecordValid(const RoomJournalRecord& record) {
 }
 
 static void roomJournalMakeRecord(RoomJournalRecord& record, uint32_t sequence, uint32_t timestamp,
-                                  const mesh::Identity& author, const char* text) {
+                                  uint32_t origin_timestamp, const mesh::Identity& author, const char* text) {
   memset(&record, 0, sizeof(record));
   record.sequence = sequence;
   record.timestamp = timestamp;
+  record.origin_timestamp = origin_timestamp;
   memcpy(record.author, author.pub_key, PUB_KEY_SIZE);
   size_t n = strlen(text);
   if (n > ROOM_MAX_POST_TEXT_LEN) n = ROOM_MAX_POST_TEXT_LEN;
@@ -888,11 +900,11 @@ struct RoomServerStats {
   uint16_t n_posted, n_post_push;
 };
 
-bool MyMesh::roomAddPost(ClientInfo* client, const char* text) {
-  return roomStorePost(client->id, text);
+bool MyMesh::roomAddPost(ClientInfo* client, const char* text, uint32_t origin_timestamp) {
+  return roomStorePost(client->id, text, origin_timestamp);
 }
 
-bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text) {
+bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint32_t origin_timestamp) {
   if (!text || !text[0]) return false;
   if ((!room_journal_ready || room_journal_needs_compact ||
        room_journal_size + sizeof(RoomJournalRecord) > ROOM_JOURNAL_MAX_BYTES) &&
@@ -902,10 +914,11 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text) {
   post.author = author;
   StrHelper::strncpy(post.text, text, ROOM_MAX_POST_TEXT_LEN);
   post.post_timestamp = getRTCClock()->getCurrentTimeUnique();
+  post.origin_timestamp = origin_timestamp;
   post.sequence = ++room_next_sequence;
 
   RoomJournalRecord record;
-  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.author, post.text);
+  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text);
   RoomJournalFileStorage storage(_room_fs);
   if (!roomJournalAppendVerified<RoomJournalFileStorage, RoomJournalRecord>(
         storage, roomJournalPath(room_journal_slot), record)) {
@@ -934,25 +947,51 @@ bool MyMesh::verifyRoomPostFile(uint8_t slot, uint32_t* generation, bool load_po
   }
 
   RoomJournalFileStorage storage(_room_fs);
+  if (!storage.openRead(roomJournalPath(slot))) return false;
+  RoomJournalHeader detected = {};
+  bool header_read = storage.read(reinterpret_cast<uint8_t*>(&detected), sizeof(detected)) == sizeof(detected);
+  storage.close();
+  if (!header_read) return false;
+
   RoomJournalHeader header = {};
   uint32_t file_size = 0;
-  RoomJournalScanResult scan = roomJournalVerifySlot<RoomJournalFileStorage, RoomJournalHeader, RoomJournalRecord>(
-    storage, roomJournalPath(slot), ROOM_JOURNAL_MAGIC, ROOM_JOURNAL_VERSION, ROOM_MAX_UNSYNCED_POSTS,
-    [this, load_posts](const RoomJournalRecord& record) {
-      if (!load_posts) return;
-      RoomPostInfo& post = room_posts[room_next_post_idx];
-      post.author = mesh::Identity(record.author);
-      post.sequence = record.sequence;
-      post.post_timestamp = record.timestamp;
-      memcpy(post.text, record.text, record.text_len);
-      post.text[record.text_len] = 0;
-      room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
-      if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
-    }, &header, &file_size);
+  RoomJournalScanResult scan = {false, false, false, 0, 0};
+  if (detected.version == ROOM_JOURNAL_LEGACY_VERSION) {
+    scan = roomJournalVerifySlot<RoomJournalFileStorage, RoomJournalHeader, RoomJournalRecordV1>(
+      storage, roomJournalPath(slot), ROOM_JOURNAL_MAGIC, ROOM_JOURNAL_LEGACY_VERSION, ROOM_MAX_UNSYNCED_POSTS,
+      [this, load_posts](const RoomJournalRecordV1& record) {
+        if (!load_posts) return;
+        RoomPostInfo& post = room_posts[room_next_post_idx];
+        post.author = mesh::Identity(record.author);
+        post.sequence = record.sequence;
+        post.post_timestamp = record.timestamp;
+        post.origin_timestamp = 0;
+        memcpy(post.text, record.text, record.text_len);
+        post.text[record.text_len] = 0;
+        room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
+        if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
+      }, &header, &file_size);
+    if (scan.valid && load_posts) room_journal_needs_compact = true;
+  } else {
+    scan = roomJournalVerifySlot<RoomJournalFileStorage, RoomJournalHeader, RoomJournalRecord>(
+      storage, roomJournalPath(slot), ROOM_JOURNAL_MAGIC, ROOM_JOURNAL_VERSION, ROOM_MAX_UNSYNCED_POSTS,
+      [this, load_posts](const RoomJournalRecord& record) {
+        if (!load_posts) return;
+        RoomPostInfo& post = room_posts[room_next_post_idx];
+        post.author = mesh::Identity(record.author);
+        post.sequence = record.sequence;
+        post.post_timestamp = record.timestamp;
+        post.origin_timestamp = record.origin_timestamp;
+        memcpy(post.text, record.text, record.text_len);
+        post.text[record.text_len] = 0;
+        room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
+        if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
+      }, &header, &file_size);
+  }
 
   if (!scan.valid) return false;
   if (load_posts) {
-    room_journal_needs_compact = scan.needs_compact;
+    room_journal_needs_compact = room_journal_needs_compact || scan.needs_compact;
     if (scan.has_sequence) room_next_sequence = scan.last_sequence;
     room_num_posted = (uint16_t)room_next_sequence;
     room_journal_size = file_size;
@@ -974,7 +1013,7 @@ bool MyMesh::compactRoomPosts() {
     room_post_count, ROOM_MAX_UNSYNCED_POSTS,
     [this, oldest](uint16_t index, RoomJournalRecord& record) {
       const RoomPostInfo& post = room_posts[(oldest + index) % ROOM_MAX_UNSYNCED_POSTS];
-      roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.author, post.text);
+      roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text);
       return true;
     }, &verified_size);
   if (!success) return false;
@@ -1458,10 +1497,22 @@ bool MyMesh::processRoomPostQueue() {
     return true;
   }
 
-  // A matching timestamp means this post was already committed by an earlier
-  // attempt. Otherwise persist and verify before advancing the replay guard.
+  // The ACL replay guard may lag a durable journal append after a reboot.
+  // Check retained records before appending a sender retry a second time.
   if (pending.timestamp > client->last_timestamp) {
-    if (!roomAddPost(client, pending.text)) {
+    int committed_match = 0;
+    for (uint8_t n = 0, idx = (room_next_post_idx + ROOM_MAX_UNSYNCED_POSTS - room_post_count) % ROOM_MAX_UNSYNCED_POSTS;
+         n < room_post_count; n++, idx = (idx + 1) % ROOM_MAX_UNSYNCED_POSTS) {
+      const RoomPostInfo& post = room_posts[idx];
+      committed_match = roomJournalCompareOrigin(post.origin_timestamp, post.author.pub_key,
+          post.text, strlen(post.text), pending.author, pending.timestamp, pending.text, PUB_KEY_SIZE);
+      if (committed_match) break;
+    }
+    if (committed_match < 0) {
+      room_storage_retry_at = 0;
+      return true; // Conflicting content with a reused timestamp is not ACKed.
+    }
+    if (committed_match == 0 && !roomAddPost(client, pending.text, pending.timestamp)) {
       DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
       DiagnosticCounters::increment(diagnostic_counters.storage_failures);
       recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
@@ -1472,8 +1523,10 @@ bool MyMesh::processRoomPostQueue() {
       room_storage_retry_at = futureMillis(5000);
       return true;
     }
-    DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
-    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+    if (committed_match == 0) {
+      DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
+      recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+    }
     client->last_timestamp = pending.timestamp;
     // Persist the replay guard with the Room ACL. The save is deferred to a
     // later idle storage pass, never performed in this receive/commit pass.
