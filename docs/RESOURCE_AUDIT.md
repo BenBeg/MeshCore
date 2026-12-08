@@ -259,3 +259,10 @@ Source inspection found two fixed lookup arrays in `MyMesh`: `matching_peer_inde
 ### Optimization acceptance
 
 Every candidate must have a baseline and post-change comparison on the same target/toolchain. Record `.text`, `.data`, `.bss`, linker heap reserve, BIN size and target object sizes where available. Run native tests and all firmware builds. Reject changes that trade away Room durability, Repeater forwarding priority, stock-client compatibility, debuggability needed for lab work, or maintainability for trivial savings. Runtime heap/stack and packet-pool limits still require authorized physical testing; compile-time savings alone do not qualify runtime safety.
+
+
+## CI launch and exact-head verification
+
+For this integration branch, a pull-request `synchronize` event runs the complete 16-target firmware matrix plus both resource-audit jobs, even while PR #1 remains a draft. The workflow's pull-request path filters include `docs/**`, so a documentation-only commit on this branch can be used to request a fresh exact-head validation without changing firmware behavior. Native unit tests run in the same workflow.
+
+For a manual run outside a PR update, use GitHub Actions `workflow_dispatch` with `full_matrix=true`. After either trigger, verify the run's tested head SHA matches the PR head before treating its results as current. Do not flash hardware, transmit RF, or merge the PR as part of CI verification.
