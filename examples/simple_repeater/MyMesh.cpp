@@ -903,15 +903,16 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
        room_journal_size + sizeof(RoomJournalRecord) > ROOM_JOURNAL_MAX_BYTES) &&
       !compactRoomPosts()) return false;
 
-  RoomPostInfo post = {};
-  post.author = author;
-  StrHelper::strncpy(post.text, text, ROOM_MAX_POST_TEXT_LEN);
-  post.post_timestamp = getRTCClock()->getCurrentTimeUnique();
-  post.origin_timestamp = origin_timestamp;
-  post.sequence = ++room_next_sequence;
+  // Build and verify the durable record before touching the retained cache.
+  // Avoid a second full RoomPostInfo stack copy (including its 152-byte text
+  // buffer); populate the ring slot only after the journal append is verified.
+  char post_text[ROOM_MAX_POST_TEXT_LEN + 1];
+  StrHelper::strncpy(post_text, text, ROOM_MAX_POST_TEXT_LEN);
+  const uint32_t post_timestamp = getRTCClock()->getCurrentTimeUnique();
+  const uint32_t sequence = ++room_next_sequence;
 
   RoomJournalRecord record;
-  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text);
+  roomJournalMakeRecord(record, sequence, post_timestamp, origin_timestamp, author, post_text);
   RoomJournalFileStorage storage(_room_fs);
   if (!roomJournalAppendVerified<RoomJournalFileStorage, RoomJournalRecord>(
         storage, roomJournalPath(room_journal_slot), record)) {
@@ -920,7 +921,12 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
     return false;
   }
 
-  room_posts[room_next_post_idx] = post;
+  RoomPostInfo& post = room_posts[room_next_post_idx];
+  post.author = author;
+  post.sequence = sequence;
+  post.post_timestamp = post_timestamp;
+  post.origin_timestamp = origin_timestamp;
+  memcpy(post.text, post_text, sizeof(post.text));
   room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
   if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
   room_journal_size += sizeof(RoomJournalRecord);
