@@ -317,7 +317,7 @@ Acceptance must include measured worst-case Dispatcher loop gaps and packet-forw
 
 ### Next resource-optimization direction
 
-Continue with candidates that do not introduce filesystem reads into the Repeater scheduling path. Audit the separate Room ACL representation and other fixed-memory duplication first. Any capacity reduction or public MeshCore behavior change remains out of scope; quantify the achievable savings and compatibility cost before editing code.
+Continue only with low-risk candidates that do not introduce filesystem reads into the Repeater scheduling path. The upstream integration audit found no meaningful low-risk fixed-memory duplication left to remove. In particular, do not specialize the Room ACL or change the shared `ClientInfo` representation: both Repeater and Room ACLs must continue using the same structure and implementation. Keep the two 32-byte peer-index arrays separate; merging them saves too little to justify coupling their lifetimes. Packet-pool sizing requires measured peak occupancy and is not to be reduced speculatively.
 
 ### Bench-only responsiveness instrumentation
 
@@ -336,3 +336,37 @@ For any future storage-backed cache experiment, capture these metrics with an id
 Do not pursue the temporary `RegionMap temp_map` duplication as a RAM optimization target. It is used only during administrator-driven region configuration/loading, not steady-state Repeater operation. Its temporary memory cost is acceptable and is not a normal-use resource bottleneck.
 
 Prioritize measurable savings in steady-state operation: fixed RAM, stack, flash, and recurring CPU cost. Configuration-only savings are low priority unless they also improve normal runtime behavior or resolve a demonstrated failure.
+
+
+## 2026-12-08 — Exact-head resource audit and measured stack optimization
+
+**Source revision:** `7ab3c5d18f3b80d270f24daae52cb363a242666a`  
+**CI:** [PR Build Check run 47988905928](https://github.com/BenBeg/MeshCore/actions/runs/47988905928) — **19/19 jobs passed**, including all 16 firmware targets, both resource-audit jobs, and native tests. Native tests passed **129/129**; KISS modem tests passed **8/8**.
+
+Both resource archives were downloaded and inspected. Exact-head measurements:
+
+| SenseCAP image | BIN bytes | ELF `.text` | `.data` | `.bss` | linker `.heap` |
+|---|---:|---:|---:|---:|---:|
+| Upstream stock Repeater | 365,396 | 363,536 | 1,860 | 33,016 | 200,644 |
+| Fork Room-only | 360,948 | 359,096 | 1,844 | 36,752 | 196,924 |
+| Fork combined Repeater + Room | 403,368 | 401,504 | 1,864 | 46,740 | 186,916 |
+| Combined diagnostic audit image | 405,656 | 403,792 | 1,864 | 46,796 | 186,860 |
+
+The combined production image is **37,972 bytes (+10.39%)** larger than stock. Its static `.data` + `.bss` is **48,604 bytes**, an increase of **13,728 bytes** over stock. The configured 708,608-byte application flash region leaves **305,240 bytes** of BIN-based headroom. The linker heap reserve is **186,916 bytes**. The room-only image's `.data` + `.bss` is 38,596 bytes. These are build/linker measurements; the heap figure is a linker reservation, not measured free heap or proof of allocation success.
+
+### Compiler stack-frame verification
+
+The target compiler `.su` artifact reports:
+
+| Function | Individual frame |
+|---|---:|
+| `MyMesh::roomStorePost()` | **24 B** |
+| `MyMesh::processRoomPostQueue()` | **80 B** |
+| `MyMesh::handleRoomCommand()` | **112 B** |
+| `MyMesh::onRoomPeerDataRecv()` | **272 B** |
+
+The earlier direct-record refactor of `roomStorePost()` increased its measured frame to 368–408 bytes despite a smaller-looking source-level staging path. It was therefore rejected and the compiler-friendlier `RoomPostInfo post = {}` staging implementation was restored. The restored implementation measures **24 B**, matching the earlier baseline. This is a concrete example of why compiler artifacts, not source-level object counting, decide whether a stack optimization is accepted.
+
+The chunked 32-byte journal readback verifier remains in place: after restoring the staging implementation, `roomStorePost()` returned to 24 B, while the queue-processing frame remains 80 B. The diagnostic BIN is 2,288 bytes larger than production and its `.bss` is 56 bytes larger; diagnostic-only state is excluded from production.
+
+Per-function `.su` figures are individual static frame estimates, not complete call-chain or runtime stack high-water measurements. Runtime heap fragmentation, BLE callback stack, forwarding latency, queue peaks under real RF load, sleep current and power consumption remain unmeasured. No hardware was flashed and no RF testing was performed.

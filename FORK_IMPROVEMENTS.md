@@ -408,3 +408,15 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Added the optimization baseline, candidate ranking and acceptance criteria to `docs/RESOURCE_AUDIT.md`. Next candidates are the Room post cache, separate Room ACL capacity/layout, packet-pool sizing (only after peak-occupancy evidence), and USB/menu state.
 - Latest branch/PR head is `733953664a080b26bce20e7aa6d233829f02deec`. GitHub currently reports no check runs for this SHA; the byte-sized index change is therefore **not yet CI-verified**. Do not claim it builds or that the 192 B saving is confirmed until a fresh exact-head run and resource report complete.
 - No protocol, ACL capacity, persistence format, Room history limit, packet pool size, hardware, or RF behavior was intentionally changed. PR #1 remains draft.
+
+
+
+## 2026-12-08 — Resource optimization results and exact-head verification
+
+- **Exact branch head:** `7ab3c5d18f3b80d270f24daae52cb363a242666a`.
+- **CI:** [PR Build Check run 47988905928](https://github.com/BenBeg/MeshCore/actions/runs/47988905928) passed **19/19 jobs**: 16 firmware targets, both resource-audit jobs and native tests. Native suite: **129/129**; KISS modem suite: **8/8**.
+- Downloaded and inspected the resource artifacts. Combined production BIN: **403,368 B**; ELF `.text`: **401,504 B**; `.data`: **1,864 B**; `.bss`: **46,740 B**; linker `.heap`: **186,916 B**. Combined diagnostic BIN: **405,656 B**, with `.bss` 46,796 B and linker `.heap` 186,860 B. Room-only BIN: **360,948 B**. Stock Repeater BIN: **365,396 B**.
+- Combined production image is **37,972 B (+10.39%)** above stock; static data+BSS is **48,604 B**, **13,728 B** above stock. BIN-based headroom in the 708,608-byte application region is **305,240 B**. Linker heap reserve is not runtime free-heap evidence.
+- Compiler `.su` frames: `roomStorePost()` **24 B**, `processRoomPostQueue()` **80 B**, `handleRoomCommand()` **112 B**, `onRoomPeerDataRecv()` **272 B**. The source-level direct-record rewrite was rejected after it increased `roomStorePost()` to 368–408 B; restoring compiler-friendly `RoomPostInfo` staging returned it to 24 B. Chunked journal readback verification remains enabled.
+- Resource optimization decision: retain the shared `ClientInfo` / `ClientACL` implementation for both identities; do not specialize ACL storage. Keep the separate 32-byte peer-index arrays and the 36-packet pool; neither offers a justified low-risk saving without additional coupling or occupancy evidence. Keep the in-memory 32-post Room cache rather than adding synchronous journal reads to the Repeater loop.
+- No hardware flashing, RF testing, PR merge or ready-for-review transition occurred. Runtime heap/stack high-water, forwarding latency, RF behavior and sleep/power measurements remain unverified.
