@@ -12,6 +12,19 @@ static const uint16_t VERSION = 1;
 using Record = RoomJournalRecordCore<32, 151>;
 using Header = RoomJournalHeaderCore;
 
+TEST(RoomJournalIdempotency, FindsExactCommittedRetryAndRejectsTimestampCollision) {
+  Record records[2] = {makeRecord(1, "first"), makeRecord(2, "second")};
+  records[0].origin_timestamp = 1234;
+  records[1].origin_timestamp = 5678;
+  for (size_t i = 0; i < sizeof(records[0].author); i++) records[0].author[i] = (uint8_t)(i + 7);
+  EXPECT_EQ(1, roomJournalFindOrigin(records, 2, records[0].author, 1234, "first"));
+  EXPECT_EQ(-1, roomJournalFindOrigin(records, 2, records[0].author, 1234, "changed"));
+  EXPECT_EQ(0, roomJournalFindOrigin(records, 2, records[0].author, 9999, "first"));
+  EXPECT_EQ(0, roomJournalFindOrigin(records, 2, records[0].author, 0, "first"));
+  EXPECT_EQ(1, roomJournalCompareOrigin(1234, records[0].author, records[0].text,
+      records[0].text_len, records[0].author, 1234, "first", sizeof(records[0].author)));
+}
+
 TEST(RoomJournalRecovery, NewestValidSlotIsPreferred) {
   EXPECT_EQ(0, roomJournalNewestSlot(true, 4, false, 99));
   EXPECT_EQ(1, roomJournalNewestSlot(false, 99, true, 4));
