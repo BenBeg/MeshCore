@@ -40,6 +40,9 @@ TEST(DiagnosticEventQueue, RejectsOverflowWithoutOverwritingEarlierEvents) {
   EXPECT_EQ(1U, out.timestamp_ms);
   ASSERT_TRUE(queue.pop(out));
   EXPECT_EQ(2U, out.timestamp_ms);
+  queue.clear();
+  EXPECT_EQ(0U, queue.droppedCount());
+  EXPECT_TRUE(queue.empty());
 }
 
 TEST(DiagnosticEventQueue, WrapsRingIndicesAfterDrain) {
@@ -92,6 +95,9 @@ TEST(DiagnosticEventHistory, RetainsNewestEventsInChronologicalOrder) {
   ASSERT_TRUE(history.get(2, out));
   EXPECT_EQ(4U, out.timestamp_ms);
   EXPECT_FALSE(history.get(3, out));
+  history.clear();
+  EXPECT_EQ(0U, history.size());
+  EXPECT_EQ(0U, history.overwrittenCount());
 }
 
 int main(int argc, char **argv) {

@@ -94,7 +94,7 @@ public:
   size_t size() const { return count; }
   bool empty() const { return count == 0; }
   uint32_t droppedCount() const { return dropped; }
-  void clear() { head = tail = count = 0; }
+  void clear() { head = tail = count = 0; dropped = 0; }
 };
 
 // Retains the most recent events independently of the live serial stream.
@@ -129,7 +129,7 @@ public:
 
   size_t size() const { return count; }
   uint32_t overwrittenCount() const { return overwritten; }
-  void clear() { next = count = 0; }
+  void clear() { next = count = 0; overwritten = 0; }
 };
 
 struct DiagnosticCounters {
