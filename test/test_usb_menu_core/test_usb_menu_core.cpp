@@ -157,6 +157,19 @@ TEST(UsbMenuCore, MenuValuesStageAdvertisementIntervalWithoutEditCommand) {
   EXPECT_EQ(1, cfg.powersaving_enabled);
 }
 
+TEST(UsbMenuCore, AcceptsShortEvenAdvertisementIntervalsForUsbLabUse) {
+  UsbRepeaterConfig cfg = {};
+  for (uint8_t minutes = 2; minutes < 60; minutes += 2) {
+    char value[4];
+    snprintf(value, sizeof(value), "%u", (unsigned)minutes);
+    EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, value))
+      << "interval " << (unsigned)minutes << " minutes";
+    EXPECT_EQ(minutes, cfg.advert_interval_minutes);
+  }
+  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageMenuValue(cfg, 3, "0"));
+  EXPECT_EQ(0, cfg.advert_interval_minutes);
+}
+
 TEST(UsbMenuCore, StagesRoomCredentialsWithoutExposingOrAcceptingInvalidValues) {
   UsbRoomConfig cfg = {};
   strcpy(cfg.admin_password, "admin-old");
