@@ -923,7 +923,7 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
   post.sequence = ++room_next_sequence;
 
   RoomJournalRecord record;
-  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text);
+  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text, strlen(post.text));
   RoomJournalFileStorage storage(_room_fs);
   if (!roomJournalAppendVerified<RoomJournalFileStorage, RoomJournalRecord>(
         storage, roomJournalPath(room_journal_slot), record)) {
