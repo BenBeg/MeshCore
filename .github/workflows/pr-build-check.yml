@@ -9,6 +9,7 @@ on:
       - 'examples/**'
       - 'variants/**'
       - 'platformio.ini'
+      - 'test/**'
       - '.github/workflows/pr-build-check.yml'
   push:
     branches: [main, dev]
