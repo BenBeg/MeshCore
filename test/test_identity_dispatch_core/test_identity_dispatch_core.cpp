@@ -83,10 +83,7 @@ TEST(IdentityDispatch, RejectsWhenNoMatchingCandidateAuthenticates) {
 TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   uint8_t wrong_secret[PUB_KEY_SIZE] = {};
   uint8_t correct_secret[PUB_KEY_SIZE] = {};
-  for (int i = 0; i < PUB_KEY_SIZE; i++) {
-    wrong_secret[i] = (uint8_t)(i + 1);
-    correct_secret[i] = (uint8_t)(0xA0 + i);
-  }
+  for (int i = 0; i < PUB_KEY_SIZE; i++) correct_secret[i] = (uint8_t)(0xA0 + i);
 
   const uint8_t plaintext[16] = {
     0x4D, 0x65, 0x73, 0x68, 0x43, 0x6F, 0x72, 0x65,
@@ -95,6 +92,22 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
   const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  // The stock wire MAC is truncated to two bytes. Pick a deterministic
+  // candidate secret that does not collide with this packet's short MAC.
+  bool found_wrong_secret = false;
+  for (int candidate = 0; candidate < 256; candidate++) {
+    memset(wrong_secret, candidate, sizeof(wrong_secret));
+    uint8_t probe[MAX_PACKET_PAYLOAD + 1] = {};
+    if (mesh::Utils::MACThenDecrypt(wrong_secret, probe, encrypted, encrypted_len) == 0) {
+      found_wrong_secret = true;
+      break;
+    }
+  }
+  ASSERT_TRUE(found_wrong_secret);
+  uint8_t verified[MAX_PACKET_PAYLOAD + 1] = {};
+  ASSERT_EQ((int)sizeof(plaintext),
+            mesh::Utils::MACThenDecrypt(correct_secret, verified, encrypted, encrypted_len));
 
   CryptoIdentityCandidate identities[] = {
     {0x5A, wrong_secret},
