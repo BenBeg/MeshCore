@@ -299,14 +299,14 @@ public:
   std::string active_path;
   bool opened=false, append_mode=false;
   size_t cursor=0;
-  bool fail_open_read=false, fail_open_append=false, fail_open_write=false, fail_read=false;
+  bool fail_open_read=false, fail_open_append=false, fail_open_write=false, fail_read=false, corrupt_read=false;
   bool fail_seek=false, fail_flush=false, fail_close=false, fail_remove=false;
   int write_call=0, short_write_call=-1;
   size_t short_write_bytes=0;
   bool openRead(const char* path){if(fail_open_read||files.find(path)==files.end())return false;active_path=path;opened=true;append_mode=false;cursor=0;return true;}
   bool openAppend(const char* path){if(fail_open_append)return false;active_path=path;opened=true;append_mode=true;cursor=files[path].size();return true;}
   bool openWrite(const char* path){if(fail_open_write)return false;active_path=path;opened=true;append_mode=false;cursor=0;files[path].clear();return true;}
-  size_t read(uint8_t* data,size_t len){if(!opened||fail_read)return 0;auto& b=files[active_path];size_t n=std::min(len,b.size()>cursor?b.size()-cursor:0);if(n)memcpy(data,b.data()+cursor,n);cursor+=n;return n;}
+  size_t read(uint8_t* data,size_t len){if(!opened||fail_read)return 0;auto& b=files[active_path];size_t n=std::min(len,b.size()>cursor?b.size()-cursor:0);if(n)memcpy(data,b.data()+cursor,n);if(n&&corrupt_read)data[0]^=0x01;cursor+=n;return n;}
   size_t write(const uint8_t* data,size_t len){if(!opened)return 0;write_call++;size_t n=len;if(write_call==short_write_call)n=std::min(n,short_write_bytes);auto& b=files[active_path];if(cursor+n>b.size())b.resize(cursor+n);if(n)memcpy(b.data()+cursor,data,n);cursor+=n;return n;}
   bool seek(uint32_t offset){if(!opened||fail_seek)return false;cursor=offset;return true;}
   uint32_t size(){return opened?(uint32_t)files[active_path].size():0;}
@@ -354,6 +354,14 @@ TEST(RoomJournalTransactions, ProductionAppendHelperReadBackVerifiesExactRecord)
   FakeJournalStorage s;s.files["journal"]=makeJournal({makeRecord(130,"base")}).bytes;const Record appended=makeRecord(131,"append");
   EXPECT_TRUE((roomJournalAppendVerified<FakeJournalStorage,Record>(s,"journal",appended)));std::vector<uint32_t> seq;auto scan=verifyFake(s,"journal",seq);
   EXPECT_TRUE(scan.valid);ASSERT_EQ(2U,seq.size());EXPECT_EQ(131U,seq.back());
+}
+
+TEST(RoomJournalTransactions, AppendReadBackRejectsCorruptedReadData){
+  FakeJournalStorage s;s.files["journal"]=makeJournal({makeRecord(135,"base")}).bytes;
+  s.corrupt_read=true;
+  const Record appended=makeRecord(136,"append");
+  EXPECT_FALSE((roomJournalAppendVerified<FakeJournalStorage,Record>(s,"journal",appended)));
+  EXPECT_FALSE(s.opened);
 }
 
 TEST(RoomJournalTransactions, AppendFailuresAreNotAcknowledged){

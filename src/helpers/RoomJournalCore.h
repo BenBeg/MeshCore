@@ -203,13 +203,22 @@ bool roomJournalAppendVerified(Storage& storage, const char* path, const Record&
   bool closed = storage.close();
   if (!written || !flushed || !closed) return false;
   if (!storage.openRead(path)) return false;
+
+  // Verify byte-for-byte without allocating a second full Record on the stack.
+  // Small reads preserve the exact read-back check while bounding scratch RAM.
   const uint32_t file_size = storage.size();
-  Record stored = {};
+  const uint8_t* expected = reinterpret_cast<const uint8_t*>(&record);
+  uint8_t verify_buffer[32];
   bool verified = file_size >= sizeof(Record) &&
       storage.seek(file_size - sizeof(Record)) &&
-      storage.read(reinterpret_cast<uint8_t*>(&stored), sizeof(stored)) == sizeof(stored) &&
-      memcmp(&stored, &record, sizeof(record)) == 0 &&
-      roomJournalRecordValid(stored);
+      roomJournalRecordValid(record);
+  for (size_t offset = 0; verified && offset < sizeof(Record);) {
+    const size_t remaining = sizeof(Record) - offset;
+    const size_t chunk = remaining < sizeof(verify_buffer) ? remaining : sizeof(verify_buffer);
+    verified = storage.read(verify_buffer, chunk) == chunk &&
+        memcmp(verify_buffer, expected + offset, chunk) == 0;
+    offset += chunk;
+  }
   bool verify_closed = storage.close();
   return verified && verify_closed;
 }
