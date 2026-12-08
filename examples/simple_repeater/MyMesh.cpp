@@ -2648,17 +2648,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       return true;
     }
 
-    if (strncmp(command, "edit ", 5) == 0) {
-      UsbConfigEditResult result = usbConfigStageEdit(usb_staged_config, command);
-      if (result == USB_CONFIG_EDIT_OK) {
-        strcpy(reply, "Staged; use show to review, apply to save, or discard to cancel");
-      } else if (result == USB_CONFIG_EDIT_UNKNOWN) {
-        strcpy(reply, "Unsupported setting; this editor excludes credentials, radio and Room settings");
-      } else {
-        strcpy(reply, "Invalid value; use show for supported fields and ranges");
-      }
-      return true;
-    }
+
   }
 
   if (!usbMenuHandleLine(usb_menu_state, command, action, page)) return false;
