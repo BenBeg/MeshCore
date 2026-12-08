@@ -445,3 +445,10 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Both exact-head resource artifacts were downloaded and inspected: `sensecap-stock-repeater-resource-report` (artifact **16140812421**) and `sensecap-fork-resource-reports` (artifact **16139544135**). Measurements are unchanged from the immediately preceding source revision: stock BIN **365,396 B**; combined production BIN **402,296 B** (+36,900 B / +10.10%); Room-only BIN **360,884 B**; combined diagnostic BIN **404,584 B**. Combined production `.data + .bss` is **48,604 B**; linker `.heap` reserve **186,916 B**.
 - The diagnostic image and all builds pass CI. Runtime heap/stack high-water, queue peaks under RF load, actual forwarding latency, physical interoperability, sleep current and power remain unmeasured. No hardware was flashed and no RF test was performed.
 - Automated identity-selection tests for truncated destination-hash collisions remain a known gap. Source inspection shows identity-specific ACL lookup followed by MAC authentication and one-service dispatch, but this case is not yet covered by a dedicated native integration test.
+
+
+## 2026-12-08 — Identity dispatch collision coverage
+
+- Extracted the allocation-free `findAuthenticatedIdentity()` selector into `src/helpers/IdentityDispatchCore.h` and used it in both encrypted peer datagram and anonymous-login dispatch. The production authenticator remains `Utils::MACThenDecrypt`; destination-hash matches alone never select a service.
+- Added `test_identity_dispatch_core` native coverage for a one-byte destination-hash collision where the first candidate fails authentication and the second succeeds, exactly-one dispatch, null/mismatched candidates, stop-after-first-success and all-candidates-fail behavior.
+- The native test exercises the production selection helper with a simulated authenticator. It does not replace cryptographic MAC testing or full Mesh packet integration. Physical stock-client interoperability remains outstanding.

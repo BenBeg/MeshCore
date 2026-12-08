@@ -40,6 +40,7 @@ The exact visibility of a second advertised identity depends on the stock app's 
 - Build the combined SenseCAP target and the stock companion-radio targets on every relevant change.
 - Test that Repeater TX priorities always outrank Room TX priorities, including maximum-depth flood forwarding.
 - Test identity selection for Repeater-only packets, Room-only packets, mismatched destinations and colliding short identity hashes.
+- Native `test_identity_dispatch_core` exercises the same allocation-free selector used by both encrypted peer and anonymous-login receive paths: colliding one-byte destination hashes, authentication fallback, null/mismatched candidates, no-authentication rejection and stop-after-first-success. Its authenticator is simulated; this is selector-control-flow coverage, not a full cryptographic packet integration test.
 - Test that a packet authenticated for one identity is never dispatched to the other service and is never dispatched twice.
 - Test that Room queue saturation cannot consume the Repeater's reserved packet buffers.
 - Test Room startup/storage failure leaves the ordinary Repeater path active.

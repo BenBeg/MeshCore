@@ -1,4 +1,5 @@
 #include "Mesh.h"
+#include "helpers/IdentityDispatchCore.h"
 //#include <Arduino.h>
 
 namespace mesh {
@@ -144,38 +145,39 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
         //       For flood mode, the path may not be the 'best' in terms of hops.
         // FUTURE: could send back multiple paths, using createPathReturn(), and let sender choose which to use(?)
 
-        bool found = false;
-        // Try every local identity whose destination hash matches. With truncated
-        // hashes, authentication (MAC) decides which service owns the packet.
-        for (int identity_idx = 0; identity_idx < getLocalIdentityCount() && !found; identity_idx++) {
-          LocalIdentity* local_id = getLocalIdentity(identity_idx);
-          if (local_id == NULL || !local_id->isHashMatch(&dest_hash)) continue;
+        // Authenticate each matching local identity in turn. A truncated destination-hash
+        // collision is resolved by the packet MAC; only the first authenticated service runs.
+        const int matched_identity = findAuthenticatedIdentity(
+          getLocalIdentityCount(),
+          [this](int idx) { return getLocalIdentity(idx); },
+          [&dest_hash](const LocalIdentity* local_id) {
+            return local_id->isHashMatch(&dest_hash);
+          },
+          [&](LocalIdentity* local_id) {
+            // Scan this identity's contacts DB for matching source hashes.
+            int num = searchPeersByHashForIdentity(*local_id, &src_hash);
+            for (int j = 0; j < num; j++) {
+              uint8_t secret[PUB_KEY_SIZE];
+              getPeerSharedSecretForIdentity(*local_id, secret, j);
 
-          // scan this identity's contacts DB for matching source hashes
-          int num = searchPeersByHashForIdentity(*local_id, &src_hash);
-          for (int j = 0; j < num; j++) {
-            uint8_t secret[PUB_KEY_SIZE];
-            getPeerSharedSecretForIdentity(*local_id, secret, j);
+              // Decrypt, checking MAC is valid.
+              uint8_t data[MAX_PACKET_PAYLOAD + 1];
+              int len = Utils::MACThenDecrypt(secret, data, macAndData, pkt->payload_len - i);
+              if (len <= 0) continue;
 
-            // decrypt, checking MAC is valid
-            uint8_t data[MAX_PACKET_PAYLOAD + 1];
-            int len = Utils::MACThenDecrypt(secret, data, macAndData, pkt->payload_len - i);
-            if (len > 0) {  // successful authentication selects this service
               if (pkt->getPayloadType() == PAYLOAD_TYPE_PATH) {
                 int k = 0;
                 uint8_t path_len = data[k++];
                 if (!Packet::isValidPathLen(path_len)) {
                   MESH_DEBUG_PRINTLN("%s PAYLOAD_TYPE_PATH, bad path_len: %u", getLogDateTime(), (uint32_t)path_len);
-                  found = true; // authenticated but malformed; do not try another identity
-                  break;
+                  return true; // authenticated but malformed; do not try another identity
                 }
                 uint8_t hash_size = (path_len >> 6) + 1;
                 uint8_t hash_count = path_len & 63;
                 uint16_t path_bytes = (uint16_t)hash_size * hash_count;
                 if ((uint16_t)k + path_bytes + 1 > (uint16_t)len) {
                   MESH_DEBUG_PRINTLN("%s PAYLOAD_TYPE_PATH, truncated path payload", getLogDateTime());
-                  found = true; // authenticated but malformed; do not try another identity
-                  break;
+                  return true; // authenticated but malformed; do not try another identity
                 }
                 uint8_t* path = &data[k]; k += path_bytes;
                 uint8_t extra_type = data[k++] & 0x0F;   // upper 4 bits reserved for future use
@@ -191,12 +193,11 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
               } else {
                 onPeerDataRecvForIdentity(pkt, *local_id, pkt->getPayloadType(), j, secret, data, len);
               }
-              found = true;
-              break;
+              return true;
             }
-          }
-        }
-        if (found) {
+            return false;
+          });
+        if (matched_identity >= 0) {
           pkt->markDoNotRetransmit();  // packet was for this node, so don't retransmit
         } else {
           MESH_DEBUG_PRINTLN("%s recv matches no peers, src_hash=%02X", getLogDateTime(), (uint32_t)src_hash);
@@ -216,23 +217,25 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
       } else if (!_tables->wasSeen(pkt)) {
         _tables->markSeen(pkt);
         Identity sender(sender_pub_key);
-        // As above, a truncated destination-hash collision is resolved by
-        // trying each matching identity and accepting only a valid MAC.
-        for (int identity_idx = 0; identity_idx < getLocalIdentityCount(); identity_idx++) {
-          LocalIdentity* local_id = getLocalIdentity(identity_idx);
-          if (local_id == NULL || !local_id->isHashMatch(&dest_hash)) continue;
+        // Use the same authenticated selector for anonymous login requests.
+        findAuthenticatedIdentity(
+          getLocalIdentityCount(),
+          [this](int idx) { return getLocalIdentity(idx); },
+          [&dest_hash](const LocalIdentity* local_id) {
+            return local_id->isHashMatch(&dest_hash);
+          },
+          [&](LocalIdentity* local_id) {
+            uint8_t secret[PUB_KEY_SIZE];
+            local_id->calcSharedSecret(secret, sender);
 
-          uint8_t secret[PUB_KEY_SIZE];
-          local_id->calcSharedSecret(secret, sender);
+            uint8_t data[MAX_PACKET_PAYLOAD + 1];
+            int len = Utils::MACThenDecrypt(secret, data, macAndData, pkt->payload_len - i);
+            if (len <= 0) return false;
 
-          uint8_t data[MAX_PACKET_PAYLOAD + 1];
-          int len = Utils::MACThenDecrypt(secret, data, macAndData, pkt->payload_len - i);
-          if (len > 0) {
             onAnonDataRecvForIdentity(pkt, *local_id, secret, sender, data, len);
             pkt->markDoNotRetransmit();
-            break;
-          }
-        }
+            return true;
+          });
         action = routeRecvPacket(pkt);
       }
       break;
