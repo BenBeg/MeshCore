@@ -471,3 +471,12 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - A second test corrupts the transmitted MAC and verifies that the selector rejects the packet without dispatching it.
 - Added the upstream Crypto library dependency to the native test environment so the same production AES/HMAC implementation is linked on the host. This tests the real MeshCore crypto primitive plus the production candidate-selection helper; it is not yet a full `Mesh::onRecvPacket()` integration test, nor a test of the platform-specific nRF CC310 hardware-crypto backend.
 - CI validation pending on this commit. No hardware or RF activity.
+
+
+## 2026-12-08 — Stock encrypted-packet authentication limits
+
+- Source constants: `CIPHER_MAC_SIZE = 2`, `CIPHER_KEY_SIZE = 16`, `CIPHER_BLOCK_SIZE = 16` and `PUB_KEY_SIZE = 32`.
+- `Utils::encryptThenMAC()` computes HMAC-SHA256 over the AES ciphertext using the 32-byte shared secret, then places only the first two bytes of the digest on the wire. `Utils::MACThenDecrypt()` recomputes the tag, compares those two bytes, and decrypts only on a match.
+- A random incorrect key has a 1/65,536 chance of matching a 16-bit tag per independent attempt. This is a protocol limitation, not a weakness in SHA-256 itself. The likely motivation is LoRa packet/airtime efficiency, but the original rationale is not documented in the inspected source.
+- Keep the stock packet format unchanged for compatibility. Any longer tag requires an explicit versioned/negotiated protocol design; do not silently alter the two-byte field.
+- Native crypto tests must compile `Utils.cpp` against the real AES/SHA library. The generic native mocks are intentionally non-cryptographic, so `MESHCORE_USE_REAL_CRYPTO` now selects the actual library only for this translation unit and the dedicated crypto test's SHA vector.

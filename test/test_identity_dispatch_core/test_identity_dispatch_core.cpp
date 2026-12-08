@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 #include <stdint.h>
+#define MESHCORE_USE_REAL_CRYPTO
 #include <SHA256.h>
+#undef MESHCORE_USE_REAL_CRYPTO
 #include "helpers/IdentityDispatchCore.h"
 #include "Utils.h"
 #include <string.h>

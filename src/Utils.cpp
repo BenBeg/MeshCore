@@ -1,4 +1,8 @@
 #include "Utils.h"
+
+// Native tests must exercise the real production crypto primitives, not the
+// lightweight AES/SHA mocks used by unrelated host-side tests.
+#define MESHCORE_USE_REAL_CRYPTO
 #include <AES.h>
 #include <SHA256.h>
 
