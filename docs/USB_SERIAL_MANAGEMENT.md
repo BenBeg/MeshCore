@@ -35,15 +35,14 @@ Type `menu` at the USB prompt. The numbered menu is a non-blocking navigation an
 | `5` | Filesystem and journal status |
 | `6` | Power-saving state (battery/charger telemetry is not exposed here) |
 | `7` | Diagnostic command reference |
-| `8` | Backup/restore status |
-| `9` | Save current preferences |
+| `8` | Save current preferences |
 
 Use `back`, `0`, `help` or `?` to return to the menu; use `exit` or
 `quit` to return to the existing CLI. Diagnostic commands such as
 `diag status` pass through to the existing diagnostic handler while the menu
-is open. On page 2, select a setting by its number, enter the requested value, use `show` to review, and `apply` to save through the normal single-file `/prefs.json` path. On page 9, `save` still saves the current live preferences.
+is open. On page 2, select a setting by its number, enter the requested value, use `show` to review, and `apply` to save through the normal single-file `/prefs.json` path. On page 8, `save` still saves the current live preferences.
 
-The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until `apply`; invalid values are rejected without changing the staged value. `apply` uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, backup/restore, typed destructive-action confirmations and reboot controls are not yet available. Independent Room credentials and read-only guest access are edited on page 3. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.
+The editor supports node name, forwarding enable/disable, local advertisement interval, flood advertisement interval and power-saving enable/disable. Edits remain staged until `apply`; invalid values are rejected without changing the staged value. `apply` uses the existing single-file preference path and rolls live settings back if saving fails. Room enable/disable, typed destructive-action confirmations and reboot controls are not yet available. Independent Room credentials and read-only guest access are edited on page 3. Do not treat a displayed status page as proof of live hardware telemetry or filesystem write health.
 
 ### Edit Repeater settings from USB
 
@@ -127,8 +126,7 @@ The numbered management navigation, staged Repeater settings, independent Room a
 5. Storage management
 6. Power management
 7. Diagnostics and self-test
-8. Configuration backup / restore
-9. Save changes / reboot
+8. Save changes
 
 The menu is a non-blocking serial state machine layered over the existing local CLI. No menu interaction may wait synchronously for a user response. Existing CLI commands and the MeshCore phone protocol remain compatible.
 
