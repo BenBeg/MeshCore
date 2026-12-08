@@ -1395,13 +1395,10 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
     if (!*msg) {
       strcpy(reply, "ERR empty message");
     } else {
-      RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
-      memcpy(pending.author, room_id.pub_key, PUB_KEY_SIZE);
-      pending.timestamp = getRTCClock()->getCurrentTimeUnique();
-      pending.path_hash_size = 1;
-      pending.local = 1;
-      StrHelper::strncpy(pending.text, msg, ROOM_MAX_POST_TEXT_LEN);
-      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+      size_t text_len = strlen(msg);
+      if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
+      if (room_pending_posts.push(room_id.pub_key, getRTCClock()->getCurrentTimeUnique(),
+            0, 1, 1, msg, text_len) == ROOM_POST_QUEUE_REJECTED) {
         strcpy(reply, "ERR Room post queue full");
       } else {
         strcpy(reply, "Queued");
@@ -1591,17 +1588,13 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     // drained from roomLoop(), after Dispatcher has scheduled forwarding/TX.
     if (flags == TXT_TYPE_PLAIN &&
         (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST && !retry) {
-      RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
-      memcpy(pending.author, client->id.pub_key, PUB_KEY_SIZE);
-      pending.timestamp = timestamp;
-      mesh::Utils::sha256((uint8_t*)&pending.ack_hash, 4, data,
+      uint32_t ack_hash;
+      mesh::Utils::sha256((uint8_t*)&ack_hash, 4, data,
                           5 + strlen((char*)&data[5]), client->id.pub_key, PUB_KEY_SIZE);
-      pending.path_hash_size = packet->getPathHashSize();
       size_t text_len = strlen((const char*)&data[5]);
       if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
-      memcpy(pending.text, &data[5], text_len);
-      pending.text[text_len] = 0;
-      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
+      if (room_pending_posts.push(client->id.pub_key, timestamp, ack_hash,
+            packet->getPathHashSize(), 0, (const char*)&data[5], text_len) == ROOM_POST_QUEUE_REJECTED) {
         DiagnosticCounters::increment(diagnostic_counters.queue_drops);
         recordDiagnostic(DIAG_LEVEL_WARN, DIAG_SUBSYSTEM_QUEUE, 1, room_pending_posts.size(), ROOM_PENDING_POST_QUEUE_CAPACITY);
         MESH_DEBUG_PRINTLN("Room post queue full or conflicting retry; withholding ACK");

@@ -68,6 +68,23 @@ TEST(RoomPostQueue, PeekDiscardAndRotatePreserveFifoWithoutChangingEntries) {
   EXPECT_FALSE(queue.rotateFrontToBack());
 }
 
+TEST(RoomPostQueue, DirectFieldEnqueueCopiesTextAndCoalescesRetry) {
+  Queue queue;
+  uint8_t author[4] = {1, 2, 3, 4};
+  char source[] = "same post";
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED,
+            queue.push(author, 10, 100, 2, 0, source, strlen(source)));
+  strcpy(source, "mutated");
+  EXPECT_STREQ("same post", queue.front()->text);
+  EXPECT_EQ(ROOM_POST_QUEUE_UPDATED,
+            queue.push(author, 10, 101, 3, 0, "same post", 9));
+  EXPECT_EQ(1u, queue.size());
+  EXPECT_EQ(101u, queue.front()->ack_hash);
+  EXPECT_EQ(3u, queue.front()->path_hash_size);
+  EXPECT_EQ(ROOM_POST_QUEUE_REJECTED,
+            queue.push(author, 10, 102, 3, 0, "different", 9));
+}
+
 TEST(RoomPostQueue, CoalescesRetryAndUsesLatestAttemptAckHash) {
   Queue queue;
   Entry first = makeEntry(1, 10, 100, "same post");

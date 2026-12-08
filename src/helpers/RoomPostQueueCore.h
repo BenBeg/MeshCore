@@ -39,18 +39,38 @@ public:
   RoomPostQueue() : _count(0) {}
 
   RoomPostQueueResult push(const Entry& entry) {
+    const char* end = static_cast<const char*>(memchr(entry.text, 0, TextCapacity));
+    if (!end) return ROOM_POST_QUEUE_REJECTED;
+    return push(entry.author, entry.timestamp, entry.ack_hash, entry.path_hash_size,
+                entry.local, entry.text, (size_t)(end - entry.text));
+  }
+
+  // Copy directly into the queue slot so receive callbacks need not stage a
+  // full-size Entry on their stack before enqueueing a transient RX buffer.
+  RoomPostQueueResult push(const uint8_t* author, uint32_t timestamp,
+      uint32_t ack_hash, uint8_t path_hash_size, uint8_t local,
+      const char* text, size_t text_len) {
+    if (!author || !text || text_len >= TextCapacity) return ROOM_POST_QUEUE_REJECTED;
     for (size_t i = 0; i < _count; i++) {
-      if (_items[i].timestamp == entry.timestamp &&
-          _items[i].local == entry.local &&
-          memcmp(_items[i].author, entry.author, PubKeySize) == 0) {
-        if (strcmp(_items[i].text, entry.text) != 0) return ROOM_POST_QUEUE_REJECTED;
-        _items[i].ack_hash = entry.ack_hash;
-        _items[i].path_hash_size = entry.path_hash_size;
+      if (_items[i].timestamp == timestamp &&
+          _items[i].local == local &&
+          memcmp(_items[i].author, author, PubKeySize) == 0) {
+        if (_items[i].text[text_len] != 0 ||
+            memcmp(_items[i].text, text, text_len) != 0) return ROOM_POST_QUEUE_REJECTED;
+        _items[i].ack_hash = ack_hash;
+        _items[i].path_hash_size = path_hash_size;
         return ROOM_POST_QUEUE_UPDATED;
       }
     }
     if (_count >= Capacity) return ROOM_POST_QUEUE_REJECTED;
-    _items[_count++] = entry;
+    Entry& pending = _items[_count++];
+    memcpy(pending.author, author, PubKeySize);
+    pending.timestamp = timestamp;
+    pending.ack_hash = ack_hash;
+    pending.path_hash_size = path_hash_size;
+    pending.local = local;
+    memcpy(pending.text, text, text_len);
+    pending.text[text_len] = 0;
     return ROOM_POST_QUEUE_ADDED;
   }
 
