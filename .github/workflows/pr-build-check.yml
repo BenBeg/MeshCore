@@ -33,6 +33,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  native-tests:
+    name: Native unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout revision
+        uses: actions/checkout@v6
+      - name: Setup Build Environment
+        uses: ./.github/actions/setup-build-environment
+      - name: Run native unit tests
+        run: pio test -e native
+      - name: Run KISS modem native tests
+        run: pio test -e native_kiss_modem
+
   build:
     runs-on: ubuntu-latest
     strategy:
