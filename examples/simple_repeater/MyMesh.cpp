@@ -1491,20 +1491,22 @@ bool MyMesh::processRoomPostQueue() {
   }
 
   // The ACL replay guard may lag a durable journal append after a reboot.
-  // Check retained records before appending a sender retry a second time.
+  // Check retained records on both new posts and equal-timestamp retries so a
+  // timestamp reused with different content is never acknowledged.
+  int committed_match = 0;
+  for (uint8_t n = 0, idx = (room_next_post_idx + ROOM_MAX_UNSYNCED_POSTS - room_post_count) % ROOM_MAX_UNSYNCED_POSTS;
+       n < room_post_count; n++, idx = (idx + 1) % ROOM_MAX_UNSYNCED_POSTS) {
+    const RoomPostInfo& post = room_posts[idx];
+    committed_match = roomJournalCompareOrigin(post.origin_timestamp, post.author.pub_key,
+        post.text, strlen(post.text), pending.author, pending.timestamp, pending.text, PUB_KEY_SIZE);
+    if (committed_match) break;
+  }
+  if (committed_match < 0) {
+    room_storage_retry_at = 0;
+    return true; // Conflicting content with a reused timestamp is not ACKed.
+  }
+
   if (pending.timestamp > client->last_timestamp) {
-    int committed_match = 0;
-    for (uint8_t n = 0, idx = (room_next_post_idx + ROOM_MAX_UNSYNCED_POSTS - room_post_count) % ROOM_MAX_UNSYNCED_POSTS;
-         n < room_post_count; n++, idx = (idx + 1) % ROOM_MAX_UNSYNCED_POSTS) {
-      const RoomPostInfo& post = room_posts[idx];
-      committed_match = roomJournalCompareOrigin(post.origin_timestamp, post.author.pub_key,
-          post.text, strlen(post.text), pending.author, pending.timestamp, pending.text, PUB_KEY_SIZE);
-      if (committed_match) break;
-    }
-    if (committed_match < 0) {
-      room_storage_retry_at = 0;
-      return true; // Conflicting content with a reused timestamp is not ACKed.
-    }
     if (committed_match == 0 && !roomAddPost(client, pending.text, pending.timestamp)) {
       DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
       DiagnosticCounters::increment(diagnostic_counters.storage_failures);
