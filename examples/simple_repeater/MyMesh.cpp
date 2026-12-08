@@ -791,14 +791,7 @@ bool MyMesh::onPeerPathRecvForIdentity(mesh::Packet* packet, const mesh::LocalId
 
 using RoomJournalHeader = RoomJournalHeaderCore;
 using RoomJournalRecord = RoomJournalRecordCore<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN>;
-struct __attribute__((packed)) RoomJournalRecordV1 {
-  uint32_t sequence;
-  uint32_t timestamp;
-  uint8_t author[PUB_KEY_SIZE];
-  uint16_t text_len;
-  char text[ROOM_MAX_POST_TEXT_LEN];
-  uint32_t checksum;
-};
+using RoomJournalRecordV1 = RoomJournalRecordV1Core<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN>;
 static_assert(sizeof(RoomJournalRecordV1) == sizeof(RoomJournalRecord) - sizeof(uint32_t),
               "Legacy Room journal record layout changed");
 
