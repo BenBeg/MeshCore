@@ -82,6 +82,9 @@ TEST(UsbMenuCore, RejectsMalformedNavigationWithoutChangingPage) {
   ASSERT_TRUE(usbMenuHandleLine(state, "10", action, page));
   EXPECT_EQ(USB_MENU_INVALID, action);
   EXPECT_EQ(4, state.page);
+  ASSERT_TRUE(usbMenuHandleLine(state, "9", action, page));
+  EXPECT_EQ(USB_MENU_INVALID, action);
+  EXPECT_EQ(4, state.page);
   ASSERT_TRUE(usbMenuHandleLine(state, " 4", action, page));
   EXPECT_EQ(USB_MENU_INVALID, action);
   EXPECT_EQ(4, state.page);

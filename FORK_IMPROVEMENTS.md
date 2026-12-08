@@ -420,3 +420,8 @@ The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned
 - Compiler `.su` frames: `roomStorePost()` **24 B**, `processRoomPostQueue()` **80 B**, `handleRoomCommand()` **112 B**, `onRoomPeerDataRecv()` **272 B**. The source-level direct-record rewrite was rejected after it increased `roomStorePost()` to 368–408 B; restoring compiler-friendly `RoomPostInfo` staging returned it to 24 B. Chunked journal readback verification remains enabled.
 - Resource optimization decision: retain the shared `ClientInfo` / `ClientACL` implementation for both identities; do not specialize ACL storage. Keep the separate 32-byte peer-index arrays and the 36-packet pool; neither offers a justified low-risk saving without additional coupling or occupancy evidence. Keep the in-memory 32-post Room cache rather than adding synchronous journal reads to the Repeater loop.
 - No hardware flashing, RF testing, PR merge or ready-for-review transition occurred. Runtime heap/stack high-water, forwarding latency, RF behavior and sleep/power measurements remain unverified.
+
+
+## Development log — USB menu simplification
+
+The USB menu no longer advertises an unimplemented backup/restore page. The former page 9 save action is now page 8, keeping navigation contiguous and removing a misleading status-only placeholder. The duplicate `edit ...` command parser was also removed in favor of the numbered setting prompts. This preserves the useful management workflow while reducing duplicate parsing logic; no Room service, Repeater protocol or radio behavior changed. CI validation is pending for the resulting branch head.
