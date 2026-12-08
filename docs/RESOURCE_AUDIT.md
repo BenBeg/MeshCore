@@ -266,3 +266,11 @@ Every candidate must have a baseline and post-change comparison on the same targ
 For this integration branch, a pull-request `synchronize` event runs the complete 16-target firmware matrix plus both resource-audit jobs, even while PR #1 remains a draft. The workflow's pull-request path filters include `docs/**`, so a documentation-only commit on this branch can be used to request a fresh exact-head validation without changing firmware behavior. Native unit tests run in the same workflow.
 
 For a manual run outside a PR update, use GitHub Actions `workflow_dispatch` with `full_matrix=true`. After either trigger, verify the run's tested head SHA matches the PR head before treating its results as current. Do not flash hardware, transmit RF, or merge the PR as part of CI verification.
+
+## 2026-12-08 — Room post commit stack optimization candidate
+
+- Refactored `MyMesh::roomStorePost()` to build the journal record directly from the caller's text and, only after verified durable append, copy the record's bounded text into the retained Room post cache.
+- Removed the additional local `RoomPostInfo` object and the later redundant text staging buffer. The journal record already owns the bounded text bytes, so the extra copy was unnecessary.
+- The source-level reduction in simultaneous local storage is approximately one `RoomPostInfo` object (expected 196 bytes on the target layout) compared with the original implementation. The intermediate text staging buffer was also eliminated; the final implementation does not allocate a second 152-byte text array.
+- This is a stack-footprint optimization only; it does not reduce static `.bss`, change the Room post cache capacity, alter journal format, or change ACK/durability ordering. The cache slot is still updated only after the journal append is verified.
+- Exact-head compiler `.su` output and the full native + firmware/resource matrix are required to measure the actual frame change and validate all target builds. No hardware flashing or RF testing.
