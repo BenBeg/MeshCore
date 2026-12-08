@@ -101,48 +101,6 @@ inline bool usbConfigValidName(const char* name) {
   return true;
 }
 
-inline UsbConfigEditResult usbConfigStageEdit(UsbRepeaterConfig& config,
-                                               const char* line) {
-  if (!line) return USB_CONFIG_EDIT_INVALID;
-  if (strncmp(line, "edit name ", 10) == 0) {
-    const char* value = line + 10;
-    if (!usbConfigValidName(value)) return USB_CONFIG_EDIT_INVALID;
-    strncpy(config.name, value, sizeof(config.name) - 1);
-    config.name[sizeof(config.name) - 1] = 0;
-    return USB_CONFIG_EDIT_OK;
-  }
-  if (strncmp(line, "edit repeat ", 12) == 0) {
-    const char* value = line + 12;
-    if (strcmp(value, "on") == 0) config.repeat_enabled = 1;
-    else if (strcmp(value, "off") == 0) config.repeat_enabled = 0;
-    else return USB_CONFIG_EDIT_INVALID;
-    return USB_CONFIG_EDIT_OK;
-  }
-  if (strncmp(line, "edit powersaving ", 17) == 0) {
-    const char* value = line + 17;
-    if (strcmp(value, "on") == 0) config.powersaving_enabled = 1;
-    else if (strcmp(value, "off") == 0) config.powersaving_enabled = 0;
-    else return USB_CONFIG_EDIT_INVALID;
-    return USB_CONFIG_EDIT_OK;
-  }
-  if (strncmp(line, "edit advert.interval ", 21) == 0) {
-    unsigned value = 0;
-    if (!usbConfigParseUnsigned(line + 21, 0, 240, value) ||
-        (value != 0 && (value & 1))) return USB_CONFIG_EDIT_INVALID;
-    config.advert_interval_minutes = (uint8_t)value;
-    return USB_CONFIG_EDIT_OK;
-  }
-  if (strncmp(line, "edit flood.advert.interval ", 27) == 0) {
-    unsigned value = 0;
-    if (!usbConfigParseUnsigned(line + 27, 0, 168, value) ||
-        (value != 0 && value < 3)) return USB_CONFIG_EDIT_INVALID;
-    config.flood_advert_interval_hours = (uint8_t)value;
-    return USB_CONFIG_EDIT_OK;
-  }
-  return strncmp(line, "edit ", 5) == 0 ? USB_CONFIG_EDIT_UNKNOWN : USB_CONFIG_EDIT_INVALID;
-}
-
-
 inline UsbConfigEditResult usbConfigStageMenuValue(UsbRepeaterConfig& config,
                                                     uint8_t field,
                                                     const char* value) {
