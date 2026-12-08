@@ -10,6 +10,8 @@ on:
       - 'variants/**'
       - 'platformio.ini'
       - 'test/**'
+      - 'docs/**'
+      - 'FORK_IMPROVEMENTS.md'
       - '.github/workflows/pr-build-check.yml'
   push:
     branches: [main, dev]
@@ -19,6 +21,8 @@ on:
       - 'variants/**'
       - 'platformio.ini'
       - 'test/**'
+      - 'docs/**'
+      - 'FORK_IMPROVEMENTS.md'
       - '.github/workflows/pr-build-check.yml'
   workflow_dispatch:
     inputs:
