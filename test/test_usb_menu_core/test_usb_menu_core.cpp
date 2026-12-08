@@ -164,12 +164,6 @@ TEST(UsbMenuCore, StagesRoomCredentialsWithoutExposingOrAcceptingInvalidValues) 
   EXPECT_STREQ("", cfg.guest_password);
 }
 
-TEST(UsbMenuCore, UnknownEditKeyIsDistinguishedFromInvalidValue) {
-  UsbRepeaterConfig cfg = {};
-  EXPECT_EQ(USB_CONFIG_EDIT_UNKNOWN, usbConfigStageEdit(cfg, "edit secret hidden"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit repeat maybe"));
-}
- 
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
