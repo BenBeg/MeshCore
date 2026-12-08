@@ -36,6 +36,36 @@ TEST(RoomPostQueue, CopiesEntriesAndPreservesFifoOrder) {
   EXPECT_FALSE(queue.pop(out));
 }
 
+TEST(RoomPostQueue, PeekDiscardAndRotatePreserveFifoWithoutChangingEntries) {
+  using Queue3 = RoomPostQueue<3, 4, 16>;
+  Queue3 queue;
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(1, 10, 100, "first")));
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(2, 20, 200, "second")));
+  EXPECT_EQ(ROOM_POST_QUEUE_ADDED, queue.push(makeEntry(3, 30, 300, "third")));
+
+  const Entry* front = queue.front();
+  ASSERT_NE(nullptr, front);
+  EXPECT_STREQ("first", front->text);
+  EXPECT_EQ(100u, front->ack_hash);
+
+  ASSERT_TRUE(queue.rotateFrontToBack());
+  ASSERT_NE(nullptr, queue.front());
+  EXPECT_STREQ("second", queue.front()->text);
+  EXPECT_EQ(200u, queue.front()->ack_hash);
+
+  ASSERT_TRUE(queue.discardFront());
+  ASSERT_NE(nullptr, queue.front());
+  EXPECT_STREQ("third", queue.front()->text);
+
+  Entry out = {};
+  ASSERT_TRUE(queue.pop(out));
+  EXPECT_STREQ("first", out.text);
+  EXPECT_TRUE(queue.empty());
+  EXPECT_EQ(nullptr, queue.front());
+  EXPECT_FALSE(queue.discardFront());
+  EXPECT_FALSE(queue.rotateFrontToBack());
+}
+
 TEST(RoomPostQueue, CoalescesRetryAndUsesLatestAttemptAckHash) {
   Queue queue;
   Entry first = makeEntry(1, 10, 100, "same post");

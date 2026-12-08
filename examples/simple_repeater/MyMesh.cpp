@@ -1471,42 +1471,44 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
 }
 
 bool MyMesh::processRoomPostQueue() {
-  RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> pending = {};
-  if (!room_pending_posts.pop(pending)) {
+  typedef RoomPostQueueEntry<PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> PendingEntry;
+  const PendingEntry* pending = room_pending_posts.front();
+  if (!pending) {
     room_storage_retry_at = 0;
     return false;
   }
 
-  // Local Room-admin posts use the same deferred storage window as radio
-  // posts; never write the journal from inside the synchronous RX callback.
-  if (pending.local) {
-    if (!roomStorePost(room_id, pending.text)) {
+  // Process the queue head in place. On a transient storage failure, rotate
+  // it to the tail just as the former pop/requeue path did, but without a
+  // full-size stack copy of the pending post.
+  if (pending->local) {
+    if (!roomStorePost(room_id, pending->text)) {
       DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
       DiagnosticCounters::increment(diagnostic_counters.storage_failures);
-      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
-      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
-        MESH_DEBUG_PRINTLN("WARNING: local Room post could not be requeued");
-      }
+      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending->timestamp, 0);
+      room_pending_posts.rotateFrontToBack();
       room_storage_retry_at = futureMillis(5000);
       return true;
     }
-    room_storage_retry_at = 0;
     DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
-    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+    recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending->timestamp, room_post_count);
+    room_pending_posts.discardFront();
+    room_storage_retry_at = 0;
     return true;
   }
 
   ClientInfo* client = NULL;
   for (int i = 0; i < room_acl.getNumClients(); i++) {
     ClientInfo* candidate = room_acl.getClientByIdx(i);
-    if (memcmp(candidate->id.pub_key, pending.author, PUB_KEY_SIZE) == 0) {
+    if (memcmp(candidate->id.pub_key, pending->author, PUB_KEY_SIZE) == 0) {
       client = candidate;
       break;
     }
   }
   if (!client ||
       (client->permissions & PERM_ACL_ROLE_MASK) == PERM_ACL_GUEST ||
-      pending.timestamp < client->last_timestamp) {
+      pending->timestamp < client->last_timestamp) {
+    room_pending_posts.discardFront();
     room_storage_retry_at = 0;
     return true;
   }
@@ -1519,31 +1521,30 @@ bool MyMesh::processRoomPostQueue() {
        n < room_post_count; n++, idx = (idx + 1) % ROOM_MAX_UNSYNCED_POSTS) {
     const RoomPostInfo& post = room_posts[idx];
     committed_match = roomJournalCompareOrigin(post.origin_timestamp, post.author.pub_key,
-        post.text, strlen(post.text), pending.author, pending.timestamp, pending.text, PUB_KEY_SIZE);
+        post.text, strlen(post.text), pending->author, pending->timestamp, pending->text, PUB_KEY_SIZE);
     if (committed_match) break;
   }
   if (committed_match < 0) {
+    room_pending_posts.discardFront();
     room_storage_retry_at = 0;
     return true; // Conflicting content with a reused timestamp is not ACKed.
   }
 
-  if (pending.timestamp > client->last_timestamp) {
-    if (committed_match == 0 && !roomAddPost(client, pending.text, pending.timestamp)) {
+  if (pending->timestamp > client->last_timestamp) {
+    if (committed_match == 0 && !roomAddPost(client, pending->text, pending->timestamp)) {
       DiagnosticCounters::increment(diagnostic_counters.room_posts_failed);
       DiagnosticCounters::increment(diagnostic_counters.storage_failures);
-      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending.timestamp, 0);
+      recordDiagnostic(DIAG_LEVEL_ERROR, DIAG_SUBSYSTEM_STORAGE, 1, pending->timestamp, 0);
       MESH_DEBUG_PRINTLN("WARNING: Room post commit failed; sender must retry");
-      if (room_pending_posts.push(pending) == ROOM_POST_QUEUE_REJECTED) {
-        MESH_DEBUG_PRINTLN("WARNING: failed Room post could not be requeued");
-      }
+      room_pending_posts.rotateFrontToBack();
       room_storage_retry_at = futureMillis(5000);
       return true;
     }
     if (committed_match == 0) {
       DiagnosticCounters::increment(diagnostic_counters.room_posts_committed);
-      recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending.timestamp, room_post_count);
+      recordDiagnostic(DIAG_LEVEL_INFO, DIAG_SUBSYSTEM_ROOM, 1, pending->timestamp, room_post_count);
     }
-    client->last_timestamp = pending.timestamp;
+    client->last_timestamp = pending->timestamp;
     // Persist the replay guard with the Room ACL. The save is deferred to a
     // later idle storage pass, never performed in this receive/commit pass.
     room_dirty_contacts_expiry = futureMillis(100);
@@ -1554,20 +1555,21 @@ bool MyMesh::processRoomPostQueue() {
   client->extra.room.push_failures = 0;
 
   if (client->out_path_len == OUT_PATH_UNKNOWN) {
-    mesh::Packet* ack = createAck(pending.ack_hash);
-    if (ack) sendRoomFloodReply(ack, ROOM_TXT_ACK_DELAY, pending.path_hash_size);
+    mesh::Packet* ack = createAck(pending->ack_hash);
+    if (ack) sendRoomFloodReply(ack, ROOM_TXT_ACK_DELAY, pending->path_hash_size);
   } else {
     uint32_t delay = ROOM_TXT_ACK_DELAY;
     if (getExtraAckTransmitCount() > 0) {
-      mesh::Packet* multi_ack = createMultiAck(pending.ack_hash, 1);
+      mesh::Packet* multi_ack = createMultiAck(pending->ack_hash, 1);
       if (multi_ack) sendRoomDirectPriority(multi_ack, client->out_path,
                                             client->out_path_len, delay, ROOM_TX_PRIORITY);
       delay += 300;
     }
-    mesh::Packet* ack = createAck(pending.ack_hash);
+    mesh::Packet* ack = createAck(pending->ack_hash);
     if (ack) sendRoomDirectPriority(ack, client->out_path, client->out_path_len,
                                     delay, ROOM_TX_PRIORITY);
   }
+  room_pending_posts.discardFront();
   return true;
 }
 

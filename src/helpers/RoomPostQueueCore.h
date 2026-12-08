@@ -54,12 +54,38 @@ public:
     return ROOM_POST_QUEUE_ADDED;
   }
 
-  bool pop(Entry& entry) {
+  // Inspect the head without copying a full post onto the caller's stack.
+  const Entry* front() const { return _count ? &_items[0] : NULL; }
+
+  bool discardFront() {
     if (_count == 0) return false;
-    entry = _items[0];
     for (size_t i = 1; i < _count; i++) _items[i - 1] = _items[i];
     --_count;
     return true;
+  }
+
+  // Preserve the old pop-then-requeue ordering after a transient storage
+  // failure, using one byte of temporary storage rather than an Entry copy.
+  bool rotateFrontToBack() {
+    if (_count == 0) return false;
+    if (_count == 1) return true;
+    uint8_t* first = reinterpret_cast<uint8_t*>(&_items[0]);
+    for (size_t byte = 0; byte < sizeof(Entry); byte++) {
+      uint8_t value = first[byte];
+      for (size_t i = 1; i < _count; i++) {
+        reinterpret_cast<uint8_t*>(&_items[i - 1])[byte] =
+            reinterpret_cast<uint8_t*>(&_items[i])[byte];
+      }
+      reinterpret_cast<uint8_t*>(&_items[_count - 1])[byte] = value;
+    }
+    return true;
+  }
+
+  bool pop(Entry& entry) {
+    const Entry* first = front();
+    if (!first) return false;
+    entry = *first;
+    return discardFront();
   }
 
   size_t size() const { return _count; }
