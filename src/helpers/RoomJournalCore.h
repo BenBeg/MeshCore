@@ -15,6 +15,16 @@ struct __attribute__((packed)) RoomJournalHeaderCore {
 };
 
 template <size_t PubKeySize, size_t MaxText>
+struct __attribute__((packed)) RoomJournalRecordV1Core {
+  uint32_t sequence;
+  uint32_t timestamp;
+  uint8_t author[PubKeySize];
+  uint16_t text_len;
+  char text[MaxText];
+  uint32_t checksum;
+};
+
+template <size_t PubKeySize, size_t MaxText>
 struct __attribute__((packed)) RoomJournalRecordCore {
   uint32_t sequence;
   uint32_t timestamp;
