@@ -351,7 +351,9 @@ public:
   void loadPrefs(FILESYSTEM* _fs);
   bool savePrefs(FILESYSTEM* _fs);
   // Explicit local save using the normal callback and dirty-state semantics.
-  bool savePrefsNow();
+  // USB configuration may deliberately persist short lab advertisement intervals.
+  // All normal CLI save paths retain the stock 60-minute minimum behavior.
+  bool savePrefsNow(bool allow_short_advert_interval = false);
   void handleCommand(uint32_t sender_timestamp, char* command, char* reply);
   uint8_t buildAdvertData(uint8_t node_type, uint8_t* app_data);
 };
