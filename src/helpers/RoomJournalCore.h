@@ -18,6 +18,7 @@ template <size_t PubKeySize, size_t MaxText>
 struct __attribute__((packed)) RoomJournalRecordCore {
   uint32_t sequence;
   uint32_t timestamp;
+  uint32_t origin_timestamp;
   uint8_t author[PubKeySize];
   uint16_t text_len;
   char text[MaxText];
@@ -34,6 +35,31 @@ static inline uint32_t roomJournalHashUpdate(uint32_t hash, const uint8_t* data,
 
 static inline uint32_t roomJournalHash(const uint8_t* data, size_t len) {
   return roomJournalHashUpdate(2166136261UL, data, len);
+}
+
+// Compare a persisted origin identifier and payload with an incoming retry.
+// Returns 1 for an exact retry, -1 for a timestamp collision, and 0 otherwise.
+static inline int roomJournalCompareOrigin(uint32_t stored_timestamp,
+    const uint8_t* stored_author, const char* stored_text, size_t stored_text_len,
+    const uint8_t* author, uint32_t origin_timestamp, const char* text,
+    size_t author_size) {
+  if (!stored_timestamp || stored_timestamp != origin_timestamp || !stored_author ||
+      !stored_text || !author || !text || memcmp(stored_author, author, author_size) != 0) return 0;
+  const size_t text_len = strlen(text);
+  return stored_text_len == text_len && memcmp(stored_text, text, text_len) == 0 ? 1 : -1;
+}
+
+template <typename Record>
+static inline int roomJournalFindOrigin(const Record* records, size_t count,
+    const uint8_t* author, uint32_t origin_timestamp, const char* text) {
+  if (!records || !author || !text || !origin_timestamp) return 0;
+  for (size_t i = 0; i < count; i++) {
+    const Record& record = records[i];
+    int match = roomJournalCompareOrigin(record.origin_timestamp, record.author,
+        record.text, record.text_len, author, origin_timestamp, text, sizeof(record.author));
+    if (match) return match;
+  }
+  return 0;
 }
 
 template <typename Record>
