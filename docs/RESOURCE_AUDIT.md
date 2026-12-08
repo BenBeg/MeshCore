@@ -318,3 +318,15 @@ Acceptance must include measured worst-case Dispatcher loop gaps and packet-forw
 ### Next resource-optimization direction
 
 Continue with candidates that do not introduce filesystem reads into the Repeater scheduling path. Audit the separate Room ACL representation and other fixed-memory duplication first. Any capacity reduction or public MeshCore behavior change remains out of scope; quantify the achievable savings and compatibility cost before editing code.
+
+### Bench-only responsiveness instrumentation
+
+The SenseCAP `RESOURCE_AUDIT` build now reports three additional lifetime maxima:
+
+- `dispatcher_gap_max_us`: maximum elapsed time between successive entries to the Repeater Dispatcher from the cooperative main loop. This includes Room work and the rest of the main-loop interval, so it directly exposes how long radio polling can be delayed between dispatcher passes.
+- `room_loop_max_us`: maximum total duration of one `roomLoop()` pass.
+- `room_storage_max_us`: maximum duration of one deferred Room post-queue/storage operation or Room ACL save. Post-queue timing includes journal append and any compaction invoked by that operation.
+
+These counters are compiled only for `RESOURCE_AUDIT && NRF52_PLATFORM`; they add no production-build instrumentation. They are software timing observations, not proof of RF packet loss or forwarding latency. A controlled hardware test would still be required to correlate dispatcher gaps with actual packet reception/forwarding under traffic, and requires separate authorization.
+
+For any future storage-backed cache experiment, capture these metrics with an idle baseline, sustained Repeater traffic, Room history pushes, post commits, and compaction. Compare maxima and distributions across identical test conditions. Do not accept a cache change if it materially increases dispatcher gaps or degrades packet forwarding.
