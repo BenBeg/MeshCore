@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <SHA256.h>
 #include "helpers/IdentityDispatchCore.h"
 #include "Utils.h"
 
@@ -92,6 +94,20 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
   const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  // Diagnostic: compare a few independently calculated tags against the wire tag.
+  for (int candidate = 0; candidate < 4; candidate++) {
+    memset(wrong_secret, candidate, sizeof(wrong_secret));
+    SHA256 sha;
+    uint8_t tag[CIPHER_MAC_SIZE] = {};
+    sha.resetHMAC(wrong_secret, PUB_KEY_SIZE);
+    sha.update(encrypted + CIPHER_MAC_SIZE, encrypted_len - CIPHER_MAC_SIZE);
+    sha.finalizeHMAC(wrong_secret, PUB_KEY_SIZE, tag, CIPHER_MAC_SIZE);
+    uint8_t probe[MAX_PACKET_PAYLOAD + 1] = {};
+    int result = mesh::Utils::MACThenDecrypt(wrong_secret, probe, encrypted, encrypted_len);
+    printf("identity-mac-debug candidate=%d tag=%02X%02X wire=%02X%02X result=%d\\n",
+           candidate, tag[0], tag[1], encrypted[0], encrypted[1], result);
+  }
 
   // The stock wire MAC is truncated to two bytes. Pick a deterministic
   // candidate secret that does not collide with this packet's short MAC.
