@@ -867,16 +867,16 @@ static bool roomJournalRecordValid(const RoomJournalRecord& record) {
 }
 
 static void roomJournalMakeRecord(RoomJournalRecord& record, uint32_t sequence, uint32_t timestamp,
-                                  uint32_t origin_timestamp, const mesh::Identity& author, const char* text) {
+                                  uint32_t origin_timestamp, const mesh::Identity& author,
+                                  const char* text, size_t text_len) {
   memset(&record, 0, sizeof(record));
   record.sequence = sequence;
   record.timestamp = timestamp;
   record.origin_timestamp = origin_timestamp;
   memcpy(record.author, author.pub_key, PUB_KEY_SIZE);
-  size_t n = strlen(text);
-  if (n > ROOM_MAX_POST_TEXT_LEN) n = ROOM_MAX_POST_TEXT_LEN;
-  record.text_len = (uint16_t)n;
-  memcpy(record.text, text, n);
+  if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
+  record.text_len = (uint16_t)text_len;
+  memcpy(record.text, text, text_len);
   record.checksum = roomJournalHash((const uint8_t*)&record, offsetof(RoomJournalRecord, checksum));
 }
 
@@ -906,11 +906,14 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
   // Build and verify the durable record before touching the retained cache.
   // Avoid a second full RoomPostInfo stack copy (including its 152-byte text
   // buffer); populate the ring slot only after the journal append is verified.
+  size_t text_len = 0;
+  while (text_len < ROOM_MAX_POST_TEXT_LEN && text[text_len]) text_len++;
+  if (text_len == 0) return false;
   const uint32_t post_timestamp = getRTCClock()->getCurrentTimeUnique();
   const uint32_t sequence = ++room_next_sequence;
 
   RoomJournalRecord record;
-  roomJournalMakeRecord(record, sequence, post_timestamp, origin_timestamp, author, text);
+  roomJournalMakeRecord(record, sequence, post_timestamp, origin_timestamp, author, text, text_len);
   RoomJournalFileStorage storage(_room_fs);
   if (!roomJournalAppendVerified<RoomJournalFileStorage, RoomJournalRecord>(
         storage, roomJournalPath(room_journal_slot), record)) {
@@ -1011,7 +1014,8 @@ bool MyMesh::compactRoomPosts() {
     room_post_count, ROOM_MAX_UNSYNCED_POSTS,
     [this, oldest](uint16_t index, RoomJournalRecord& record) {
       const RoomPostInfo& post = room_posts[(oldest + index) % ROOM_MAX_UNSYNCED_POSTS];
-      roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text);
+      roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author,
+                            post.text, strlen(post.text));
       return true;
     }, &verified_size);
   if (!success) return false;
