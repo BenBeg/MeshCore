@@ -11,6 +11,18 @@
   #include <malloc.h>
 #endif
 
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+// Bench-only cooperative-loop timing. These counters are absent from production builds.
+static uint32_t resource_last_dispatch_us = 0;
+static uint32_t resource_max_dispatch_gap_us = 0;
+static uint32_t resource_max_room_loop_us = 0;
+static uint32_t resource_max_room_storage_us = 0;
+
+static void resourceUpdateMax(uint32_t& maximum, uint32_t elapsed) {
+  if (elapsed > maximum) maximum = elapsed;
+}
+#endif
+
 /* ------------------------------ Config -------------------------------- */
 
 #ifndef LORA_FREQ
@@ -1726,16 +1738,28 @@ void MyMesh::roomLoop() {
   bool did_storage_work = false;
   if (storage_window &&
       (!room_storage_retry_at || millisHasNowPassed(room_storage_retry_at))) {
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+    const uint32_t storage_start_us = micros();
+#endif
     did_storage_work = processRoomPostQueue();
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+    resourceUpdateMax(resource_max_room_storage_us, micros() - storage_start_us);
+#endif
   }
   if (roomContactsSaveAllowed(storage_window, did_storage_work, !room_pending_posts.empty()) &&
       room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry)) {
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+    const uint32_t storage_start_us = micros();
+#endif
     if (room_acl.saveAtomic(_room_fs)) {
       room_dirty_contacts_expiry = 0;
     } else {
       MESH_DEBUG_PRINTLN("WARNING: Room contacts save failed; retrying");
       room_dirty_contacts_expiry = futureMillis(5000);
     }
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+    resourceUpdateMax(resource_max_room_storage_us, micros() - storage_start_us);
+#endif
   }
   if (!room_next_push || !millisHasNowPassed(room_next_push)) return;
   int count = room_acl.getNumClients();
@@ -2888,6 +2912,12 @@ void MyMesh::printResourceRuntimeStats() {
   Serial.print(" rx_queue_peak=");
   Serial.print(manager->getAuditPeakInbound());
 #if defined(NRF52_PLATFORM)
+  Serial.print(" dispatcher_gap_max_us=");
+  Serial.print(resource_max_dispatch_gap_us);
+  Serial.print(" room_loop_max_us=");
+  Serial.print(resource_max_room_loop_us);
+  Serial.print(" room_storage_max_us=");
+  Serial.print(resource_max_room_storage_us);
   Serial.print(" loop_stack_min_free_bytes=");
   Serial.print(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t));
   // heap_3 wraps newlib allocation with scheduler suspension. Take the
@@ -2913,8 +2943,21 @@ void MyMesh::loop() {
   bridge.loop();
 #endif
 
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+  const uint32_t dispatch_start_us = micros();
+  if (resource_last_dispatch_us != 0) {
+    resourceUpdateMax(resource_max_dispatch_gap_us, dispatch_start_us - resource_last_dispatch_us);
+  }
+  resource_last_dispatch_us = dispatch_start_us;
+#endif
   mesh::Mesh::loop();
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+  const uint32_t room_loop_start_us = micros();
+#endif
   roomLoop();
+#if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
+  resourceUpdateMax(resource_max_room_loop_us, micros() - room_loop_start_us);
+#endif
 
   if (next_flood_advert && millisHasNowPassed(next_flood_advert)) {
     mesh::Packet *pkt = createSelfAdvert();
