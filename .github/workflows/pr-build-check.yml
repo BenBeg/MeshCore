@@ -18,6 +18,7 @@ on:
       - 'examples/**'
       - 'variants/**'
       - 'platformio.ini'
+      - 'test/**'
       - '.github/workflows/pr-build-check.yml'
   workflow_dispatch:
     inputs:
