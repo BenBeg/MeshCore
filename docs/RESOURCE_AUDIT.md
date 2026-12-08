@@ -210,3 +210,25 @@ The archived target-compiler `.su` files report a largest individual frame of 2,
 The SenseCAP application FLASH region is 708,608 bytes, giving **313,864 bytes** of BIN-based headroom for the combined production image. The diagnostic image leaves **312,152 bytes**. Application RAM accounting remains 235,520 bytes (`.data` + `.bss` + `.heap`); the combined image shifts 13,680 bytes from linker heap reserve into static data/BSS. The diagnostic-only state adds 40 bytes of `.bss` and reduces linker heap by 40 bytes.
 
 The archived target-compiler `.su` files report a largest individual frame of **2,352 bytes** in `ge_double_scalarmult_vartime`. The NodePrefs persistence path reports **768-byte** frames for both `CommonCLI::loadPrefs` and `readPrefsSlot`; `CommonCLI::savePrefs` is 248 bytes. These are individual frames only and cannot be treated as a complete worst-case call-chain or runtime stack high-water measurement. Runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior and power consumption remain unmeasured. The resource audit captured ELF sections and BIN artifacts, but no ELF program-header report because `arm-none-eabi-readelf` was not available on the runner PATH. Hardware was not flashed and no RF test was performed.
+
+## Latest production build comparison (2026-12-08)
+
+**Exact source revision:** c0895018c87f07cc741905fbf3ae1ed3bf3d2742  
+**CI:** [PR Build Check run 47976194622](https://github.com/BenBeg/MeshCore/actions/runs/47976194622) — **17/17 jobs succeeded**, including all 16 firmware targets and both resource-audit jobs.
+
+| SenseCAP image | BIN bytes | .text | .data | .bss | linker .heap |
+|---|---:|---:|---:|---:|---:|
+| Upstream stock Repeater | 365,396 | 363,528 | 1,860 | 33,016 | 200,644 |
+| Fork Room-only | 360,948 | 359,096 | 1,844 | 36,752 | 196,924 |
+| Fork combined Repeater + Room | 403,240 | 401,368 | 1,864 | 46,932 | 186,724 |
+| Combined diagnostic audit image | 404,952 | 403,080 | 1,864 | 46,972 | 186,684 |
+
+**Combined-image delta versus upstream stock:**
+- Firmware BIN: **+37,844 bytes (+10.36%)**.
+- .text: **+37,840 bytes**.
+- Static data + BSS: **+13,920 bytes** (34,876 → 48,796 bytes).
+- Linker-reserved heap: **−13,920 bytes** (200,644 → 186,724 bytes).
+
+The fork SenseCAP application FLASH region is **708,608 bytes**, leaving **305,368 bytes** of BIN-based headroom for the combined production image. Application RAM accounting remains **235,520 bytes** (.data + .bss + .heap); the combined image shifts 13,920 bytes from linker heap reserve into static data/BSS. PlatformIO reports **48,796 bytes RAM used (20.7%)** and **403,240 bytes flash used (56.9%)** for the combined production image. The stock baseline uses a different linker FLASH region (811,008 bytes), so compare absolute BIN bytes and each image's own configured headroom rather than comparing the percentages alone.
+
+The archived instrumented .su files report a largest individual frame of **2,352 bytes** in ge_double_scalarmult_vartime; MyMesh::handleUsbMenuCommand is **640 bytes**, MyMesh::saveRoomSettings is **440 bytes**, and MyMesh::verifyRoomPostFile is **432 bytes**. These are individual compiler-reported frames only; they do not establish worst-case call-chain depth or runtime stack high-water. The runner did not have arm-none-eabi-readelf available, so ELF program headers were not captured. Runtime heap fragmentation, task/BLE stack high-water, packet/queue peaks, radio forwarding latency, sleep behavior and power consumption remain unmeasured. No hardware was flashed and no RF test was performed.
