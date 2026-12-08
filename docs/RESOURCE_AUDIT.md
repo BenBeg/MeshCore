@@ -330,3 +330,9 @@ The SenseCAP `RESOURCE_AUDIT` build now reports three additional lifetime maxima
 These counters are compiled only for `RESOURCE_AUDIT && NRF52_PLATFORM`; they add no production-build instrumentation. They are software timing observations, not proof of RF packet loss or forwarding latency. A controlled hardware test would still be required to correlate dispatcher gaps with actual packet reception/forwarding under traffic, and requires separate authorization.
 
 For any future storage-backed cache experiment, capture these metrics with an idle baseline, sustained Repeater traffic, Room history pushes, post commits, and compaction. Compare maxima and distributions across identical test conditions. Do not accept a cache change if it materially increases dispatcher gaps or degrades packet forwarding.
+
+### Optimization priority clarification — 2026-12-08
+
+Do not pursue the temporary `RegionMap temp_map` duplication as a RAM optimization target. It is used only during administrator-driven region configuration/loading, not steady-state Repeater operation. Its temporary memory cost is acceptable and is not a normal-use resource bottleneck.
+
+Prioritize measurable savings in steady-state operation: fixed RAM, stack, flash, and recurring CPU cost. Configuration-only savings are low priority unless they also improve normal runtime behavior or resolve a demonstrated failure.
