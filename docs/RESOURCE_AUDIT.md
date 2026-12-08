@@ -232,3 +232,30 @@ The archived target-compiler `.su` files report a largest individual frame of **
 The fork SenseCAP application FLASH region is **708,608 bytes**, leaving **305,368 bytes** of BIN-based headroom for the combined production image. Application RAM accounting remains **235,520 bytes** (.data + .bss + .heap); the combined image shifts 13,920 bytes from linker heap reserve into static data/BSS. PlatformIO reports **48,796 bytes RAM used (20.7%)** and **403,240 bytes flash used (56.9%)** for the combined production image. The stock baseline uses a different linker FLASH region (811,008 bytes), so compare absolute BIN bytes and each image's own configured headroom rather than comparing the percentages alone.
 
 The archived instrumented .su files report a largest individual frame of **2,352 bytes** in ge_double_scalarmult_vartime; MyMesh::handleUsbMenuCommand is **640 bytes**, MyMesh::saveRoomSettings is **440 bytes**, and MyMesh::verifyRoomPostFile is **432 bytes**. These are individual compiler-reported frames only; they do not establish worst-case call-chain depth or runtime stack high-water. The runner did not have arm-none-eabi-readelf available, so ELF program headers were not captured. Runtime heap fragmentation, task/BLE stack high-water, packet/queue peaks, radio forwarding latency, sleep behavior and power consumption remain unmeasured. No hardware was flashed and no RF test was performed.
+
+
+## 2026-12-08 — Firmware resource optimization phase (initial source audit)
+
+### Exact baseline
+
+The latest completed full resource build is PR Build Check run [47977429552](https://github.com/BenBeg/MeshCore/actions/runs/47977429552), on exact source SHA `69a0dd9523c27a2d39d8b64810a68b3c156ad110`. All 19 jobs passed. The combined production SenseCAP image reported ELF `.text` 401,368 bytes, `.data` 1,864 bytes, `.bss` 46,932 bytes and linker `.heap` reservation 186,724 bytes. The diagnostic image reported `.text` 403,080, `.data` 1,864, `.bss` 46,972 and `.heap` 186,684 bytes. The fork Room-only image reported `.text` 359,096, `.data` 1,844, `.bss` 36,752 and `.heap` 196,924 bytes. These are exact linker/ELF section measurements from the run log; they are not runtime free-heap measurements.
+
+### First optimization: peer-index tables
+
+Source inspection found two fixed lookup arrays in `MyMesh`: `matching_peer_indexes[MAX_CLIENTS]` and `room_matching_peer_indexes[MAX_CLIENTS]`. They store only indexes into ACL arrays. With the default `MAX_CLIENTS=32`, every stored value is in the range 0–31, so a 32-bit `int` is unnecessary. Changed both arrays to `uint8_t` and added a compile-time guard requiring `MAX_CLIENTS <= 255`.
+
+- Expected static RAM reduction on the SenseCAP target: **192 bytes** (2 arrays × 32 entries × 3 bytes saved per entry).
+- No protocol, persistence, queueing, ACL capacity, or peer ordering behavior is intentionally changed.
+- This is a source-derived expected saving, **not yet a measured result**. The change must pass the native suite and full firmware matrix, and the next exact-head resource report must confirm the `.bss` delta. If compiler layout or another change obscures the delta, compare target `sizeof(MyMesh)` and map/section outputs before claiming the saving.
+
+### Ranked candidates for further review
+
+1. **Room post cache (`room_posts[32]`)** — likely a substantial fixed-RAM cost because each cached entry retains author, timestamps, sequence and a maximum-length text buffer. Do not reduce the 32-post history or text limit without proving client sync semantics and persistence compatibility. Investigate whether the cache representation can be compacted without unaligned accesses or duplicate state.
+2. **Separate Room ACL (`room_acl`)** — required for credential/identity isolation, but duplicates a fixed `ClientInfo[MAX_CLIENTS]` array. Explore a capacity-specific ACL template or a smaller Room-only capacity only if it can be done without changing the public MeshCore behavior or unexpectedly reducing supported clients. No global `MAX_CLIENTS` reduction.
+3. **Packet pool (36 versus 32)** — four additional packets support combined traffic. Do not lower the pool based only on average load; use observed peak occupancy and forwarding/Room concurrency data first.
+4. **USB diagnostics/menu and staged configuration state** — inspect flash and fixed-RAM costs, while preserving the requested simple on-device menu and visible password entry.
+5. **Flash-only candidates** — inspect duplicate helpers, format strings and unused feature paths in the SenseCAP target build. Preserve debug capability and stock client compatibility.
+
+### Optimization acceptance
+
+Every candidate must have a baseline and post-change comparison on the same target/toolchain. Record `.text`, `.data`, `.bss`, linker heap reserve, BIN size and target object sizes where available. Run native tests and all firmware builds. Reject changes that trade away Room durability, Repeater forwarding priority, stock-client compatibility, debuggability needed for lab work, or maintainability for trivial savings. Runtime heap/stack and packet-pool limits still require authorized physical testing; compile-time savings alone do not qualify runtime safety.
