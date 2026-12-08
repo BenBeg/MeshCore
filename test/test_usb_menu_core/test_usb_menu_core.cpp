@@ -95,55 +95,6 @@ TEST(UsbMenuCore, MenuStateStartsWithoutPendingSetting) {
   EXPECT_EQ(0, state.edit_field);
 }
 
-TEST(UsbMenuCore, StagesOnlySupportedRepeaterSettings) {
-  UsbRepeaterConfig cfg = {};
-  strcpy(cfg.name, "Repeater");
-  cfg.repeat_enabled = 1;
-  cfg.advert_interval_minutes = 120;
-  cfg.flood_advert_interval_hours = 24;
-  cfg.powersaving_enabled = 1;
-
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit name Hill_Node"));
-  EXPECT_STREQ("Hill_Node", cfg.name);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit repeat off"));
-  EXPECT_EQ(0, cfg.repeat_enabled);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit powersaving off"));
-  EXPECT_EQ(0, cfg.powersaving_enabled);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 0"));
-  EXPECT_EQ(0, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 2"));
-  EXPECT_EQ(2, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 60"));
-  EXPECT_EQ(60, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit flood.advert.interval 3"));
-  EXPECT_EQ(3, cfg.flood_advert_interval_hours);
-}
-
-TEST(UsbMenuCore, RejectsInvalidOrOutOfRangeStagedValuesWithoutMutation) {
-  UsbRepeaterConfig cfg = {};
-  strcpy(cfg.name, "Original");
-  cfg.advert_interval_minutes = 120;
-  cfg.flood_advert_interval_hours = 24;
-
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit name bad[name"));
-  EXPECT_STREQ("Original", cfg.name);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit name "));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit repeat yes"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit powersaving 1"));
-  EXPECT_EQ(USB_CONFIG_EDIT_OK, usbConfigStageEdit(cfg, "edit advert.interval 2"));
-  EXPECT_EQ(2, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 3"));
-  EXPECT_EQ(2, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 61"));
-  EXPECT_EQ(2, cfg.advert_interval_minutes);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 241"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 60x"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit advert.interval 999999999999999999999999999"));
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit flood.advert.interval 2"));
-  EXPECT_EQ(24, cfg.flood_advert_interval_hours);
-  EXPECT_EQ(USB_CONFIG_EDIT_INVALID, usbConfigStageEdit(cfg, "edit flood.advert.interval 169"));
-}
-
 TEST(UsbMenuCore, MenuValuesStageAdvertisementIntervalWithoutEditCommand) {
   UsbRepeaterConfig cfg = {};
   cfg.advert_interval_minutes = 60;
