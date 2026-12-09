@@ -149,6 +149,34 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
 
 
 
+
+TEST(IdentityDispatch, VerifiesLocalEd25519SignatureWithProductionIdentity) {
+  mesh::LocalIdentity signer(
+    "d01a5aecf254e28f0c09c171cbf4e017b800d3c5a378282a8fd931c201b66040bbecdc5d6c4ff98fef0b5cf30445e4293b61505514dd62899c28b1d9facfbe7b",
+    "4ecd77a25fb2f476dd1ec37b9aa59cbb44b8eb23ad97bdb494f9753f26f20801");
+  ASSERT_TRUE(signer.isValid());
+
+  const uint8_t message[] = {
+    0x4D, 0x65, 0x73, 0x68, 0x43, 0x6F, 0x72, 0x65,
+    0x20, 0x69, 0x64, 0x65, 0x6E, 0x74, 0x69, 0x74,
+    0x79, 0x20, 0x73, 0x69, 0x67, 0x6E, 0x61, 0x74,
+    0x75, 0x72, 0x65
+  };
+  uint8_t signature[SIGNATURE_SIZE] = {};
+  signer.sign(signature, message, sizeof(message));
+
+  mesh::Identity verifier(signer.pub_key);
+  EXPECT_TRUE(verifier.verify(signature, message, sizeof(message)));
+
+  uint8_t modified_message[sizeof(message)] = {};
+  memcpy(modified_message, message, sizeof(message));
+  modified_message[0] ^= 0x01;
+  EXPECT_FALSE(verifier.verify(signature, modified_message, sizeof(modified_message)));
+
+  signature[0] ^= 0x01;
+  EXPECT_FALSE(verifier.verify(signature, message, sizeof(message)));
+}
+
 TEST(IdentityDispatch, AuthenticatesAnonymousRequestWithRealEcdhAcrossHashCollision) {
   // These deterministic Ed25519 keypairs have the same one-byte destination
   // hash, but distinct public keys and ECDH secrets.

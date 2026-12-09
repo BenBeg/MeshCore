@@ -507,3 +507,9 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
 
 - Native test harness adjustment: added the no-argument `Stream::println()` operation to the host Stream mock because production `Identity.cpp` references it in `printTo()`. This is a test-interface completion only; no production behavior changes. The ECDH test's CI rerun is pending.
+
+
+## 2026-12-09 — cross-implementation Ed25519 signature test
+
+- Added a native crypto test that signs with production `LocalIdentity::sign()` and verifies with production `Identity::verify()`, then rejects both a modified message and a modified signature. This checks interoperability between the repository's Ed25519 signing implementation and the Crypto-library verification implementation used by the identity class.
+- Exact-head CI validation pending. No firmware protocol or production behavior changes.
