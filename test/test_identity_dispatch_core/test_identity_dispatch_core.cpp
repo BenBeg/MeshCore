@@ -472,17 +472,18 @@ TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
 
 
 TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesPeerCollisionBeforeDispatch) {
-  mesh::LocalIdentity local_a(kLocalAPrivateHex, kLocalAPublicHex);
-  mesh::LocalIdentity local_b(kLocalBPrivateHex, kLocalBPublicHex);
-  mesh::LocalIdentity sender(kSenderPrivateHex, kSenderPublicHex);
-  ASSERT_TRUE(local_a.isValid());
-  ASSERT_TRUE(local_b.isValid());
-  ASSERT_TRUE(sender.isValid());
+  mesh::LocalIdentity peer_a(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity peer_b(kLocalBPrivateHex, kLocalBPublicHex);
+  mesh::LocalIdentity receiver_id(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(peer_a.isValid());
+  ASSERT_TRUE(peer_b.isValid());
+  ASSERT_TRUE(receiver_id.isValid());
+  ASSERT_EQ(peer_a.pub_key[0], peer_b.pub_key[0]);
 
   uint8_t wrong_secret[PUB_KEY_SIZE] = {};
   uint8_t correct_secret[PUB_KEY_SIZE] = {};
-  local_a.calcSharedSecret(wrong_secret, sender.pub_key);
-  local_b.calcSharedSecret(correct_secret, sender.pub_key);
+  receiver_id.calcSharedSecret(wrong_secret, peer_a.pub_key);
+  receiver_id.calcSharedSecret(correct_secret, peer_b.pub_key);
   EXPECT_NE(0, memcmp(wrong_secret, correct_secret, sizeof(wrong_secret)));
 
   const uint8_t plaintext[16] = {
@@ -494,7 +495,7 @@ TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesPeerCollisionBeforeDisp
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
 
   const uint8_t* peer_secrets[] = {wrong_secret, correct_secret};
-  mesh::LocalIdentity* identities[] = {&local_b};
+  mesh::LocalIdentity* identities[] = {&receiver_id};
   IdentityDispatchTestRadio radio;
   IdentityDispatchTestClock clock;
   IdentityDispatchTestRng rng;
@@ -505,18 +506,19 @@ TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesPeerCollisionBeforeDisp
 
   mesh::Packet packet;
   packet.header = (PAYLOAD_TYPE_TXT_MSG << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
-  packet.payload[0] = local_b.pub_key[0];
-  packet.payload[1] = 0x5A;
+  packet.path_len = 0;
+  packet.payload[0] = receiver_id.pub_key[0];
+  packet.payload[1] = peer_a.pub_key[0];
   memcpy(&packet.payload[2], encrypted, encrypted_len);
   packet.payload_len = 2 + encrypted_len;
 
   EXPECT_EQ(ACTION_RELEASE, receiver.receive(&packet));
   EXPECT_EQ(1, tables.marked_count);
   EXPECT_EQ(1, receiver.peer_searches);
-  EXPECT_EQ(0x5A, receiver.last_source_hash);
+  EXPECT_EQ(peer_a.pub_key[0], receiver.last_source_hash);
   EXPECT_EQ(2, receiver.peer_secret_attempts);
   EXPECT_EQ(1, receiver.dispatch_count);
-  EXPECT_EQ(&local_b, receiver.selected_identity);
+  EXPECT_EQ(&receiver_id, receiver.selected_identity);
   EXPECT_EQ(1, receiver.selected_peer);
   EXPECT_EQ(PAYLOAD_TYPE_TXT_MSG, receiver.last_payload_type);
   EXPECT_EQ(sizeof(plaintext), receiver.last_data_len);
@@ -559,6 +561,7 @@ TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesAnonymousEcdhCollision)
 
   mesh::Packet packet;
   packet.header = (PAYLOAD_TYPE_ANON_REQ << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
+  packet.path_len = 0;
   packet.payload[0] = local_a.pub_key[0];
   memcpy(&packet.payload[1], sender.pub_key, PUB_KEY_SIZE);
   memcpy(&packet.payload[1 + PUB_KEY_SIZE], encrypted, encrypted_len);
@@ -579,17 +582,18 @@ TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesAnonymousEcdhCollision)
 }
 
 TEST(IdentityDispatch, ProductionMeshReceiveStopsOnAuthenticatedMalformedPath) {
-  mesh::LocalIdentity local_a(kLocalAPrivateHex, kLocalAPublicHex);
-  mesh::LocalIdentity local_b(kLocalBPrivateHex, kLocalBPublicHex);
-  mesh::LocalIdentity sender(kSenderPrivateHex, kSenderPublicHex);
-  ASSERT_TRUE(local_a.isValid());
-  ASSERT_TRUE(local_b.isValid());
-  ASSERT_TRUE(sender.isValid());
+  mesh::LocalIdentity peer_a(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity peer_b(kLocalBPrivateHex, kLocalBPublicHex);
+  mesh::LocalIdentity receiver_id(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(peer_a.isValid());
+  ASSERT_TRUE(peer_b.isValid());
+  ASSERT_TRUE(receiver_id.isValid());
+  ASSERT_EQ(peer_a.pub_key[0], peer_b.pub_key[0]);
 
   uint8_t correct_secret[PUB_KEY_SIZE] = {};
   uint8_t wrong_secret[PUB_KEY_SIZE] = {};
-  local_b.calcSharedSecret(correct_secret, sender.pub_key);
-  local_a.calcSharedSecret(wrong_secret, sender.pub_key);
+  receiver_id.calcSharedSecret(correct_secret, peer_a.pub_key);
+  receiver_id.calcSharedSecret(wrong_secret, peer_b.pub_key);
 
   const uint8_t malformed_plaintext[16] = {
     0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -599,7 +603,7 @@ TEST(IdentityDispatch, ProductionMeshReceiveStopsOnAuthenticatedMalformedPath) {
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
 
   const uint8_t* peer_secrets[] = {correct_secret, wrong_secret};
-  mesh::LocalIdentity* identities[] = {&local_b};
+  mesh::LocalIdentity* identities[] = {&receiver_id};
   IdentityDispatchTestRadio radio;
   IdentityDispatchTestClock clock;
   IdentityDispatchTestRng rng;
@@ -610,8 +614,9 @@ TEST(IdentityDispatch, ProductionMeshReceiveStopsOnAuthenticatedMalformedPath) {
 
   mesh::Packet packet;
   packet.header = (PAYLOAD_TYPE_PATH << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
-  packet.payload[0] = local_b.pub_key[0];
-  packet.payload[1] = 0x5A;
+  packet.path_len = 0;
+  packet.payload[0] = receiver_id.pub_key[0];
+  packet.payload[1] = peer_a.pub_key[0];
   memcpy(&packet.payload[2], encrypted, encrypted_len);
   packet.payload_len = 2 + encrypted_len;
 
