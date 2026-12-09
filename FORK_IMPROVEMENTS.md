@@ -505,3 +505,5 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Exact-head resource artifacts: stock **16248717926**, fork **16249416975**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
 - Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
+
+- Native test harness adjustment: added the no-argument `Stream::println()` operation to the host Stream mock because production `Identity.cpp` references it in `printTo()`. This is a test-interface completion only; no production behavior changes. The ECDH test's CI rerun is pending.
