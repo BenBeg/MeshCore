@@ -383,7 +383,7 @@ The latest exact-head artifacts are from [PR Build Check run 47998317932](https:
 | Combined diagnostic | 404,584 B | 402,712 B | 1,864 B | 46,796 B | 186,860 B |
 | Room-only | 360,884 B | 359,032 B | 1,844 B | 36,752 B | 196,924 B |
 
-Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.data + .bss` is **48,604 B**, an increase of **13,728 B**. Linker heap reservation is **3,728 B smaller** than stock; this is not runtime free-heap evidence. Diagnostic image adds 2,288 B of BIN and 56 B of BSS over production. The runner lacked `arm-none-eabi-readelf`, so load-segment reporting was unavailable. Runtime heap/stack, queue peaks, dispatcher delay under traffic, RF behavior and power remain unmeasured; no hardware or RF testing was performed.
+Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.data + .bss` is **48,604 B**, an increase of **13,728 B**. Linker heap reservation is **13,728 B smaller** than stock; this is not runtime free-heap evidence. Diagnostic image adds 2,288 B of BIN and 56 B of BSS over production. The runner lacked `arm-none-eabi-readelf`, so load-segment reporting was unavailable. Runtime heap/stack, queue peaks, dispatcher delay under traffic, RF behavior and power remain unmeasured; no hardware or RF testing was performed.
 
 
 ## Documentation revision CI verification — 2026-12-08 (62c9a5d)
@@ -402,4 +402,22 @@ Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.da
 | Combined diagnostic | 404,648 B | 402,776 B | 1,864 B | 46,796 B | 186,860 B |
 | Room-only | 360,948 B | 359,096 B | 1,844 B | 36,752 B | 196,924 B |
 
-Combined production is **36,964 B (+10.12%)** larger than stock. Static `.data + .bss` is **48,604 B**, +**13,728 B**. The linker heap reservation is 3,728 B lower than stock; it is not a runtime free-heap measurement. The identity selector adds 64 B to production BIN and does not change production `.data` or `.bss`. Runtime heap/stack, queue peaks, forwarding latency, RF behavior and power remain unmeasured.
+Combined production is **36,964 B (+10.12%)** larger than stock. Static `.data + .bss` is **48,604 B**, +**13,728 B**. The linker heap reservation is 13,728 B lower than stock; it is not a runtime free-heap measurement. The identity selector adds 64 B to production BIN and does not change production `.data` or `.bss`. Runtime heap/stack, queue peaks, forwarding latency, RF behavior and power remain unmeasured.
+
+
+## Exact-head resource audit — 2026-12-09 (16923ee)
+
+**CI:** [PR Build Check run 48229152788](https://github.com/BenBeg/MeshCore/actions/runs/48229152788). All 16 firmware targets and both resource-audit jobs passed. The native job completed 128/129 tests: all nine identity/crypto tests passed, while the unrelated `test_mesh_tables` executable aborted under the then-global real-crypto native configuration. The follow-up test-isolation change is recorded separately in the development log.
+
+Exact-head artifacts: stock report **16249632726**, fork report **16249044188**.
+
+| SenseCAP image | BIN | ELF `.text` | `.data` | `.bss` | Linker `.heap` reserve |
+|---|---:|---:|---:|---:|---:|
+| Upstream stock Repeater | **365,396 B** | 363,528 B | 1,860 B | 33,016 B | 200,644 B |
+| Fork Room-only | **361,028 B** | 359,176 B | 1,844 B | 36,752 B | 196,924 B |
+| Fork combined production | **402,440 B** | 400,568 B | 1,864 B | 46,740 B | 186,916 B |
+| Combined diagnostic audit image | **404,712 B** | 402,840 B | 1,864 B | 46,796 B | 186,860 B |
+
+The combined production image is **37,044 B (+10.14%)** larger than stock. Its static `.data + .bss` is **48,604 B**, an increase of **13,728 B** over stock's 34,876 B. The linker heap reservation is **13,728 B lower** than stock (200,644 → 186,916 B); this is a linker accounting result, not measured runtime free heap. The configured 708,608-byte application flash region leaves **306,168 B** of BIN-based headroom for combined production and **303,896 B** for the diagnostic image.
+
+The peer-candidate selector added **80 B** to the combined production BIN compared with the preceding exact-head audit (402,360 → 402,440 B), with no change to production `.data` or `.bss`. The diagnostic image adds **2,272 B** of BIN and **56 B** of `.bss` over production. Runtime heap/stack high-water, queue peaks under RF load, dispatcher delay, actual forwarding latency, physical interoperability and power remain unmeasured. No hardware was flashed and no RF test was performed.

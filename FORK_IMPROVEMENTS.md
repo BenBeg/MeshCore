@@ -496,3 +496,11 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Split the real AES/HMAC identity-dispatch suite into a dedicated PlatformIO `native_crypto` environment. The ordinary `native` suites keep their lightweight mocks and no longer compile the full Crypto library repeatedly.
 - The CI workflow runs the dedicated crypto suite once after the ordinary native suite. This keeps production cryptographic coverage while avoiding unnecessary Crypto-library compilation for unrelated tests; the change affects test configuration only.
 - Exact-head CI validation pending.
+
+
+## 2026-12-09 — exact-head resource audit and peer-selector cost
+
+- **Source revision:** `16923ee8d42113c32616a37c4decf3b72cfc1cab`; **CI:** [run 48229152788](https://github.com/BenBeg/MeshCore/actions/runs/48229152788). All 16 firmware targets and both resource-audit jobs passed. Native tests reached 128/129; all nine real-crypto/identity-dispatch tests passed, and the unrelated `test_mesh_tables` suite aborted while the real Crypto implementation was enabled globally. The subsequent `fbc1859e` change isolates that suite in a dedicated `native_crypto` environment.
+- Exact-head resource artifacts: stock **16249632726**, fork **16249044188**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
+- Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
+- The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
