@@ -445,3 +445,27 @@ An ELF symbol comparison found **40 new symbols of at least 128 B**, totaling **
 The resource-audit compiler's static per-function stack reports show the largest relevant frames at **640 B** (`handleUsbMenuCommand`), **600 B** (`handleLoginReq`), **592 B** (`ClientACL::saveAtomic`), **528 B** (`ClientACL::loadAtomic`), **520 B** (`Mesh::onRecvPacket`), **440 B** (`saveRoomSettings` / `compactRoomPosts`), **432 B** (`verifyRoomPostFile`) and **424 B** (`handleRequest`). These are individual static frames, not a worst-case nested stack measurement.
 
 The SenseCAP build links the CryptoCell `CRYS_ECEDW_Verify` path for Ed25519 verification. The software verification implementation's larger stack helpers are not linked into this production image. Local Ed25519 signing and ECDH remain in use. No safe high-value RAM reduction was identified without changing the accepted 32-post cache, independent ACL capacity, or diagnostic behavior; retain these until hardware profiling demonstrates a real constraint.
+
+
+## Exact-head resource audit — 2026-12-09 (63c2629)
+
+**CI:** [PR Build Check run 48233751092](https://github.com/BenBeg/MeshCore/actions/runs/48233751092) passed **19/19 jobs** on branch head `63c262962aeb0d98f622c3c2891157d40cb833ea`: all 16 firmware targets, both resource-audit jobs, and native tests. Native tests passed **131/131**; KISS modem tests passed **8/8**.
+
+Exact-head artifacts: stock report **16251096813**, fork report **16251631440**. Both archives were downloaded and inspected.
+
+| SenseCAP image | BIN | ELF `.text` | `.data` | `.bss` | Linker `.heap` reserve |
+|---|---:|---:|---:|---:|---:|
+| Upstream stock Repeater | **365,396 B** | 363,536 B | 1,860 B | 33,016 B | 200,644 B |
+| Fork Room-only | **361,028 B** | 359,176 B | 1,844 B | 36,752 B | 196,924 B |
+| Fork combined production | **402,440 B** | 400,568 B | 1,864 B | 46,740 B | 186,916 B |
+| Combined diagnostic audit image | **404,712 B** | 402,840 B | 1,864 B | 46,796 B | 186,860 B |
+
+The combined production image is **37,044 B (+10.14%)** larger than stock. Static `.data + .bss` is **48,604 B**, an increase of **13,728 B** over stock's 34,876 B. The configured 708,608-byte application FLASH region leaves **306,168 B** of BIN-based headroom for combined production and **303,896 B** for the diagnostic image. The combined `.bss + .heap` reservation is **233,656 B**, four bytes below stock's 233,660 B; the 13,728-byte increase in static data is therefore reflected almost one-for-one in the smaller linker heap reservation. This is not runtime free-heap evidence.
+
+The diagnostic image adds **2,272 B** of BIN and **56 B** of `.bss` over production. The runner still lacks `arm-none-eabi-readelf`, so ELF load-segment reporting is unavailable; the section report and raw BIN are retained in the artifacts.
+
+The current compiler `.su` files show several large individual frames, including **712 B** for `CommonCLI::loadPrefs`, **640 B** for `MyMesh::handleUsbMenuCommand`, **592 B** for `ClientACL::saveAtomic`, **528 B** for `ClientACL::loadAtomic`, **520 B** for `Mesh::onRecvPacket`, **440 B** for `MyMesh::compactRoomPosts` and `MyMesh::saveRoomSettings`, **272 B** for `MyMesh::onRoomPeerDataRecv`, **80 B** for `MyMesh::processRoomPostQueue`, and **24 B** for `MyMesh::roomStorePost`. These are individual static frame estimates, not nested call-chain or runtime stack high-water measurements. Some large frames are setup/configuration or operator-menu paths rather than steady-state radio work.
+
+The dedicated receive-path tests now exercise real MeshCore MAC/encryption behavior and Ed25519 signing/verification in the native harness. The production SenseCAP ELF uses the CryptoCell Ed25519 verification path; native cryptographic coverage does not replace target-side cryptographic or physical interoperability testing.
+
+No new safe, high-value steady-state RAM reduction was identified. Keep the independent Room ACL, 32-post cache, separate peer-index arrays and 36-packet pool unchanged until runtime profiling demonstrates a real bottleneck. Runtime heap fragmentation, task/callback stack high-water, queue peaks, dispatcher delay under traffic, actual RF forwarding latency, sleep current and power consumption remain unmeasured. No hardware was flashed and no RF test was performed.
