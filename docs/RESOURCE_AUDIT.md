@@ -405,11 +405,11 @@ Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.da
 Combined production is **36,964 B (+10.12%)** larger than stock. Static `.data + .bss` is **48,604 B**, +**13,728 B**. The linker heap reservation is 13,728 B lower than stock; it is not a runtime free-heap measurement. The identity selector adds 64 B to production BIN and does not change production `.data` or `.bss`. Runtime heap/stack, queue peaks, forwarding latency, RF behavior and power remain unmeasured.
 
 
-## Exact-head resource audit — 2026-12-09 (4972662)
+## Exact-head resource audit — 2026-12-09 (811e400)
 
-**CI:** [PR Build Check run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720) passed **19/19 jobs** on exact source revision `49726626eca00baeee381d6efdd11bac05cec2d6`: all 16 firmware targets, both resource-audit jobs, ordinary native tests (**127/127**), dedicated real-crypto identity tests (**11/11**) and KISS modem tests (**8/8**).
+**CI:** [PR Build Check run 48232867361](https://github.com/BenBeg/MeshCore/actions/runs/48232867361) passed **19/19 jobs** on exact source revision `811e4008d3f8a39023bae4a025e2b26767f3a661`: all 16 firmware targets, both resource-audit jobs, ordinary native tests (**127/127**), dedicated real-crypto receive/identity tests (**16/16**) and KISS modem tests (**8/8**).
 
-Exact-head artifacts: stock report **16250740865**, fork report **16249942990**.
+Exact-head artifacts: stock report **16251175875**, fork report **16251516151**.
 
 | SenseCAP image | BIN | ELF `.text` | `.data` | `.bss` | Linker `.heap` reserve |
 |---|---:|---:|---:|---:|---:|
@@ -420,4 +420,28 @@ Exact-head artifacts: stock report **16250740865**, fork report **16249942990**.
 
 The combined production image is **37,044 B (+10.14%)** larger than stock. Its static `.data + .bss` is **48,604 B**, an increase of **13,728 B** over stock's 34,876 B. The linker heap reservation is **13,728 B lower** than stock (200,644 → 186,916 B); this is a linker accounting result, not measured runtime free heap. The configured 708,608-byte application flash region leaves **306,168 B** of BIN-based headroom for combined production and **303,896 B** for the diagnostic image.
 
-The peer-candidate selector added **80 B** to the combined production BIN compared with the preceding exact-head audit (402,360 → 402,440 B), with no change to production `.data` or `.bss`. The diagnostic image adds **2,272 B** of BIN and **56 B** of `.bss` over production. Runtime heap/stack high-water, queue peaks under RF load, dispatcher delay, actual forwarding latency, physical interoperability and power remain unmeasured. No hardware was flashed and no RF test was performed.
+The linker `.bss + .heap` total is **233,660 B** for stock and **233,656 B** for combined production (4 B lower). The fork's additional static state therefore consumes approximately the same amount from the heap reservation; it does not establish actual runtime free-heap behavior.
+
+The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. The diagnostic image adds **2,272 B** of BIN and **56 B** of `.bss` over production. Runtime heap/stack high-water, queue peaks under RF load, dispatcher delay, actual forwarding latency, physical interoperability and power remain unmeasured. No hardware was flashed and no RF test was performed.
+
+## Resource attribution — exact ELF comparison
+
+The linked `the_mesh` object grows from **12,128 B** in stock to **25,384 B** in the combined firmware (**+13,256 B**). Two additional global filesystem objects, `CustomFS` and `RoomExtraFS`, are **236 B each**. The largest intentional Room RAM consumers are the independent 32-client ACL table and the 32-entry Room post cache. The post cache is **6,272 B** from 32 records of 196 B each; diagnostics queue/history structures account for roughly **0.55 KB**, with the remaining increase in pending-post, identity, preference, and service state.
+
+An ELF symbol comparison found **40 new symbols of at least 128 B**, totaling **28,998 B**; the largest additions include:
+
+| Symbol | Size |
+|---|---:|
+| `MyMesh::handleUsbMenuCommand` | 4,696 B |
+| `MyMesh::onRoomPeerDataRecv` | 2,352 B |
+| `ClientACL::loadAtomic` | 2,288 B |
+| `CommonCLI::loadPrefsInt` | 1,864 B |
+| `MyMesh::handleRoomCommand` | 1,728 B |
+| `MyMesh::verifyRoomPostFile` | 1,468 B |
+| `MyMesh::processRoomPostQueue` | 1,368 B |
+| `MyMesh::compactRoomPosts` | 1,272 B |
+| `ClientACL::saveAtomic` | 1,080 B |
+
+The resource-audit compiler's static per-function stack reports show the largest relevant frames at **640 B** (`handleUsbMenuCommand`), **600 B** (`handleLoginReq`), **592 B** (`ClientACL::saveAtomic`), **528 B** (`ClientACL::loadAtomic`), **520 B** (`Mesh::onRecvPacket`), **440 B** (`saveRoomSettings` / `compactRoomPosts`), **432 B** (`verifyRoomPostFile`) and **424 B** (`handleRequest`). These are individual static frames, not a worst-case nested stack measurement.
+
+The SenseCAP build links the CryptoCell `CRYS_ECEDW_Verify` path for Ed25519 verification. The software verification implementation's larger stack helpers are not linked into this production image. Local Ed25519 signing and ECDH remain in use. No safe high-value RAM reduction was identified without changing the accepted 32-post cache, independent ACL capacity, or diagnostic behavior; retain these until hardware profiling demonstrates a real constraint.

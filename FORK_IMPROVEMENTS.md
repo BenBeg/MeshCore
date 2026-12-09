@@ -486,7 +486,7 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 
 - Extracted `findAuthenticatedPeer()` as a small allocation-free helper and wired the real `Mesh::onRecvPacket()` peer loop through it. The callback preserves the production rule that a failed MAC advances to the next source-hash candidate, while an authenticated packet claims the candidate even if its payload is malformed.
 - Added native tests using the production AES/HMAC implementation for a source-hash collision where the first peer key fails and the second authenticates, and for an authenticated malformed PATH payload that must stop candidate fallback. The tampered-MAC rejection test now also exercises the peer selector used by production.
-- The focused helper-level receive tests passed in [CI run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720). Full production `Mesh::onRecvPacket()` receive-path integration tests have now been added in this revision; their exact-head CI validation is pending. Physical interoperability remains outstanding.
+- The focused helper-level receive tests and full production `Mesh::onRecvPacket()` receive-path integration tests passed in [CI run 48232394477](https://github.com/BenBeg/MeshCore/actions/runs/48232394477), including real peer source-hash collision fallback, anonymous ECDH destination-hash collision, and authenticated malformed PATH suppression. Valid and tampered advertisement signatures also passed their production receive-path tests in [CI run 48232867361](https://github.com/BenBeg/MeshCore/actions/runs/48232867361). Physical interoperability remains outstanding.
 
 - Native build note: the Crypto package also compiles its RNG translation unit; the host Arduino mock now provides a deterministic `micros()` implementation so this unused RNG component can compile without introducing a fake crypto primitive. This affects tests only, not firmware.
 
@@ -494,15 +494,15 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 ## 2026-12-09 — isolate production-crypto native tests
 
 - Split the real AES/HMAC/Ed25519/ECDH identity-dispatch suite into a dedicated PlatformIO `native_crypto` environment. The ordinary `native` suites keep their lightweight mocks and no longer compile the full Crypto library repeatedly.
-- Verified by [PR Build Check run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720): ordinary native **127/127**, real-crypto identity dispatch **11/11**, KISS **8/8**, and all 16 firmware targets plus both resource audits passed (**19/19 jobs**). The mock-based `test_mesh_tables` suite passes again.
+- Verified by [PR Build Check run 48232867361](https://github.com/BenBeg/MeshCore/actions/runs/48232867361): ordinary native **127/127**, real-crypto identity dispatch **16/16**, KISS **8/8**, and all 16 firmware targets plus both resource audits passed (**19/19 jobs**). The mock-based `test_mesh_tables` suite passes again.
 - The split removes repeated Crypto-library compilation from unrelated test executables. Wall-clock timings varied materially between runner instances, so the stable optimization is reduced redundant dependency work rather than a guaranteed elapsed-time saving.
 - The change affects test configuration only; production firmware behavior and wire format are unchanged.
 
 
 ## 2026-12-09 — exact-head resource audit and peer-selector cost
 
-- **Source revision:** `49726626eca00baeee381d6efdd11bac05cec2d6`; **CI:** [run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720), **19/19 jobs passed**. All 16 firmware targets and both resource audits passed. Native results: ordinary tests **127/127**, real-crypto identity tests **11/11**, KISS **8/8**.
-- Exact-head resource artifacts: stock **16250740865**, fork **16249942990**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
+- **Source revision:** `811e4008d3f8a39023bae4a025e2b26767f3a661`; **CI:** [run 48232867361](https://github.com/BenBeg/MeshCore/actions/runs/48232867361), **19/19 jobs passed**. All 16 firmware targets and both resource audits passed. Native results: ordinary tests **127/127**, real-crypto identity tests **16/16**, KISS **8/8**.
+- Exact-head resource artifacts: stock **16251175875**, fork **16251516151**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
 - Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
 
@@ -521,7 +521,7 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 
 - Added a native test harness around the real `Mesh::onRecvPacket()` and `Dispatcher` implementations, with minimal radio, packet-manager, clock and MeshTables fakes.
 - Added end-to-end receive-path tests for encrypted peer source-hash collision fallback, anonymous ECDH destination-hash collision, and authenticated malformed PATH suppression. These tests exercise production packet parsing/dispatch, actual AES/HMAC/ECDH, identity selection, and the do-not-retransmit decision rather than calling only the selector helpers.
-- Exact-head CI validation pending. Test-only harness; no production protocol or RF behavior changes.
+- Verified in [CI run 48232394477](https://github.com/BenBeg/MeshCore/actions/runs/48232394477): all three production receive-path integration tests passed within the **14/14** real-crypto native suite. Test-only harness; no production protocol or RF behavior changes.
 
 - The first production receive-harness compile caught a const-correctness mismatch in the test recorder; `selected_identity` now stores a `const LocalIdentity*`, matching the production callback signatures. No production source changes.
 
@@ -529,4 +529,13 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 ## 2026-12-09 — production advertisement-signature receive tests
 
 - Added full `Mesh::onRecvPacket()` advertisement tests using the real Ed25519 signing and verification implementations. A valid signed advertisement must reach `onAdvertRecv`; a tampered signature must not dispatch or forward.
-- Exact-head CI validation pending. Test-only integration coverage; no advertisement format or production protocol changes.
+- Verified in [CI run 48232867361](https://github.com/BenBeg/MeshCore/actions/runs/48232867361): valid signed advertisements reached `onAdvertRecv`; tampered signatures were rejected without dispatch or forwarding. Test-only integration coverage; no advertisement format or production protocol changes.
+
+
+## 2026-12-09 — resource attribution review
+
+- Exact ELF comparison: `the_mesh` grows from **12,128 B** in stock to **25,384 B** combined (**+13,256 B**); new `CustomFS` and `RoomExtraFS` globals are **236 B** each. The 32-entry Room post cache is **6,272 B** by record layout; the separate 32-client Room ACL is the other major RAM cost. Diagnostics queue/history structures account for roughly **0.55 KB**.
+- The linker `.bss + .heap` reservation is **233,660 B** stock versus **233,656 B** combined. The extra static state therefore comes out of the linker heap reservation; runtime free heap remains unmeasured.
+- Symbol comparison found **40 new symbols of at least 128 B**, totaling **28,998 B**. The largest are the USB menu (**4,696 B**), Room peer receive handler (**2,352 B**), atomic ACL load (**2,288 B**), integer prefs parser (**1,864 B**), Room command handler (**1,728 B**) and journal verification (**1,468 B**).
+- Static per-function stack frames top out at **640 B** for the USB menu, **600 B** for login handling, **592 B** for ACL save, **528 B** for ACL load and **520 B** for `Mesh::onRecvPacket()`. These are not nested stack high-water measurements. The production SenseCAP ELF uses CryptoCell `CRYS_ECEDW_Verify`; the larger software Ed25519 verification path is not linked into that image.
+- No safe high-value RAM reduction was identified without changing the accepted 32-post cache, independent ACL capacity, or diagnostic behavior. Retain these; use hardware profiling before trading away functionality.
