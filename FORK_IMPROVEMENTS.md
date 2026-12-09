@@ -582,3 +582,18 @@ Produce a side-by-side comparison from the raw logs covering:
 Record test limitations and any metric that cannot be measured reliably. Do not claim equivalence or improvement from non-equivalent runs. This is a planned lab procedure, not evidence that hardware testing has already occurred.
 
 **Gate:** no fork firmware flashing is to begin until the vanilla three-device baseline logs and run sheet have been captured and retained.
+
+
+## Windows lab log capture utility
+
+Added `tools/MeshCoreLabCapture/`, a small .NET 8 Windows Forms serial-capture application, plus `.github/workflows/meshcore-lab-capture.yml` to publish a self-contained Windows x64 artifact.
+
+The operator selects COM port, device, validation phase and scenario; the utility captures at 115200 8-N-1 and exports a ZIP containing:
+- exact raw serial bytes (`serial.raw.bin`);
+- a readable rendering with host receive-chunk timestamps (`serial.timestamped.txt`);
+- a JSON manifest with device/phase/scenario, port settings, optional firmware identifier, radio-profile reminder and notes;
+- SHA-256 checksums.
+
+This is a passive serial listener, not a flasher or test controller. It does not send serial commands or RF transmissions, and it cannot obtain packet-level diagnostics that the firmware does not emit. The ThinkNode M5 client logs may therefore remain limited; app screenshots/evidence remain part of the lab protocol. Raw bytes are authoritative; text timestamps are chunk-arrival timestamps, not exact event timestamps. Do not share private credentials, QR secrets, keys or unredacted contact databases.
+
+Build verification is pending the dedicated Windows Actions workflow. No hardware has been flashed or tested by adding this utility.
