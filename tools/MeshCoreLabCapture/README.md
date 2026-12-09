@@ -23,7 +23,7 @@ Each capture contains:
 
 - This is a **serial capture tool**, not a firmware flasher. It never sends commands or transmits radio packets.
 - It does not change firmware, radio settings or device configuration.
-- Connect one device at a time. The current ThinkNode M5 companion build may not expose useful serial diagnostics; a quiet log is not evidence that the device did nothing.
+- Connect one device at a time. Standard ThinkNode M5 companion firmware is intended for clean interoperability testing and may not expose useful serial diagnostics. The separate M5 diagnostic image is supplemental and can perturb timing because it prints BLE and packet events. Do not use it as the clean acceptance firmware; use the same diagnostic build on both M5s and keep its runs separately labelled.
 - The radio profile in the manifest is a reminder only. Verify and record the effective settings; do not assume every stock build supports the selected preset.
 - Do not share private keys, QR codes containing secrets, admin passwords, or unredacted contact databases. Inspect screenshots and logs before sharing.
 - If the app is closed while recording, the partial uncompressed capture folder remains; it may not have a ZIP or completed manifest.
