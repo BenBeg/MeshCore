@@ -61,7 +61,8 @@ uint32_t SerialBLEInterface::onPassKeyRequest() {
 }
 
 void SerialBLEInterface::onPassKeyNotify(uint32_t pass_key) {
-  BLE_DEBUG_PRINTLN("onPassKeyNotify(%u)", pass_key);
+  // Never place pairing credentials in serial diagnostic logs.
+  BLE_DEBUG_PRINTLN("onPassKeyNotify()");
 }
 
 bool SerialBLEInterface::onConfirmPIN(uint32_t pass_key) {
