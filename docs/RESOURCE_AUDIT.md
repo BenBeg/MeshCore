@@ -405,11 +405,11 @@ Combined production is **36,900 B (+10.10%)** larger than stock. Its static `.da
 Combined production is **36,964 B (+10.12%)** larger than stock. Static `.data + .bss` is **48,604 B**, +**13,728 B**. The linker heap reservation is 13,728 B lower than stock; it is not a runtime free-heap measurement. The identity selector adds 64 B to production BIN and does not change production `.data` or `.bss`. Runtime heap/stack, queue peaks, forwarding latency, RF behavior and power remain unmeasured.
 
 
-## Exact-head resource audit — 2026-12-09 (16923ee)
+## Exact-head resource audit — 2026-12-09 (fbc1859)
 
-**CI:** [PR Build Check run 48229152788](https://github.com/BenBeg/MeshCore/actions/runs/48229152788). All 16 firmware targets and both resource-audit jobs passed. The native job completed 128/129 tests: all nine identity/crypto tests passed, while the unrelated `test_mesh_tables` executable aborted under the then-global real-crypto native configuration. The follow-up test-isolation change is recorded separately in the development log.
+**CI:** [PR Build Check run 48229755390](https://github.com/BenBeg/MeshCore/actions/runs/48229755390) passed **19/19 jobs** on exact source revision `fbc1859e0a6c7a43efa2bf8f05ae68615442cd56`: all 16 firmware targets, both resource-audit jobs, ordinary native tests (**127/127**), dedicated real-crypto identity tests (**9/9**) and KISS modem tests (**8/8**).
 
-Exact-head artifacts: stock report **16249632726**, fork report **16249044188**.
+Exact-head artifacts: stock report **16248717926**, fork report **16249416975**.
 
 | SenseCAP image | BIN | ELF `.text` | `.data` | `.bss` | Linker `.heap` reserve |
 |---|---:|---:|---:|---:|---:|

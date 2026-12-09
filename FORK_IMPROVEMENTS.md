@@ -494,20 +494,14 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 ## 2026-12-09 — isolate production-crypto native tests
 
 - Split the real AES/HMAC identity-dispatch suite into a dedicated PlatformIO `native_crypto` environment. The ordinary `native` suites keep their lightweight mocks and no longer compile the full Crypto library repeatedly.
-- The CI workflow runs the dedicated crypto suite once after the ordinary native suite. This keeps production cryptographic coverage while avoiding unnecessary Crypto-library compilation for unrelated tests; the change affects test configuration only.
-- Exact-head CI validation pending.
+- Verified by [PR Build Check run 48229755390](https://github.com/BenBeg/MeshCore/actions/runs/48229755390): ordinary native **127/127**, real-crypto identity dispatch **9/9**, KISS **8/8**, and all 16 firmware targets plus both resource audits passed (**19/19 jobs**).
+- The ordinary native phase took **28.47 s**, the real-crypto phase **9.37 s**, and KISS **5.54 s**. Compared with the prior global-Crypto native phase (62.76 s), the ordinary-plus-crypto phases now total **37.84 s**, about **40% less**, while restoring the mock-based `test_mesh_tables` suite and adding focused real-crypto coverage.
+- The change affects test configuration only; production firmware behavior and wire format are unchanged.
 
 
 ## 2026-12-09 — exact-head resource audit and peer-selector cost
 
-- **Source revision:** `16923ee8d42113c32616a37c4decf3b72cfc1cab`; **CI:** [run 48229152788](https://github.com/BenBeg/MeshCore/actions/runs/48229152788). All 16 firmware targets and both resource-audit jobs passed. Native tests reached 128/129; all nine real-crypto/identity-dispatch tests passed, and the unrelated `test_mesh_tables` suite aborted while the real Crypto implementation was enabled globally. The subsequent `fbc1859e` change isolates that suite in a dedicated `native_crypto` environment.
-- Exact-head resource artifacts: stock **16249632726**, fork **16249044188**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
+- **Source revision:** `fbc1859e0a6c7a43efa2bf8f05ae68615442cd56`; **CI:** [run 48229755390](https://github.com/BenBeg/MeshCore/actions/runs/48229755390), **19/19 jobs passed**. All 16 firmware targets and both resource audits passed. Native results: ordinary tests **127/127**, real-crypto identity tests **9/9**, KISS **8/8**.
+- Exact-head resource artifacts: stock **16248717926**, fork **16249416975**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
 - Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
-
-
-## 2026-12-09 — anonymous ECDH identity-collision test
-
-- Extended the dedicated real-crypto native environment to compile production `Identity.cpp` and the repository's Ed25519 key-exchange implementation.
-- Added deterministic Ed25519 keypairs with a deliberate one-byte public-key hash collision. The test verifies ECDH symmetry, confirms the first local identity derives the wrong shared secret, and verifies that the anonymous identity selector authenticates and dispatches only through the second identity using real AES/HMAC.
-- This covers the anonymous-request identity-selection path at helper level; full `Mesh::onRecvPacket()`/radio integration and physical interoperability remain separate validation steps. Exact-head CI validation pending.
