@@ -480,3 +480,10 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - A random incorrect key has a 1/65,536 chance of matching a 16-bit tag per independent attempt. This is a protocol limitation, not a weakness in SHA-256 itself. The likely motivation is LoRa packet/airtime efficiency, but the original rationale is not documented in the inspected source.
 - Keep the stock packet format unchanged for compatibility. Any longer tag requires an explicit versioned/negotiated protocol design; do not silently alter the two-byte field.
 - Native crypto tests must compile `Utils.cpp` against the real AES/SHA library. The generic native mocks are intentionally non-cryptographic, so `MESHCORE_USE_REAL_CRYPTO` now selects the actual library only for this translation unit and the dedicated crypto test's SHA vector.
+
+
+## 2026-12-09 — production peer-candidate authentication coverage
+
+- Extracted `findAuthenticatedPeer()` as a small allocation-free helper and wired the real `Mesh::onRecvPacket()` peer loop through it. The callback preserves the production rule that a failed MAC advances to the next source-hash candidate, while an authenticated packet claims the candidate even if its payload is malformed.
+- Added native tests using the production AES/HMAC implementation for a source-hash collision where the first peer key fails and the second authenticates, and for an authenticated malformed PATH payload that must stop candidate fallback. The tampered-MAC rejection test now also exercises the peer selector used by production.
+- This is still a focused helper-level receive test, not a full radio/Dispatcher integration test. Exact-head CI validation is pending; physical interoperability remains outstanding.

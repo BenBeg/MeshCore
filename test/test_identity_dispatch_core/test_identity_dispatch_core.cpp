@@ -5,6 +5,7 @@
 #undef MESHCORE_USE_REAL_CRYPTO
 #include "helpers/IdentityDispatchCore.h"
 #include "Utils.h"
+#include "Packet.h"
 #include <string.h>
 
 namespace {
@@ -145,6 +146,76 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   EXPECT_EQ(1, dispatches);
 }
 
+
+TEST(IdentityDispatch, FindsAuthenticatedPeerAcrossSourceHashCollision) {
+  uint8_t wrong_secret[PUB_KEY_SIZE] = {};
+  uint8_t correct_secret[PUB_KEY_SIZE] = {};
+  for (int i = 0; i < PUB_KEY_SIZE; i++) {
+    wrong_secret[i] = (uint8_t)(i + 1);
+    correct_secret[i] = (uint8_t)(0xA0 + i);
+  }
+
+  const uint8_t plaintext[16] = {
+    0x4D, 0x65, 0x73, 0x68, 0x43, 0x6F, 0x72, 0x65,
+    0x20, 0x52, 0x6F, 0x6F, 0x6D, 0x20, 0x76, 0x31
+  };
+  uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
+  const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
+  ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  const uint8_t* candidate_secrets[] = {wrong_secret, correct_secret};
+  int authentication_attempts = 0;
+  int dispatches = 0;
+  const int selected = mesh::findAuthenticatedPeer(2, [&](int peer_idx) {
+    authentication_attempts++;
+    uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
+    const int len = mesh::Utils::MACThenDecrypt(candidate_secrets[peer_idx], decrypted, encrypted, encrypted_len);
+    if (len <= 0) return false;
+    EXPECT_EQ((int)sizeof(plaintext), len);
+    EXPECT_EQ(0, memcmp(plaintext, decrypted, sizeof(plaintext)));
+    dispatches++;
+    return true;
+  });
+
+  EXPECT_EQ(1, selected);
+  EXPECT_EQ(2, authentication_attempts);
+  EXPECT_EQ(1, dispatches);
+}
+
+TEST(IdentityDispatch, AuthenticatedMalformedPeerStopsCandidateFallback) {
+  uint8_t correct_secret[PUB_KEY_SIZE] = {};
+  uint8_t wrong_secret[PUB_KEY_SIZE] = {};
+  for (int i = 0; i < PUB_KEY_SIZE; i++) {
+    correct_secret[i] = (uint8_t)(0xA0 + i);
+    wrong_secret[i] = (uint8_t)(i + 1);
+  }
+
+  // A PATH payload whose first byte is an invalid encoded path length.
+  const uint8_t malformed_plaintext[16] = {
+    0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+  };
+  uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
+  const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, malformed_plaintext, sizeof(malformed_plaintext));
+  ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  const uint8_t* candidate_secrets[] = {correct_secret, wrong_secret};
+  int authentication_attempts = 0;
+  int dispatches = 0;
+  const int selected = mesh::findAuthenticatedPeer(2, [&](int peer_idx) {
+    authentication_attempts++;
+    uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
+    const int len = mesh::Utils::MACThenDecrypt(candidate_secrets[peer_idx], decrypted, encrypted, encrypted_len);
+    if (len <= 0) return false;
+    if (!mesh::Packet::isValidPathLen(decrypted[0])) return true;
+    dispatches++;
+    return true;
+  });
+
+  EXPECT_EQ(0, selected);
+  EXPECT_EQ(1, authentication_attempts);
+  EXPECT_EQ(0, dispatches);
+}
+
 TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
   uint8_t secret[PUB_KEY_SIZE] = {};
   for (int i = 0; i < PUB_KEY_SIZE; i++) secret[i] = (uint8_t)(0x30 + i);
@@ -158,17 +229,12 @@ TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
   ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
   encrypted[0] ^= 0x01;  // corrupt the transmitted MAC
 
-  CryptoIdentityCandidate identity = {0x5A, secret};
   int authentication_attempts = 0;
-  const int selected = mesh::findAuthenticatedIdentity(
-    1,
-    [&](int) -> CryptoIdentityCandidate* { return &identity; },
-    [](const CryptoIdentityCandidate* candidate) { return candidate->destination_hash == 0x5A; },
-    [&](CryptoIdentityCandidate* candidate) {
-      authentication_attempts++;
-      uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
-      return mesh::Utils::MACThenDecrypt(candidate->shared_secret, decrypted, encrypted, encrypted_len) > 0;
-    });
+  const int selected = mesh::findAuthenticatedPeer(1, [&](int) {
+    authentication_attempts++;
+    uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
+    return mesh::Utils::MACThenDecrypt(secret, decrypted, encrypted, encrypted_len) > 0;
+  });
 
   EXPECT_EQ(-1, selected);
   EXPECT_EQ(1, authentication_attempts);

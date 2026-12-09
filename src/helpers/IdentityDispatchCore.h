@@ -18,4 +18,16 @@ int findAuthenticatedIdentity(int identity_count, IdentityAt identity_at,
   return -1;
 }
 
+
+// Iterate the peers returned by a source-hash lookup in order. The callback
+// returns true once a candidate authenticates and owns the packet; this also
+// deliberately stops fallback for authenticated-but-malformed payloads.
+template <typename TryAuthenticate>
+int findAuthenticatedPeer(int peer_count, TryAuthenticate try_authenticate) {
+  for (int i = 0; i < peer_count; i++) {
+    if (try_authenticate(i)) return i;
+  }
+  return -1;
+}
+
 }  // namespace mesh

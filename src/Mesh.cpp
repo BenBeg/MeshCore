@@ -156,28 +156,28 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
           [&](LocalIdentity* local_id) {
             // Scan this identity's contacts DB for matching source hashes.
             int num = searchPeersByHashForIdentity(*local_id, &src_hash);
-            for (int j = 0; j < num; j++) {
+            const int matched_peer = findAuthenticatedPeer(num, [&](int j) {
               uint8_t secret[PUB_KEY_SIZE];
               getPeerSharedSecretForIdentity(*local_id, secret, j);
 
               // Decrypt, checking MAC is valid.
               uint8_t data[MAX_PACKET_PAYLOAD + 1];
               int len = Utils::MACThenDecrypt(secret, data, macAndData, pkt->payload_len - i);
-              if (len <= 0) continue;
+              if (len <= 0) return false;
 
               if (pkt->getPayloadType() == PAYLOAD_TYPE_PATH) {
                 int k = 0;
                 uint8_t path_len = data[k++];
                 if (!Packet::isValidPathLen(path_len)) {
                   MESH_DEBUG_PRINTLN("%s PAYLOAD_TYPE_PATH, bad path_len: %u", getLogDateTime(), (uint32_t)path_len);
-                  return true; // authenticated but malformed; do not try another identity
+                  return true; // authenticated but malformed; stop candidate fallback
                 }
                 uint8_t hash_size = (path_len >> 6) + 1;
                 uint8_t hash_count = path_len & 63;
                 uint16_t path_bytes = (uint16_t)hash_size * hash_count;
                 if ((uint16_t)k + path_bytes + 1 > (uint16_t)len) {
                   MESH_DEBUG_PRINTLN("%s PAYLOAD_TYPE_PATH, truncated path payload", getLogDateTime());
-                  return true; // authenticated but malformed; do not try another identity
+                  return true; // authenticated but malformed; stop candidate fallback
                 }
                 uint8_t* path = &data[k]; k += path_bytes;
                 uint8_t extra_type = data[k++] & 0x0F;   // upper 4 bits reserved for future use
@@ -194,8 +194,8 @@ DispatcherAction Mesh::onRecvPacket(Packet* pkt) {
                 onPeerDataRecvForIdentity(pkt, *local_id, pkt->getPayloadType(), j, secret, data, len);
               }
               return true;
-            }
-            return false;
+            });
+            return matched_peer >= 0;
           });
         if (matched_identity >= 0) {
           pkt->markDoNotRetransmit();  // packet was for this node, so don't retransmit
