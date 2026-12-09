@@ -361,3 +361,20 @@ Before any flash:
 - Firmware flashed: no.
 - North American radio preset: selected (910.525 MHz / 62.5 kHz / SF7 / CR5); physical tests remain pending separate explicit authorization.
 - Official client interoperability: not yet demonstrated.
+
+
+## 9. Windows one-click log collection
+
+Use the companion utility in `tools/MeshCoreLabCapture/`. The GitHub Actions workflow publishes a self-contained Windows x64 executable as the artifact `MeshCoreLabCapture-win-x64`.
+
+1. Download and extract the artifact; run `MeshCoreLabCapture.exe`.
+2. Connect one device at a time with a USB data cable. Select its COM port, device, phase (Vanilla baseline or Combined fork), and scenario.
+3. Enter the firmware commit/version if known. The utility defaults to 115200 baud, 8-N-1.
+4. Press **Start capture**, run the scenario, then press **Stop + create ZIP**.
+5. Upload the generated ZIP from Documents\\MeshCoreLabCaptures for analysis. Keep the original ZIP unchanged.
+
+Each capture includes an exact raw byte stream, a readable timestamped rendering, a JSON manifest, and SHA-256 checksums. Timestamps are host receive-chunk timestamps, not per-packet or per-event timestamps. The raw binary is authoritative; the text rendering is a convenience.
+
+Capture each device/scenario separately and use the same labels in baseline and combined phases. The utility is passive: it does not flash firmware, send serial commands, change radio settings or transmit RF. It cannot manufacture serial diagnostics that a firmware build does not emit. In particular, current ThinkNode M5 companion firmware may provide little or no useful serial debug output; use official-app evidence for client-visible behavior and label missing serial evidence honestly.
+
+Never include private keys, QR codes containing secrets, admin passwords or unredacted contact databases in shared evidence. See `tools/MeshCoreLabCapture/README.md` for details.
