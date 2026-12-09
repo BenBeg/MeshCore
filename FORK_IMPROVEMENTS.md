@@ -504,3 +504,10 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Exact-head resource artifacts: stock **16249632726**, fork **16249044188**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
 - Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
+
+
+## 2026-12-09 — anonymous ECDH identity-collision test
+
+- Extended the dedicated real-crypto native environment to compile production `Identity.cpp` and the repository's Ed25519 key-exchange implementation.
+- Added deterministic Ed25519 keypairs with a deliberate one-byte public-key hash collision. The test verifies ECDH symmetry, confirms the first local identity derives the wrong shared secret, and verifies that the anonymous identity selector authenticates and dispatches only through the second identity using real AES/HMAC.
+- This covers the anonymous-request identity-selection path at helper level; full `Mesh::onRecvPacket()`/radio integration and physical interoperability remain separate validation steps. Exact-head CI validation pending.

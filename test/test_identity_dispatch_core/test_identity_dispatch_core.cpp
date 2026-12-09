@@ -6,6 +6,7 @@
 #include "helpers/IdentityDispatchCore.h"
 #include "Utils.h"
 #include "Packet.h"
+#include "Identity.h"
 #include <string.h>
 
 namespace {
@@ -146,6 +147,69 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
   EXPECT_EQ(1, dispatches);
 }
 
+
+
+TEST(IdentityDispatch, AuthenticatesAnonymousRequestWithRealEcdhAcrossHashCollision) {
+  // These deterministic Ed25519 keypairs have the same one-byte destination
+  // hash, but distinct public keys and ECDH secrets.
+  mesh::LocalIdentity local_a(
+    "3894eea49c580aef816935762be049559d6d1440dede12e6a125f1841fff8e6fa9d71862a3e5746b571be3d187b0041046f52ebd850c7cbd5fde8ee38473b649",
+    "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8");
+  mesh::LocalIdentity local_b(
+    "501db1a13b163f34a327efc5cd42cd52cc9ee8f333fe12d6f013c1ee13b6217874b4a305b98f53f3b91e1119f386fb3005520b9c4c8005f78a9c0cab896128c8",
+    "03edfd2384bb7e22dc8c5e00618e1d49b131660b628027daeb1b462dd40b51a1");
+  mesh::LocalIdentity sender(
+    "d01a5aecf254e28f0c09c171cbf4e017b800d3c5a378282a8fd931c201b66040bbecdc5d6c4ff98fef0b5cf30445e4293b61505514dd62899c28b1d9facfbe7b",
+    "4ecd77a25fb2f476dd1ec37b9aa59cbb44b8eb23ad97bdb494f9753f26f20801");
+
+  ASSERT_TRUE(local_a.isValid());
+  ASSERT_TRUE(local_b.isValid());
+  ASSERT_TRUE(sender.isValid());
+  ASSERT_EQ(local_a.pub_key[0], local_b.pub_key[0]);
+  EXPECT_NE(0, memcmp(local_a.pub_key, local_b.pub_key, PUB_KEY_SIZE));
+
+  uint8_t local_a_secret[PUB_KEY_SIZE] = {};
+  uint8_t local_b_secret[PUB_KEY_SIZE] = {};
+  uint8_t sender_secret[PUB_KEY_SIZE] = {};
+  local_a.calcSharedSecret(local_a_secret, sender.pub_key);
+  local_b.calcSharedSecret(local_b_secret, sender.pub_key);
+  sender.calcSharedSecret(sender_secret, local_b.pub_key);
+  EXPECT_NE(0, memcmp(local_a_secret, local_b_secret, sizeof(local_a_secret)));
+  ASSERT_EQ(0, memcmp(local_b_secret, sender_secret, sizeof(local_b_secret)));
+
+  const uint8_t plaintext[16] = {
+    0x61, 0x6E, 0x6F, 0x6E, 0x79, 0x6D, 0x6F, 0x75,
+    0x73, 0x20, 0x6C, 0x6F, 0x67, 0x69, 0x6E, 0x21
+  };
+  uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
+  const int encrypted_len = mesh::Utils::encryptThenMAC(sender_secret, encrypted, plaintext, sizeof(plaintext));
+  ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  mesh::LocalIdentity* identities[] = {&local_a, &local_b};
+  const uint8_t destination_hash = local_a.pub_key[0];
+  int authentication_attempts = 0;
+  int dispatches = 0;
+  const int selected = mesh::findAuthenticatedIdentity(
+    2,
+    [&](int index) { return identities[index]; },
+    [&](const mesh::LocalIdentity* identity) { return identity->isHashMatch(&destination_hash); },
+    [&](mesh::LocalIdentity* identity) {
+      authentication_attempts++;
+      uint8_t shared_secret[PUB_KEY_SIZE] = {};
+      identity->calcSharedSecret(shared_secret, sender.pub_key);
+      uint8_t decrypted[MAX_PACKET_PAYLOAD + 1] = {};
+      const int len = mesh::Utils::MACThenDecrypt(shared_secret, decrypted, encrypted, encrypted_len);
+      if (len <= 0) return false;
+      EXPECT_EQ((int)sizeof(plaintext), len);
+      EXPECT_EQ(0, memcmp(plaintext, decrypted, sizeof(plaintext)));
+      dispatches++;
+      return true;
+    });
+
+  EXPECT_EQ(1, selected);
+  EXPECT_EQ(2, authentication_attempts);
+  EXPECT_EQ(1, dispatches);
+}
 
 TEST(IdentityDispatch, FindsAuthenticatedPeerAcrossSourceHashCollision) {
   uint8_t wrong_secret[PUB_KEY_SIZE] = {};
