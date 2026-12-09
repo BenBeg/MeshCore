@@ -539,3 +539,13 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Symbol comparison found **40 new symbols of at least 128 B**, totaling **28,998 B**. The largest are the USB menu (**4,696 B**), Room peer receive handler (**2,352 B**), atomic ACL load (**2,288 B**), integer prefs parser (**1,864 B**), Room command handler (**1,728 B**) and journal verification (**1,468 B**).
 - Static per-function stack frames top out at **640 B** for the USB menu, **600 B** for login handling, **592 B** for ACL save, **528 B** for ACL load and **520 B** for `Mesh::onRecvPacket()`. These are not nested stack high-water measurements. The production SenseCAP ELF uses CryptoCell `CRYS_ECEDW_Verify`; the larger software Ed25519 verification path is not linked into that image.
 - No safe high-value RAM reduction was identified without changing the accepted 32-post cache, independent ACL capacity, or diagnostic behavior. Retain these; use hardware profiling before trading away functionality.
+
+
+## 2026-12-09 — exact-head resource audit and receive-path validation
+
+- Branch head `63c262962aeb0d98f622c3c2891157d40cb833ea`; [CI run 48233751092](https://github.com/BenBeg/MeshCore/actions/runs/48233751092) passed **19/19 jobs**: 16 firmware targets, both stock/fork resource audits and native tests. Native tests: **131/131**; KISS modem: **8/8**.
+- Downloaded and inspected exact-head artifacts **16251096813** (stock) and **16251631440** (fork). Stock BIN: **365,396 B**; Room-only: **361,028 B**; combined production: **402,440 B**; combined diagnostic: **404,712 B**.
+- Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B**. Linker heap reserve is **186,916 B** versus **200,644 B** stock; this is linker accounting, not measured free heap. Combined BIN flash headroom in the configured 708,608-byte application region is **306,168 B**.
+- Current compiler stack reports include `CommonCLI::loadPrefs` 712 B, USB menu 640 B, ACL save 592 B, ACL load 528 B, `Mesh::onRecvPacket` 520 B, Room receive 272 B, queue processing 80 B and post storage 24 B. These are per-function estimates, not runtime stack high-water or nested call-chain measurements.
+- Real MeshCore MAC/encryption and Ed25519 signing/verification are covered in native tests. No hardware flash, RF test, physical interoperability test or runtime heap/stack/queue/latency/power measurement has been performed.
+- Resource review still finds no low-risk steady-state RAM cut worth taking without reducing the accepted 32-post cache, independent ACL capacity or packet-pool margin. Continue with source-level correctness and static analysis; reserve runtime acceptance for the authorized hardware lab phase.
