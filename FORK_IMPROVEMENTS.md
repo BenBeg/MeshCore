@@ -506,7 +506,8 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
 
-- Native test harness adjustment: added the no-argument `Stream::println()` operation to the host Stream mock because production `Identity.cpp` references it in `printTo()`. This is a test-interface completion only; no production behavior changes. The ECDH test's CI rerun is pending.
+- Native test harness adjustment: added the no-argument `Stream::println()` operation to the host Stream mock because production `Identity.cpp` references it in `printTo()`. This is a test-interface completion only; no production behavior changes.
+- The ECDH collision test passed in the native crypto step of [CI run 48230702036](https://github.com/BenBeg/MeshCore/actions/runs/48230702036): deterministic Ed25519 keypairs with the same destination-hash byte derived distinct shared secrets, and only the correct identity authenticated the anonymous request.
 
 
 ## 2026-12-09 — cross-implementation Ed25519 signature test
