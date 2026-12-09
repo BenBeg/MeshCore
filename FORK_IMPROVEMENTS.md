@@ -597,3 +597,12 @@ The operator selects COM port, device, validation phase and scenario; the utilit
 This is a passive serial listener, not a flasher or test controller. It does not send serial commands or RF transmissions, and it cannot obtain packet-level diagnostics that the firmware does not emit. The ThinkNode M5 client logs may therefore remain limited; app screenshots/evidence remain part of the lab protocol. Raw bytes are authoritative; text timestamps are chunk-arrival timestamps, not exact event timestamps. Do not share private credentials, QR secrets, keys or unredacted contact databases.
 
 Build verification is pending the dedicated Windows Actions workflow. No hardware has been flashed or tested by adding this utility.
+
+
+## 2026-12-09 — opt-in ThinkNode M5 serial diagnostics
+
+- Added `ThinkNode_M5_companion_radio_ble_debug` as a separate PlatformIO environment inheriting the standard M5 BLE companion target.
+- The diagnostic target enables `MESH_DEBUG=1`, `MESH_PACKET_LOGGING=1` and `BLE_DEBUG_LOGGING=1`, undefines the inherited `DISABLE_DIAGNOSTIC_OUTPUT`, and overrides the board's USB CDC-on-boot default so `Serial` output is available over native USB-C.
+- The standard `ThinkNode_M5_companion_radio_ble` environment is unchanged and remains the clean vanilla interoperability/acceptance firmware. The diagnostic image is supplemental, may perturb timing due to logging, and must not be substituted silently into clean acceptance results.
+- Added the diagnostic target to the full CI matrix and configured CI to publish the merged firmware image and ELF as `ThinkNode-M5-diagnostic-companion` with build metadata and SHA-256.
+- Updated the three-device protocol and Windows capture instructions to use this image only for separately labelled M5 debugging runs. No device has been flashed and no hardware output has yet been verified.
