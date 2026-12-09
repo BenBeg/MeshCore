@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       # Run the full matrix for the SenseCAP integration branch even while its PR is draft.
       matrix:
-        environment: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full_matrix) || (github.event_name == 'pull_request' && (github.event.action == 'ready_for_review' || github.head_ref == 'feature/sensecap-repeater-room'))) && fromJSON('["Heltec_v3_companion_radio_ble","Heltec_v3_repeater","Heltec_v3_room_server","RAK_4631_companion_radio_ble","RAK_4631_companion_radio_ethernet","RAK_4631_repeater","RAK_4631_repeater_ethernet","RAK_4631_room_server","RAK_4631_room_server_ethernet","SenseCap_Solar_repeater","ThinkNode_M5_companion_radio_ble","PicoW_repeater","wio-e5-mini_repeater","LilyGo_Tlora_C6_repeater_","wio_wm1110_repeater","Tbeam_SX1276_repeater"]') || fromJSON('["SenseCap_Solar_repeater"]') }}
+        environment: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full_matrix) || (github.event_name == 'pull_request' && (github.event.action == 'ready_for_review' || github.head_ref == 'feature/sensecap-repeater-room'))) && fromJSON('["Heltec_v3_companion_radio_ble","Heltec_v3_repeater","Heltec_v3_room_server","RAK_4631_companion_radio_ble","RAK_4631_companion_radio_ethernet","RAK_4631_repeater","RAK_4631_repeater_ethernet","RAK_4631_room_server","RAK_4631_room_server_ethernet","SenseCap_Solar_repeater","ThinkNode_M5_companion_radio_ble","ThinkNode_M5_companion_radio_ble_debug","PicoW_repeater","wio-e5-mini_repeater","LilyGo_Tlora_C6_repeater_","wio_wm1110_repeater","Tbeam_SX1276_repeater"]') || fromJSON('["SenseCap_Solar_repeater"]') }}
 
     steps:
       - name: Clone Repo
@@ -61,6 +61,43 @@ jobs:
 
       - name: Build ${{ matrix.environment }}
         run: pio run -e ${{ matrix.environment }}
+
+      - name: Merge M5 diagnostic firmware image
+        if: matrix.environment == 'ThinkNode_M5_companion_radio_ble_debug'
+        run: pio run -e ThinkNode_M5_companion_radio_ble_debug -t mergebin
+
+      - name: Prepare M5 diagnostic firmware artifact
+        if: matrix.environment == 'ThinkNode_M5_companion_radio_ble_debug'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_DIR=".pio/build/ThinkNode_M5_companion_radio_ble_debug"
+          mkdir -p m5-diagnostic-artifact
+          MERGED="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*-merged.bin' -print -quit)"
+          ELF="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.elf' -print -quit)"
+          test -n "$MERGED" && test -s "$MERGED"
+          test -n "$ELF" && test -s "$ELF"
+          cp "$MERGED" m5-diagnostic-artifact/
+          cp "$ELF" m5-diagnostic-artifact/
+          {
+            echo "Target: ThinkNode_M5_companion_radio_ble_debug"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Build: diagnostic only; not a vanilla baseline or production image"
+            echo "Debug: MESH_DEBUG=1, MESH_PACKET_LOGGING=1, BLE_DEBUG_LOGGING=1"
+            echo "Diagnostics: DISABLE_DIAGNOSTIC_OUTPUT undefined"
+            echo "USB: native USB CDC on boot enabled for Serial output"
+            echo
+            sha256sum m5-diagnostic-artifact/*
+          } > m5-diagnostic-artifact/BUILD-INFO.txt
+
+      - name: Upload M5 diagnostic firmware artifact
+        if: matrix.environment == 'ThinkNode_M5_companion_radio_ble_debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThinkNode-M5-diagnostic-companion
+          path: m5-diagnostic-artifact/
+          if-no-files-found: error
+          retention-days: 30
 
   resource-stock-repeater:
     name: Resource audit — upstream stock SenseCAP Repeater
