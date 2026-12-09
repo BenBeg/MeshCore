@@ -7,6 +7,7 @@
 #include "Utils.h"
 #include "Packet.h"
 #include "Identity.h"
+#include "Mesh.h"
 #include <string.h>
 
 namespace {
@@ -19,6 +20,151 @@ struct CryptoIdentityCandidate {
   uint8_t destination_hash;
   const uint8_t* shared_secret;
 };
+
+
+static const char kLocalAPrivateHex[] = "3894eea49c580aef816935762be049559d6d1440dede12e6a125f1841fff8e6fa9d71862a3e5746b571be3d187b0041046f52ebd850c7cbd5fde8ee38473b649";
+static const char kLocalAPublicHex[] = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8";
+static const char kLocalBPrivateHex[] = "501db1a13b163f34a327efc5cd42cd52cc9ee8f333fe12d6f013c1ee13b6217874b4a305b98f53f3b91e1119f386fb3005520b9c4c8005f78a9c0cab896128c8";
+static const char kLocalBPublicHex[] = "03edfd2384bb7e22dc8c5e00618e1d49b131660b628027daeb1b462dd40b51a1";
+static const char kSenderPrivateHex[] = "d01a5aecf254e28f0c09c171cbf4e017b800d3c5a378282a8fd931c201b66040bbecdc5d6c4ff98fef0b5cf30445e4293b61505514dd62899c28b1d9facfbe7b";
+static const char kSenderPublicHex[] = "4ecd77a25fb2f476dd1ec37b9aa59cbb44b8eb23ad97bdb494f9753f26f20801";
+
+class IdentityDispatchTestRadio : public mesh::Radio {
+public:
+  int recvRaw(uint8_t*, int) override { return 0; }
+  uint32_t getEstAirtimeFor(int) override { return 1; }
+  float packetScore(float, int) override { return 0.0f; }
+  bool startSendRaw(const uint8_t*, int) override { return true; }
+  bool isSendComplete() override { return true; }
+  void onSendFinished() override {}
+  bool isInRecvMode() const override { return true; }
+};
+
+class IdentityDispatchTestClock : public mesh::MillisecondClock {
+public:
+  unsigned long getMillis() override { return 1000; }
+};
+
+class IdentityDispatchTestRng : public mesh::RNG {
+public:
+  void random(uint8_t* dest, size_t sz) override {
+    for (size_t i = 0; i < sz; ++i) dest[i] = (uint8_t)(0x31 + i);
+  }
+};
+
+class IdentityDispatchTestRTC : public mesh::RTCClock {
+public:
+  uint32_t getCurrentTime() override { return 1700000000U; }
+  void setCurrentTime(uint32_t) override {}
+};
+
+class IdentityDispatchTestPacketManager : public mesh::PacketManager {
+public:
+  mesh::Packet* allocNew() override { return nullptr; }
+  void free(mesh::Packet*) override {}
+  void queueOutbound(mesh::Packet*, uint8_t, uint32_t) override {}
+  mesh::Packet* getNextOutbound(uint32_t) override { return nullptr; }
+  int getOutboundCount(uint32_t) const override { return 0; }
+  int getOutboundTotal() const override { return 0; }
+  int getFreeCount() const override { return 0; }
+  mesh::Packet* getOutboundByIdx(int) override { return nullptr; }
+  mesh::Packet* removeOutboundByIdx(int) override { return nullptr; }
+  void queueInbound(mesh::Packet*, uint32_t) override {}
+  mesh::Packet* getNextInbound(uint32_t) override { return nullptr; }
+};
+
+class IdentityDispatchTestTables : public mesh::MeshTables {
+public:
+  bool wasSeen(const mesh::Packet*) override { return false; }
+  void markSeen(const mesh::Packet*) override { ++marked_count; }
+  void clear(const mesh::Packet*) override {}
+  int marked_count = 0;
+};
+
+class IdentityDispatchTestMesh : public mesh::Mesh {
+public:
+  IdentityDispatchTestMesh(
+      mesh::Radio& radio, mesh::MillisecondClock& clock, mesh::RNG& rng,
+      mesh::RTCClock& rtc, mesh::PacketManager& manager, mesh::MeshTables& tables,
+      mesh::LocalIdentity* const* identities, int identity_count,
+      const uint8_t* const* peer_secrets, int peer_count)
+    : Mesh(radio, clock, rng, rtc, manager, tables),
+      identities_(identities), identity_count_(identity_count),
+      peer_secrets_(peer_secrets), peer_count_(peer_count) {}
+
+  mesh::DispatcherAction receive(mesh::Packet* packet) { return onRecvPacket(packet); }
+
+  int getLocalIdentityCount() const override { return identity_count_; }
+  mesh::LocalIdentity* getLocalIdentity(int idx) override {
+    ++identity_lookups;
+    return (idx >= 0 && idx < identity_count_) ? identities_[idx] : nullptr;
+  }
+
+  int searchPeersByHashForIdentity(const mesh::LocalIdentity&, const uint8_t* hash) override {
+    ++peer_searches;
+    last_source_hash = *hash;
+    return peer_count_;
+  }
+
+  void getPeerSharedSecretForIdentity(const mesh::LocalIdentity&, uint8_t* dest_secret, int peer_idx) override {
+    ++peer_secret_attempts;
+    memcpy(dest_secret, peer_secrets_[peer_idx], PUB_KEY_SIZE);
+  }
+
+  void onPeerDataRecvForIdentity(mesh::Packet*, const mesh::LocalIdentity& local_id,
+                                 uint8_t type, int sender_idx, const uint8_t*,
+                                 uint8_t* data, size_t len) override {
+    ++dispatch_count;
+    selected_identity = &local_id;
+    selected_peer = sender_idx;
+    last_payload_type = type;
+    last_data_len = len;
+    memcpy(last_data, data, len);
+  }
+
+  bool onPeerPathRecvForIdentity(mesh::Packet*, const mesh::LocalIdentity&,
+                                 int, const uint8_t*, uint8_t*, uint8_t,
+                                 uint8_t, uint8_t*, uint8_t) override {
+    ++path_callback_count;
+    return false;
+  }
+
+  void onAnonDataRecvForIdentity(mesh::Packet*, const mesh::LocalIdentity& local_id,
+                                 const uint8_t*, const mesh::Identity& sender,
+                                 uint8_t* data, size_t len) override {
+    ++dispatch_count;
+    selected_identity = &local_id;
+    last_data_len = len;
+    memcpy(last_data, data, len);
+    memcpy(last_sender_pub_key, sender.pub_key, PUB_KEY_SIZE);
+  }
+
+  bool allowPacketForward(const mesh::Packet*) override {
+    ++forward_checks;
+    return true;
+  }
+
+  int identity_lookups = 0;
+  int peer_searches = 0;
+  int peer_secret_attempts = 0;
+  int dispatch_count = 0;
+  int path_callback_count = 0;
+  int forward_checks = 0;
+  int selected_peer = -1;
+  uint8_t last_source_hash = 0;
+  uint8_t last_payload_type = 0xFF;
+  size_t last_data_len = 0;
+  mesh::LocalIdentity* selected_identity = nullptr;
+  uint8_t last_data[MAX_PACKET_PAYLOAD + 1] = {};
+  uint8_t last_sender_pub_key[PUB_KEY_SIZE] = {};
+
+private:
+  mesh::LocalIdentity* const* identities_;
+  int identity_count_;
+  const uint8_t* const* peer_secrets_;
+  int peer_count_;
+};
+
 }
 
 TEST(IdentityDispatch, ResolvesTruncatedHashCollisionByAuthentication) {
@@ -151,9 +297,7 @@ TEST(IdentityDispatch, AuthenticatesRealMeshCoreCiphertextAcrossHashCollision) {
 
 
 TEST(IdentityDispatch, VerifiesLocalEd25519SignatureWithProductionIdentity) {
-  mesh::LocalIdentity signer(
-    "d01a5aecf254e28f0c09c171cbf4e017b800d3c5a378282a8fd931c201b66040bbecdc5d6c4ff98fef0b5cf30445e4293b61505514dd62899c28b1d9facfbe7b",
-    "4ecd77a25fb2f476dd1ec37b9aa59cbb44b8eb23ad97bdb494f9753f26f20801");
+  mesh::LocalIdentity signer(kSenderPrivateHex, kSenderPublicHex);
   ASSERT_TRUE(signer.isValid());
 
   const uint8_t message[] = {
@@ -180,15 +324,9 @@ TEST(IdentityDispatch, VerifiesLocalEd25519SignatureWithProductionIdentity) {
 TEST(IdentityDispatch, AuthenticatesAnonymousRequestWithRealEcdhAcrossHashCollision) {
   // These deterministic Ed25519 keypairs have the same one-byte destination
   // hash, but distinct public keys and ECDH secrets.
-  mesh::LocalIdentity local_a(
-    "3894eea49c580aef816935762be049559d6d1440dede12e6a125f1841fff8e6fa9d71862a3e5746b571be3d187b0041046f52ebd850c7cbd5fde8ee38473b649",
-    "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8");
-  mesh::LocalIdentity local_b(
-    "501db1a13b163f34a327efc5cd42cd52cc9ee8f333fe12d6f013c1ee13b6217874b4a305b98f53f3b91e1119f386fb3005520b9c4c8005f78a9c0cab896128c8",
-    "03edfd2384bb7e22dc8c5e00618e1d49b131660b628027daeb1b462dd40b51a1");
-  mesh::LocalIdentity sender(
-    "d01a5aecf254e28f0c09c171cbf4e017b800d3c5a378282a8fd931c201b66040bbecdc5d6c4ff98fef0b5cf30445e4293b61505514dd62899c28b1d9facfbe7b",
-    "4ecd77a25fb2f476dd1ec37b9aa59cbb44b8eb23ad97bdb494f9753f26f20801");
+  mesh::LocalIdentity local_a(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity local_b(kLocalBPrivateHex, kLocalBPublicHex);
+  mesh::LocalIdentity sender(kSenderPrivateHex, kSenderPublicHex);
 
   ASSERT_TRUE(local_a.isValid());
   ASSERT_TRUE(local_b.isValid());
@@ -330,6 +468,160 @@ TEST(IdentityDispatch, RejectsTamperedMeshCoreCiphertextMac) {
 
   EXPECT_EQ(-1, selected);
   EXPECT_EQ(1, authentication_attempts);
+}
+
+
+TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesPeerCollisionBeforeDispatch) {
+  mesh::LocalIdentity local_a(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity local_b(kLocalBPrivateHex, kLocalBPublicHex);
+  mesh::LocalIdentity sender(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(local_a.isValid());
+  ASSERT_TRUE(local_b.isValid());
+  ASSERT_TRUE(sender.isValid());
+
+  uint8_t wrong_secret[PUB_KEY_SIZE] = {};
+  uint8_t correct_secret[PUB_KEY_SIZE] = {};
+  local_a.calcSharedSecret(wrong_secret, sender.pub_key);
+  local_b.calcSharedSecret(correct_secret, sender.pub_key);
+  EXPECT_NE(0, memcmp(wrong_secret, correct_secret, sizeof(wrong_secret)));
+
+  const uint8_t plaintext[16] = {
+    0x4D, 0x65, 0x73, 0x68, 0x43, 0x6F, 0x72, 0x65,
+    0x20, 0x52, 0x6F, 0x6F, 0x6D, 0x20, 0x76, 0x31
+  };
+  uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
+  const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, plaintext, sizeof(plaintext));
+  ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  const uint8_t* peer_secrets[] = {wrong_secret, correct_secret};
+  mesh::LocalIdentity* identities[] = {&local_b};
+  IdentityDispatchTestRadio radio;
+  IdentityDispatchTestClock clock;
+  IdentityDispatchTestRng rng;
+  IdentityDispatchTestRTC rtc;
+  IdentityDispatchTestPacketManager manager;
+  IdentityDispatchTestTables tables;
+  IdentityDispatchTestMesh receiver(radio, clock, rng, rtc, manager, tables, identities, 1, peer_secrets, 2);
+
+  mesh::Packet packet;
+  packet.header = (PAYLOAD_TYPE_TXT_MSG << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
+  packet.payload[0] = local_b.pub_key[0];
+  packet.payload[1] = 0x5A;
+  memcpy(&packet.payload[2], encrypted, encrypted_len);
+  packet.payload_len = 2 + encrypted_len;
+
+  EXPECT_EQ(ACTION_RELEASE, receiver.receive(&packet));
+  EXPECT_EQ(1, tables.marked_count);
+  EXPECT_EQ(1, receiver.peer_searches);
+  EXPECT_EQ(0x5A, receiver.last_source_hash);
+  EXPECT_EQ(2, receiver.peer_secret_attempts);
+  EXPECT_EQ(1, receiver.dispatch_count);
+  EXPECT_EQ(&local_b, receiver.selected_identity);
+  EXPECT_EQ(1, receiver.selected_peer);
+  EXPECT_EQ(PAYLOAD_TYPE_TXT_MSG, receiver.last_payload_type);
+  EXPECT_EQ(sizeof(plaintext), receiver.last_data_len);
+  EXPECT_EQ(0, memcmp(plaintext, receiver.last_data, sizeof(plaintext)));
+  EXPECT_TRUE(packet.isMarkedDoNotRetransmit());
+  EXPECT_EQ(0, receiver.forward_checks);
+}
+
+TEST(IdentityDispatch, ProductionMeshReceiveAuthenticatesAnonymousEcdhCollision) {
+  mesh::LocalIdentity local_a(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity local_b(kLocalBPrivateHex, kLocalBPublicHex);
+  mesh::LocalIdentity sender(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(local_a.isValid());
+  ASSERT_TRUE(local_b.isValid());
+  ASSERT_TRUE(sender.isValid());
+  ASSERT_EQ(local_a.pub_key[0], local_b.pub_key[0]);
+
+  uint8_t local_secret[PUB_KEY_SIZE] = {};
+  uint8_t sender_secret[PUB_KEY_SIZE] = {};
+  local_b.calcSharedSecret(local_secret, sender.pub_key);
+  sender.calcSharedSecret(sender_secret, local_b.pub_key);
+  ASSERT_EQ(0, memcmp(local_secret, sender_secret, sizeof(local_secret)));
+
+  const uint8_t plaintext[16] = {
+    0x61, 0x6E, 0x6F, 0x6E, 0x79, 0x6D, 0x6F, 0x75,
+    0x73, 0x20, 0x6C, 0x6F, 0x67, 0x69, 0x6E, 0x21
+  };
+  uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
+  const int encrypted_len = mesh::Utils::encryptThenMAC(sender_secret, encrypted, plaintext, sizeof(plaintext));
+  ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  mesh::LocalIdentity* identities[] = {&local_a, &local_b};
+  IdentityDispatchTestRadio radio;
+  IdentityDispatchTestClock clock;
+  IdentityDispatchTestRng rng;
+  IdentityDispatchTestRTC rtc;
+  IdentityDispatchTestPacketManager manager;
+  IdentityDispatchTestTables tables;
+  IdentityDispatchTestMesh receiver(radio, clock, rng, rtc, manager, tables, identities, 2, nullptr, 0);
+
+  mesh::Packet packet;
+  packet.header = (PAYLOAD_TYPE_ANON_REQ << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
+  packet.payload[0] = local_a.pub_key[0];
+  memcpy(&packet.payload[1], sender.pub_key, PUB_KEY_SIZE);
+  memcpy(&packet.payload[1 + PUB_KEY_SIZE], encrypted, encrypted_len);
+  packet.payload_len = 1 + PUB_KEY_SIZE + encrypted_len;
+
+  EXPECT_EQ(ACTION_RELEASE, receiver.receive(&packet));
+  EXPECT_EQ(1, tables.marked_count);
+  EXPECT_EQ(2, receiver.identity_lookups);
+  EXPECT_EQ(0, receiver.peer_searches);
+  EXPECT_EQ(0, receiver.peer_secret_attempts);
+  EXPECT_EQ(1, receiver.dispatch_count);
+  EXPECT_EQ(&local_b, receiver.selected_identity);
+  EXPECT_EQ(sizeof(plaintext), receiver.last_data_len);
+  EXPECT_EQ(0, memcmp(plaintext, receiver.last_data, sizeof(plaintext)));
+  EXPECT_EQ(0, memcmp(sender.pub_key, receiver.last_sender_pub_key, PUB_KEY_SIZE));
+  EXPECT_TRUE(packet.isMarkedDoNotRetransmit());
+  EXPECT_EQ(0, receiver.forward_checks);
+}
+
+TEST(IdentityDispatch, ProductionMeshReceiveStopsOnAuthenticatedMalformedPath) {
+  mesh::LocalIdentity local_a(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity local_b(kLocalBPrivateHex, kLocalBPublicHex);
+  mesh::LocalIdentity sender(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(local_a.isValid());
+  ASSERT_TRUE(local_b.isValid());
+  ASSERT_TRUE(sender.isValid());
+
+  uint8_t correct_secret[PUB_KEY_SIZE] = {};
+  uint8_t wrong_secret[PUB_KEY_SIZE] = {};
+  local_b.calcSharedSecret(correct_secret, sender.pub_key);
+  local_a.calcSharedSecret(wrong_secret, sender.pub_key);
+
+  const uint8_t malformed_plaintext[16] = {
+    0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+  };
+  uint8_t encrypted[MAX_PACKET_PAYLOAD] = {};
+  const int encrypted_len = mesh::Utils::encryptThenMAC(correct_secret, encrypted, malformed_plaintext, sizeof(malformed_plaintext));
+  ASSERT_GT(encrypted_len, CIPHER_MAC_SIZE);
+
+  const uint8_t* peer_secrets[] = {correct_secret, wrong_secret};
+  mesh::LocalIdentity* identities[] = {&local_b};
+  IdentityDispatchTestRadio radio;
+  IdentityDispatchTestClock clock;
+  IdentityDispatchTestRng rng;
+  IdentityDispatchTestRTC rtc;
+  IdentityDispatchTestPacketManager manager;
+  IdentityDispatchTestTables tables;
+  IdentityDispatchTestMesh receiver(radio, clock, rng, rtc, manager, tables, identities, 1, peer_secrets, 2);
+
+  mesh::Packet packet;
+  packet.header = (PAYLOAD_TYPE_PATH << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
+  packet.payload[0] = local_b.pub_key[0];
+  packet.payload[1] = 0x5A;
+  memcpy(&packet.payload[2], encrypted, encrypted_len);
+  packet.payload_len = 2 + encrypted_len;
+
+  EXPECT_EQ(ACTION_RELEASE, receiver.receive(&packet));
+  EXPECT_EQ(1, tables.marked_count);
+  EXPECT_EQ(1, receiver.peer_secret_attempts);
+  EXPECT_EQ(0, receiver.dispatch_count);
+  EXPECT_EQ(0, receiver.path_callback_count);
+  EXPECT_TRUE(packet.isMarkedDoNotRetransmit());
+  EXPECT_EQ(0, receiver.forward_checks);
 }
 
 int main(int argc, char **argv) {

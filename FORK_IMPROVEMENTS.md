@@ -514,3 +514,10 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 
 - Added a native crypto test that signs with production `LocalIdentity::sign()` and verifies with production `Identity::verify()`, then rejects both a modified message and a modified signature. This checks interoperability between the repository's Ed25519 signing implementation and the Crypto-library verification implementation used by the identity class.
 - Exact-head CI validation pending. No firmware protocol or production behavior changes.
+
+
+## 2026-12-09 — production Mesh receive-path integration tests
+
+- Added a native test harness around the real `Mesh::onRecvPacket()` and `Dispatcher` implementations, with minimal radio, packet-manager, clock and MeshTables fakes.
+- Added end-to-end receive-path tests for encrypted peer source-hash collision fallback, anonymous ECDH destination-hash collision, and authenticated malformed PATH suppression. These tests exercise production packet parsing/dispatch, actual AES/HMAC/ECDH, identity selection, and the do-not-retransmit decision rather than calling only the selector helpers.
+- Exact-head CI validation pending. Test-only harness; no production protocol or RF behavior changes.
