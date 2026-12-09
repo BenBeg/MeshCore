@@ -549,3 +549,36 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Current compiler stack reports include `CommonCLI::loadPrefs` 712 B, USB menu 640 B, ACL save 592 B, ACL load 528 B, `Mesh::onRecvPacket` 520 B, Room receive 272 B, queue processing 80 B and post storage 24 B. These are per-function estimates, not runtime stack high-water or nested call-chain measurements.
 - Real MeshCore MAC/encryption and Ed25519 signing/verification are covered in native tests. No hardware flash, RF test, physical interoperability test or runtime heap/stack/queue/latency/power measurement has been performed.
 - Resource review still finds no low-risk steady-state RAM cut worth taking without reducing the accepted 32-post cache, independent ACL capacity or packet-pool margin. Continue with source-level correctness and static analysis; reserve runtime acceptance for the authorized hardware lab phase.
+
+
+## 2026-12-09 — three-device validation plan (baseline-first)
+
+**Scope correction:** the previously proposed follow-up optimization/reassessment phase is removed. Do not start another resource-optimization pass or change accepted capacities merely to reduce the binary/RAM figures. Preserve the current implementation and move toward controlled validation.
+
+### Mandatory vanilla baseline before testing the fork
+
+Use the actual three-device lab set: one SenseCAP P1-Pro and two ThinkNode M5 units. Before flashing any fork firmware, record the exact vanilla MeshCore firmware version/commit and build identity on all three devices. Preserve the existing P1-Pro original-firmware backup.
+
+1. Flash/install the matching unmodified vanilla MeshCore firmware on all three devices. Record board revision, firmware version, radio configuration, device role, power source, antenna and physical placement.
+2. Apply the agreed lab radio preset identically wherever supported: **910.525 MHz, SF7, 62.5 kHz bandwidth, CR5**. Record any stock-firmware limitation rather than silently changing settings.
+3. Run a repeatable standard traffic script and save the **raw, unedited vanilla serial/USB logs from all three devices**. Include timestamps and label each file by device, role, firmware build and scenario. Do not rely on screenshots or manually summarized logs.
+4. Exercise the same scenarios intended for the fork: startup/advertisement, node discovery, direct messages, room messages and acknowledgements, multi-hop/forwarding where topology permits, peer loss/recovery, and sustained traffic. Keep device placement, antennas, power, traffic sequence and test duration fixed; record environmental differences.
+5. Archive baseline logs and a concise run sheet before changing any device to the fork. Verify the baseline files are readable and complete.
+
+### Fork comparison run
+
+Only after the vanilla baseline is captured, install the developed firmware on the devices and repeat the exact same scenario sequence and configuration. Capture the same raw logs and metadata. Keep a clear vanilla-versus-fork separation; never overwrite baseline files.
+
+### Comparison outputs
+
+Produce a side-by-side comparison from the raw logs covering:
+- successful delivery and acknowledgement rates by message type;
+- latency and retry/forwarding behavior where timestamps and logs support measurement;
+- discovery/advertisement and peer-state behavior;
+- Room message persistence/retrieval and behavior across reboot, where applicable;
+- errors, dropped/duplicate messages, unexpected resets and log gaps;
+- any differences in log format or observability, clearly separated from actual protocol behavior.
+
+Record test limitations and any metric that cannot be measured reliably. Do not claim equivalence or improvement from non-equivalent runs. This is a planned lab procedure, not evidence that hardware testing has already occurred.
+
+**Gate:** no fork firmware flashing is to begin until the vanilla three-device baseline logs and run sheet have been captured and retained.
