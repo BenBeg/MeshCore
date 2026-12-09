@@ -524,3 +524,9 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Exact-head CI validation pending. Test-only harness; no production protocol or RF behavior changes.
 
 - The first production receive-harness compile caught a const-correctness mismatch in the test recorder; `selected_identity` now stores a `const LocalIdentity*`, matching the production callback signatures. No production source changes.
+
+
+## 2026-12-09 — production advertisement-signature receive tests
+
+- Added full `Mesh::onRecvPacket()` advertisement tests using the real Ed25519 signing and verification implementations. A valid signed advertisement must reach `onAdvertRecv`; a tampered signature must not dispatch or forward.
+- Exact-head CI validation pending. Test-only integration coverage; no advertisement format or production protocol changes.

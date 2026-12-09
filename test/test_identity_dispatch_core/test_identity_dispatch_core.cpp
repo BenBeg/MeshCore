@@ -139,9 +139,18 @@ public:
     memcpy(last_sender_pub_key, sender.pub_key, PUB_KEY_SIZE);
   }
 
+  void onAdvertRecv(mesh::Packet*, const mesh::Identity& identity, uint32_t timestamp,
+                    const uint8_t* app_data, size_t app_data_len) override {
+    ++advert_dispatch_count;
+    last_advert_timestamp = timestamp;
+    last_advert_data_len = app_data_len;
+    memcpy(last_advert_pub_key, identity.pub_key, PUB_KEY_SIZE);
+    memcpy(last_advert_data, app_data, app_data_len);
+  }
+
   bool allowPacketForward(const mesh::Packet*) override {
     ++forward_checks;
-    return true;
+    return forward_allowed;
   }
 
   int identity_lookups = 0;
@@ -150,6 +159,12 @@ public:
   int dispatch_count = 0;
   int path_callback_count = 0;
   int forward_checks = 0;
+  int advert_dispatch_count = 0;
+  uint32_t last_advert_timestamp = 0;
+  size_t last_advert_data_len = 0;
+  bool forward_allowed = true;
+  uint8_t last_advert_data[MAX_PACKET_PAYLOAD] = {};
+  uint8_t last_advert_pub_key[PUB_KEY_SIZE] = {};
   int selected_peer = -1;
   uint8_t last_source_hash = 0;
   uint8_t last_payload_type = 0xFF;
@@ -626,6 +641,113 @@ TEST(IdentityDispatch, ProductionMeshReceiveStopsOnAuthenticatedMalformedPath) {
   EXPECT_EQ(0, receiver.dispatch_count);
   EXPECT_EQ(0, receiver.path_callback_count);
   EXPECT_TRUE(packet.isMarkedDoNotRetransmit());
+  EXPECT_EQ(0, receiver.forward_checks);
+}
+
+
+TEST(IdentityDispatch, ProductionMeshReceiveAcceptsValidAdvertSignature) {
+  mesh::LocalIdentity receiver_id(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity signer(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(receiver_id.isValid());
+  ASSERT_TRUE(signer.isValid());
+  ASSERT_FALSE(receiver_id.matches(signer.pub_key));
+
+  const uint32_t timestamp = 1700000123U;
+  const uint8_t app_data[] = {0x10, 0x20, 0x30, 0x40};
+  uint8_t signed_message[PUB_KEY_SIZE + sizeof(timestamp) + sizeof(app_data)] = {};
+  size_t signed_len = 0;
+  memcpy(&signed_message[signed_len], signer.pub_key, PUB_KEY_SIZE);
+  signed_len += PUB_KEY_SIZE;
+  memcpy(&signed_message[signed_len], &timestamp, sizeof(timestamp));
+  signed_len += sizeof(timestamp);
+  memcpy(&signed_message[signed_len], app_data, sizeof(app_data));
+  signed_len += sizeof(app_data);
+
+  uint8_t signature[SIGNATURE_SIZE] = {};
+  signer.sign(signature, signed_message, signed_len);
+
+  mesh::LocalIdentity* identities[] = {&receiver_id};
+  IdentityDispatchTestRadio radio;
+  IdentityDispatchTestClock clock;
+  IdentityDispatchTestRng rng;
+  IdentityDispatchTestRTC rtc;
+  IdentityDispatchTestPacketManager manager;
+  IdentityDispatchTestTables tables;
+  IdentityDispatchTestMesh receiver(radio, clock, rng, rtc, manager, tables, identities, 1, nullptr, 0);
+  receiver.forward_allowed = false;
+
+  mesh::Packet packet;
+  packet.header = (PAYLOAD_TYPE_ADVERT << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
+  packet.path_len = 0;
+  size_t payload_len = 0;
+  memcpy(&packet.payload[payload_len], signer.pub_key, PUB_KEY_SIZE);
+  payload_len += PUB_KEY_SIZE;
+  memcpy(&packet.payload[payload_len], &timestamp, sizeof(timestamp));
+  payload_len += sizeof(timestamp);
+  memcpy(&packet.payload[payload_len], signature, SIGNATURE_SIZE);
+  payload_len += SIGNATURE_SIZE;
+  memcpy(&packet.payload[payload_len], app_data, sizeof(app_data));
+  payload_len += sizeof(app_data);
+  packet.payload_len = (uint8_t)payload_len;
+
+  EXPECT_EQ(ACTION_RELEASE, receiver.receive(&packet));
+  EXPECT_EQ(1, tables.marked_count);
+  EXPECT_EQ(1, receiver.advert_dispatch_count);
+  EXPECT_EQ(timestamp, receiver.last_advert_timestamp);
+  EXPECT_EQ(sizeof(app_data), receiver.last_advert_data_len);
+  EXPECT_EQ(0, memcmp(signer.pub_key, receiver.last_advert_pub_key, PUB_KEY_SIZE));
+  EXPECT_EQ(0, memcmp(app_data, receiver.last_advert_data, sizeof(app_data)));
+  EXPECT_EQ(1, receiver.forward_checks);
+}
+
+TEST(IdentityDispatch, ProductionMeshReceiveRejectsTamperedAdvertSignature) {
+  mesh::LocalIdentity receiver_id(kLocalAPrivateHex, kLocalAPublicHex);
+  mesh::LocalIdentity signer(kSenderPrivateHex, kSenderPublicHex);
+  ASSERT_TRUE(receiver_id.isValid());
+  ASSERT_TRUE(signer.isValid());
+
+  const uint32_t timestamp = 1700000123U;
+  const uint8_t app_data[] = {0x10, 0x20, 0x30, 0x40};
+  uint8_t signed_message[PUB_KEY_SIZE + sizeof(timestamp) + sizeof(app_data)] = {};
+  size_t signed_len = 0;
+  memcpy(&signed_message[signed_len], signer.pub_key, PUB_KEY_SIZE);
+  signed_len += PUB_KEY_SIZE;
+  memcpy(&signed_message[signed_len], &timestamp, sizeof(timestamp));
+  signed_len += sizeof(timestamp);
+  memcpy(&signed_message[signed_len], app_data, sizeof(app_data));
+  signed_len += sizeof(app_data);
+
+  uint8_t signature[SIGNATURE_SIZE] = {};
+  signer.sign(signature, signed_message, signed_len);
+  signature[0] ^= 0x01;
+
+  mesh::LocalIdentity* identities[] = {&receiver_id};
+  IdentityDispatchTestRadio radio;
+  IdentityDispatchTestClock clock;
+  IdentityDispatchTestRng rng;
+  IdentityDispatchTestRTC rtc;
+  IdentityDispatchTestPacketManager manager;
+  IdentityDispatchTestTables tables;
+  IdentityDispatchTestMesh receiver(radio, clock, rng, rtc, manager, tables, identities, 1, nullptr, 0);
+  receiver.forward_allowed = false;
+
+  mesh::Packet packet;
+  packet.header = (PAYLOAD_TYPE_ADVERT << PH_TYPE_SHIFT) | ROUTE_TYPE_FLOOD;
+  packet.path_len = 0;
+  size_t payload_len = 0;
+  memcpy(&packet.payload[payload_len], signer.pub_key, PUB_KEY_SIZE);
+  payload_len += PUB_KEY_SIZE;
+  memcpy(&packet.payload[payload_len], &timestamp, sizeof(timestamp));
+  payload_len += sizeof(timestamp);
+  memcpy(&packet.payload[payload_len], signature, SIGNATURE_SIZE);
+  payload_len += SIGNATURE_SIZE;
+  memcpy(&packet.payload[payload_len], app_data, sizeof(app_data));
+  payload_len += sizeof(app_data);
+  packet.payload_len = (uint8_t)payload_len;
+
+  EXPECT_EQ(ACTION_RELEASE, receiver.receive(&packet));
+  EXPECT_EQ(1, tables.marked_count);
+  EXPECT_EQ(0, receiver.advert_dispatch_count);
   EXPECT_EQ(0, receiver.forward_checks);
 }
 
