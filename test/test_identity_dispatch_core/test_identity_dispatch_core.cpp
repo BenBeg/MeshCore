@@ -154,7 +154,7 @@ public:
   uint8_t last_source_hash = 0;
   uint8_t last_payload_type = 0xFF;
   size_t last_data_len = 0;
-  mesh::LocalIdentity* selected_identity = nullptr;
+  const mesh::LocalIdentity* selected_identity = nullptr;
   uint8_t last_data[MAX_PACKET_PAYLOAD + 1] = {};
   uint8_t last_sender_pub_key[PUB_KEY_SIZE] = {};
 

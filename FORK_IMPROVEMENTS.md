@@ -522,3 +522,5 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - Added a native test harness around the real `Mesh::onRecvPacket()` and `Dispatcher` implementations, with minimal radio, packet-manager, clock and MeshTables fakes.
 - Added end-to-end receive-path tests for encrypted peer source-hash collision fallback, anonymous ECDH destination-hash collision, and authenticated malformed PATH suppression. These tests exercise production packet parsing/dispatch, actual AES/HMAC/ECDH, identity selection, and the do-not-retransmit decision rather than calling only the selector helpers.
 - Exact-head CI validation pending. Test-only harness; no production protocol or RF behavior changes.
+
+- The first production receive-harness compile caught a const-correctness mismatch in the test recorder; `selected_identity` now stores a `const LocalIdentity*`, matching the production callback signatures. No production source changes.
