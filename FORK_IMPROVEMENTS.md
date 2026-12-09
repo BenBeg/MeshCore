@@ -486,25 +486,26 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 
 - Extracted `findAuthenticatedPeer()` as a small allocation-free helper and wired the real `Mesh::onRecvPacket()` peer loop through it. The callback preserves the production rule that a failed MAC advances to the next source-hash candidate, while an authenticated packet claims the candidate even if its payload is malformed.
 - Added native tests using the production AES/HMAC implementation for a source-hash collision where the first peer key fails and the second authenticates, and for an authenticated malformed PATH payload that must stop candidate fallback. The tampered-MAC rejection test now also exercises the peer selector used by production.
-- This is still a focused helper-level receive test, not a full radio/Dispatcher integration test. Exact-head CI validation is pending; physical interoperability remains outstanding.
+- The focused helper-level receive tests passed in [CI run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720). Full production `Mesh::onRecvPacket()` receive-path integration tests have now been added in this revision; their exact-head CI validation is pending. Physical interoperability remains outstanding.
 
 - Native build note: the Crypto package also compiles its RNG translation unit; the host Arduino mock now provides a deterministic `micros()` implementation so this unused RNG component can compile without introducing a fake crypto primitive. This affects tests only, not firmware.
 
 
 ## 2026-12-09 — isolate production-crypto native tests
 
-- Split the real AES/HMAC identity-dispatch suite into a dedicated PlatformIO `native_crypto` environment. The ordinary `native` suites keep their lightweight mocks and no longer compile the full Crypto library repeatedly.
-- Verified by [PR Build Check run 48229755390](https://github.com/BenBeg/MeshCore/actions/runs/48229755390): ordinary native **127/127**, real-crypto identity dispatch **9/9**, KISS **8/8**, and all 16 firmware targets plus both resource audits passed (**19/19 jobs**).
-- The ordinary native phase took **28.47 s**, the real-crypto phase **9.37 s**, and KISS **5.54 s**. Compared with the prior global-Crypto native phase (62.76 s), the ordinary-plus-crypto phases now total **37.84 s**, about **40% less**, while restoring the mock-based `test_mesh_tables` suite and adding focused real-crypto coverage.
+- Split the real AES/HMAC/Ed25519/ECDH identity-dispatch suite into a dedicated PlatformIO `native_crypto` environment. The ordinary `native` suites keep their lightweight mocks and no longer compile the full Crypto library repeatedly.
+- Verified by [PR Build Check run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720): ordinary native **127/127**, real-crypto identity dispatch **11/11**, KISS **8/8**, and all 16 firmware targets plus both resource audits passed (**19/19 jobs**). The mock-based `test_mesh_tables` suite passes again.
+- The split removes repeated Crypto-library compilation from unrelated test executables. Wall-clock timings varied materially between runner instances, so the stable optimization is reduced redundant dependency work rather than a guaranteed elapsed-time saving.
 - The change affects test configuration only; production firmware behavior and wire format are unchanged.
 
 
 ## 2026-12-09 — exact-head resource audit and peer-selector cost
 
-- **Source revision:** `fbc1859e0a6c7a43efa2bf8f05ae68615442cd56`; **CI:** [run 48229755390](https://github.com/BenBeg/MeshCore/actions/runs/48229755390), **19/19 jobs passed**. All 16 firmware targets and both resource audits passed. Native results: ordinary tests **127/127**, real-crypto identity tests **9/9**, KISS **8/8**.
-- Exact-head resource artifacts: stock **16248717926**, fork **16249416975**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
+- **Source revision:** `49726626eca00baeee381d6efdd11bac05cec2d6`; **CI:** [run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720), **19/19 jobs passed**. All 16 firmware targets and both resource audits passed. Native results: ordinary tests **127/127**, real-crypto identity tests **11/11**, KISS **8/8**.
+- Exact-head resource artifacts: stock **16250740865**, fork **16249942990**. Stock BIN **365,396 B**; Room-only **361,028 B**; combined production **402,440 B**; diagnostic **404,712 B**.
 - Combined production is **37,044 B (+10.14%)** above stock. Static `.data + .bss` is **48,604 B**, +**13,728 B** versus stock. Linker `.heap` reserve is **186,916 B**, **13,728 B** below stock's 200,644 B; this is not runtime free-heap evidence.
 - The peer-candidate selector adds **80 B** to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. Runtime heap/stack, RF forwarding latency, physical interoperability and power remain unmeasured.
+
 
 - Native test harness adjustment: added the no-argument `Stream::println()` operation to the host Stream mock because production `Identity.cpp` references it in `printTo()`. This is a test-interface completion only; no production behavior changes.
 - The ECDH collision test passed in the native crypto step of [CI run 48230702036](https://github.com/BenBeg/MeshCore/actions/runs/48230702036): deterministic Ed25519 keypairs with the same destination-hash byte derived distinct shared secrets, and only the correct identity authenticated the anonymous request.
@@ -513,7 +514,7 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 ## 2026-12-09 — cross-implementation Ed25519 signature test
 
 - Added a native crypto test that signs with production `LocalIdentity::sign()` and verifies with production `Identity::verify()`, then rejects both a modified message and a modified signature. This checks interoperability between the repository's Ed25519 signing implementation and the Crypto-library verification implementation used by the identity class.
-- Exact-head CI validation pending. No firmware protocol or production behavior changes.
+- Verified in [CI run 48231201720](https://github.com/BenBeg/MeshCore/actions/runs/48231201720): valid signatures pass; modified messages and modified signatures are rejected. No firmware protocol or production behavior changes.
 
 
 ## 2026-12-09 — production Mesh receive-path integration tests
