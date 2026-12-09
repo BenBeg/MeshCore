@@ -489,3 +489,10 @@ The USB menu no longer advertises an unimplemented backup/restore page. The form
 - This is still a focused helper-level receive test, not a full radio/Dispatcher integration test. Exact-head CI validation is pending; physical interoperability remains outstanding.
 
 - Native build note: the Crypto package also compiles its RNG translation unit; the host Arduino mock now provides a deterministic `micros()` implementation so this unused RNG component can compile without introducing a fake crypto primitive. This affects tests only, not firmware.
+
+
+## 2026-12-09 — isolate production-crypto native tests
+
+- Split the real AES/HMAC identity-dispatch suite into a dedicated PlatformIO `native_crypto` environment. The ordinary `native` suites keep their lightweight mocks and no longer compile the full Crypto library repeatedly.
+- The CI workflow runs the dedicated crypto suite once after the ordinary native suite. This keeps production cryptographic coverage while avoiding unnecessary Crypto-library compilation for unrelated tests; the change affects test configuration only.
+- Exact-head CI validation pending.

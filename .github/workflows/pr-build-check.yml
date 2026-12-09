@@ -39,6 +39,8 @@ jobs:
         uses: ./.github/actions/setup-build-environment
       - name: Run native unit tests
         run: pio test -e native
+      - name: Run native cryptography and identity-dispatch tests
+        run: pio test -e native_crypto
       - name: Run KISS modem native tests
         run: pio test -e native_kiss_modem
 
