@@ -469,6 +469,36 @@ TEST(AtomicSlotTransactions, ACLClearCleanupFailureLeavesCommittedEmptyGeneratio
   EXPECT_TRUE(s.exists("acl.0"));EXPECT_TRUE(s.exists("legacy"));
 }
 
+
+TEST(AtomicSlotTransactions, LegacyACLRemainsUntilVerifiedSlotAndThenCannotBeFallback) {
+  FakeJournalStorage s;
+  s.files["legacy"] = {4, 5, 6};
+  TestACLHeader h = {12, 1, 0}; h.checksum = testACLChecksum(h);
+  TestACLRecord rec = {42, 3};
+
+  EXPECT_TRUE(atomicSlotShouldMigrateLegacy(false, false, false, false));
+  s.short_write_call = 2;
+  s.short_write_bytes = sizeof(rec) - 1;
+  EXPECT_FALSE((atomicSlotWriteVerified<FakeJournalStorage, TestACLHeader, TestACLRecord>(
+    s, "acl.0", h, 1,
+    [&](uint16_t, TestACLRecord& out) { out = rec; return true; },
+    [&](const char* p, const TestACLHeader& e, uint16_t n) { return verifyTestACL(s, p, e, n); })));
+  EXPECT_TRUE(s.exists("legacy"));
+  EXPECT_FALSE(s.exists("acl.0"));
+  EXPECT_TRUE(atomicSlotShouldMigrateLegacy(false, false, false, false));
+
+  s.short_write_call = -1;
+  s.write_call = 0;
+  EXPECT_TRUE((atomicSlotWriteVerified<FakeJournalStorage, TestACLHeader, TestACLRecord>(
+    s, "acl.0", h, 1,
+    [&](uint16_t, TestACLRecord& out) { out = rec; return true; },
+    [&](const char* p, const TestACLHeader& e, uint16_t n) { return verifyTestACL(s, p, e, n); })));
+  // Simulate a reboot before legacy cleanup: the verified atomic slot is
+  // authoritative even while the legacy file still exists.
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(true, false, true, false));
+  EXPECT_TRUE(s.exists("legacy"));
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
