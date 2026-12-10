@@ -264,8 +264,9 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
 
   // If either atomic slot exists but neither validates, do not fall back to
   // the legacy file: it may be stale and could resurrect revoked contacts.
-  bool has_atomic_files = fs->exists(paths[0]) || fs->exists(paths[1]);
-  if (has_atomic_files) {
+  bool has_slot0 = fs->exists(paths[0]);
+  bool has_slot1 = fs->exists(paths[1]);
+  if (!atomicSlotShouldMigrateLegacy(valid[0], valid[1], has_slot0, has_slot1)) {
     num_clients = 0;
     return;
   }
