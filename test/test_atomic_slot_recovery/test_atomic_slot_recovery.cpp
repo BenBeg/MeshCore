@@ -51,6 +51,19 @@ TEST(AtomicSlotRecovery, BothSlotsInvalid) {
   EXPECT_EQ(0, attempts);
 }
 
+
+TEST(AtomicSlotRecovery, LegacyMigrationOnlyWhenBothAtomicSlotsAreAbsent) {
+  EXPECT_TRUE(atomicSlotShouldMigrateLegacy(false, false, false, false));
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(true, false, false, false));
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(false, true, false, false));
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(true, true, true, true));
+  // Even an invalid/corrupt atomic file blocks legacy fallback. Otherwise an
+  // older legacy snapshot could resurrect contacts revoked by a newer save.
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(false, false, true, false));
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(false, false, false, true));
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(false, false, true, true));
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
