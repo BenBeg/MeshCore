@@ -1,6 +1,6 @@
 # Room Storage Failure-Injection Plan
 
-Status: native tests exercise production-shared Room journal scanning/append/compaction, ACL inactive-slot write ordering, ACL clear ordering, and ACL slot-selection/recovery policy. The ACL recovery tests cover valid-slot selection, wrap-safe generation ordering, retrying the older validated slot when the preferred slot fails its second read, and invalid-slot handling. They test the shared policy helper, not the complete production filesystem load path. ACL migration, end-to-end reboot recovery, identity/ExtraFS transaction injection and physical power-loss tests remain outstanding. The native test source now uses the repository's GoogleTest harness. No hardware fault injection has been performed.
+Status: native tests exercise production-shared Room journal scanning/append/compaction, ACL inactive-slot write ordering, ACL clear ordering, ACL slot-selection/recovery policy, and the fail-closed legacy-migration gate. A fake-storage migration transaction now checks that the legacy file survives an interrupted atomic-slot write and that a verified slot prevents legacy fallback after a simulated reboot—even if legacy cleanup has not yet happened. This still does not execute the complete production ClientACL filesystem load/migration path. Identity/ExtraFS fault injection, full ACL reboot/load integration, and physical power-loss tests remain outstanding. The native test source uses the repository's GoogleTest harness. No hardware fault injection has been performed.
 
 ## Scope
 
