@@ -63,3 +63,11 @@ bool atomicSlotLoadWithFallback(bool valid0, bool valid1, uint8_t preferred, Loa
   if (valid1 && load(1)) return true;
   return valid0 && load(0);
 }
+
+// Legacy migration is permitted only when neither atomic slot validates and
+// neither atomic-slot path exists. Existing invalid slot files are evidence
+// of prior state and must fail closed rather than resurrecting stale legacy data.
+inline bool atomicSlotShouldMigrateLegacy(bool valid0, bool valid1,
+                                          bool slot0_exists, bool slot1_exists) {
+  return !valid0 && !valid1 && !slot0_exists && !slot1_exists;
+}
