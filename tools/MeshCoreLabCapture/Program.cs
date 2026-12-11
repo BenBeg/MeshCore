@@ -49,9 +49,11 @@ internal sealed class CaptureForm : Form
         phaseBox.Items.AddRange(["Vanilla baseline", "Combined fork"]);
         phaseBox.SelectedIndex = 0;
         scenarioBox.Items.AddRange([
-            "Startup and discovery", "Repeater forwarding", "Room discovery and login",
-            "Room post and synchronization", "Concurrent Repeater + Room",
-            "Peer loss and recovery", "Reboot and persistence", "Resource / idle diagnostics", "Unstructured capture"
+            "Cold start and discovery", "Direct messaging", "Repeater forwarding",
+            "Room discovery and login", "Room post and synchronization",
+            "Concurrent clients", "Peer loss and recovery", "Reboot and persistence",
+            "Sustained traffic", "Room history capacity", "Resource / idle diagnostics",
+            "Unstructured capture"
         ]);
         scenarioBox.SelectedIndex = 0;
 
