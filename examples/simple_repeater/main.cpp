@@ -2,6 +2,7 @@
 #include <Mesh.h>
 
 #include "MyMesh.h"
+#include <helpers/RoomFsMountCore.h>
 #if defined(ROOM_EXTRA_FS)
   #include <CustomLFS.h>
 
@@ -20,14 +21,11 @@
       uint8_t buffer[128];
       const uint32_t start = getFlashAddr();
       const uint32_t size = getFlashSize();
-      for (uint32_t offset = 0; offset < size; offset += sizeof(buffer)) {
-        uint32_t chunk = size - offset;
-        if (chunk > sizeof(buffer)) chunk = sizeof(buffer);
-        if (flash_nrf5x_read(buffer, start + offset, chunk) <= 0) return false;
-        for (uint32_t i = 0; i < chunk; i++) {
-          if (buffer[i] != 0xFF) return false;  // existing/corrupt data: preserve it
-        }
-      }
+      bool erased = roomFlashRegionIsErased(size, buffer, sizeof(buffer),
+        [start](uint8_t* data, uint32_t offset, uint32_t length) {
+          return flash_nrf5x_read(data, start + offset, length);
+        });
+      if (!erased) return false;  // read error or existing data: preserve it
 
       if (!formatRegion()) return false;  // blank first-use region only
       return Adafruit_LittleFS::begin();
@@ -164,7 +162,7 @@ void setup() {
   if (!store.load("_main", the_mesh.self_id)) {
     // Never replace an existing but unreadable Repeater identity: doing so
     // would silently orphan the deployed node from its existing contacts.
-    if (store.exists("_main")) {
+    if (!identityMayBeProvisioned(false, store.exists("_main"))) {
       Serial.println("FATAL: existing Repeater identity is invalid; refusing to replace it");
       halt();
     }
@@ -195,7 +193,7 @@ void setup() {
   mesh::LocalIdentity room_id;
   if (store.load("_room", room_id)) {
     room_identity_ready = true;
-  } else if (store.exists("_room")) {
+  } else if (!identityMayBeProvisioned(false, store.exists("_room"))) {
     // Preserve a damaged Room key file and its associated Room data for
     // recovery. Do not silently mint a new Room identity over it.
     Serial.println("WARNING: existing Room identity is invalid; preserving it and starting Repeater only");
