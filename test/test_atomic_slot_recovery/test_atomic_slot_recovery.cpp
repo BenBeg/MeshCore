@@ -145,6 +145,83 @@ TEST(IdentityProvisioning, FailedOrMismatchedReadBackDoesNotActivateIdentity) {
   EXPECT_EQ(99u, verified.value);
 }
 
+
+class FakeLegacyMigrationStorage {
+public:
+  bool legacy_exists = true;
+  bool atomic_slot_exists = false;
+  bool fail_remove = false;
+  bool exists(const char* path) {
+    return strcmp(path, "/legacy") == 0 ? legacy_exists : atomic_slot_exists;
+  }
+  bool remove(const char* path) {
+    if (fail_remove) return false;
+    if (strcmp(path, "/legacy") == 0) legacy_exists = false;
+    else atomic_slot_exists = false;
+    return true;
+  }
+};
+
+TEST(AtomicSlotRecovery, LegacyMigrationKeepsSourceUntilVerifiedSlotCommit) {
+  FakeLegacyMigrationStorage storage;
+  bool loaded = false;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    [&]() { loaded = true; return true; },
+    []() { return true; },
+    [&]() { return false; });
+  EXPECT_FALSE(migrated);
+  EXPECT_TRUE(loaded);
+  EXPECT_TRUE(storage.legacy_exists);
+  EXPECT_FALSE(storage.atomic_slot_exists);
+}
+
+TEST(AtomicSlotRecovery, LegacyMigrationRemovesSourceOnlyAfterSuccessfulCommit) {
+  FakeLegacyMigrationStorage storage;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    []() { return true; },
+    []() { return true; },
+    [&]() { storage.atomic_slot_exists = true; return true; });
+  EXPECT_TRUE(migrated);
+  EXPECT_TRUE(storage.atomic_slot_exists);
+  EXPECT_FALSE(storage.legacy_exists);
+}
+
+TEST(AtomicSlotRecovery, LegacyCleanupFailureLeavesCommittedSlotAuthoritative) {
+  FakeLegacyMigrationStorage storage;
+  storage.fail_remove = true;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    []() { return true; },
+    []() { return true; },
+    [&]() { storage.atomic_slot_exists = true; return true; });
+  EXPECT_TRUE(migrated);
+  EXPECT_TRUE(storage.atomic_slot_exists);
+  EXPECT_TRUE(storage.legacy_exists); // next boot must prefer atomic slot
+}
+
+TEST(AtomicSlotRecovery, EmptyLegacyStoreDoesNotCreateAnAtomicSlot) {
+  FakeLegacyMigrationStorage storage;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    []() { return true; },
+    []() { return false; },
+    [&]() { storage.atomic_slot_exists = true; return true; });
+  EXPECT_TRUE(migrated);
+  EXPECT_FALSE(storage.atomic_slot_exists);
+  EXPECT_TRUE(storage.legacy_exists);
+}
+
+TEST(AtomicSlotRecovery, FailedLegacyLoadDoesNotWriteOrRemoveAnything) {
+  FakeLegacyMigrationStorage storage;
+  bool save_called = false;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    []() { return false; },
+    []() { return true; },
+    [&]() { save_called = true; return true; });
+  EXPECT_FALSE(migrated);
+  EXPECT_FALSE(save_called);
+  EXPECT_TRUE(storage.legacy_exists);
+  EXPECT_FALSE(storage.atomic_slot_exists);
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
