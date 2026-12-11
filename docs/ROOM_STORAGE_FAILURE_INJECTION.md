@@ -96,3 +96,14 @@ A test passes only when observed behavior matches the expected recovery and the 
 - The repository now shares journal append, compaction, slot verification, journal generation selection/fallback policy, ACL inactive-slot write and ACL clear ordering transaction code between firmware and host tests. The fake filesystem injects operation failures and short writes. The journal scanner now treats an appended-record read error as a slot failure rather than a damaged tail; startup preserves existing invalid/unreadable journal files and disables Room instead of creating an empty replacement. ACL load/migration, full reboot recovery, identity, ExtraFS and hardware power-loss fault matrices remain outstanding.
 - The CI green status verifies compilation and existing unit tests; it does not validate the failure matrix.
 - Power-loss atomicity, flash-controller behavior, and LittleFS behavior under real supply collapse remain unverified.
+
+
+## ACL slot-load fault coverage and host benchmark
+
+The production ACL slot reader now uses the shared `atomicSlotReadPayload()` routine for both the initial validation pass and the second-pass load. Native fault tests cover short/read failures at every record boundary, invalid records, payload checksum mismatch, zero/invalid scratch parameters, and valid complete payloads. The caller discards all staged ACL entries when either pass fails, then attempts the other validated generation.
+
+Legacy migration now checks the legacy file's exact record alignment and capacity before invoking the legacy loader. It migrates only when every expected record was recovered; a truncated, unreadable, or oversized legacy file is retained rather than silently migrating a partial contact list.
+
+The native ACL benchmark processes the maximum 32-contact payload, 136 bytes per contact, for 5,000 iterations of the production two-pass validation/load sequence. CI prints `[ACL_HOST_BENCH]` with host microseconds per pass and per two-pass load. This isolates checksum/validation/copy overhead on the CI host; it is not a flash-filesystem benchmark and must not be interpreted as nRF52 timing, RF throughput, or runtime heap/stack evidence.
+
+Remaining hardware-only measurements: real LittleFS/ExtraFS read/write behavior, flash wear/power-loss behavior, runtime stack and heap high-water, three-device RF delivery/ACK/latency, peer-loss recovery, Room persistence over actual reboot, and power consumption. These require the physical lab gate and are not simulated by host CI.
