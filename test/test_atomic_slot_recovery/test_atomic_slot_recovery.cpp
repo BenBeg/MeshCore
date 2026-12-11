@@ -317,7 +317,8 @@ TEST(AtomicSlotRecovery, TruncatedLegacyACLIsNotMigratedOrDeleted) {
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     [&]() { return atomicSlotLegacyRecordCount(135, 136, 32, &expected_records); },
     []() { return true; },
-    [&]() { save_called = true; return true; });
+    [&]() { save_called = true; return true; },
+    []() {});
   EXPECT_FALSE(migrated);
   EXPECT_FALSE(save_called);
   EXPECT_TRUE(storage.legacy_exists);
@@ -331,24 +332,39 @@ TEST(AtomicSlotRecovery, OversizedLegacyACLIsNotMigratedOrDeleted) {
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     [&]() { return atomicSlotLegacyRecordCount(33U * 136U, 136, 32, &expected_records); },
     []() { return true; },
-    [&]() { save_called = true; return true; });
+    [&]() { save_called = true; return true; },
+    []() {});
   EXPECT_FALSE(migrated);
   EXPECT_FALSE(save_called);
   EXPECT_TRUE(storage.legacy_exists);
   EXPECT_FALSE(storage.atomic_slot_exists);
 }
 
-TEST(AtomicSlotRecovery, LegacyMigrationKeepsSourceUntilVerifiedSlotCommit) {
+TEST(AtomicSlotRecovery, FailedInitialMigrationRemovesPartialSlotButPreservesLegacy) {
   FakeLegacyMigrationStorage storage;
   bool loaded = false;
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     [&]() { loaded = true; return true; },
     []() { return true; },
-    [&]() { return false; });
+    [&]() { storage.atomic_slot_exists = true; return false; },
+    [&]() { storage.remove("/slot0"); });
   EXPECT_FALSE(migrated);
   EXPECT_TRUE(loaded);
   EXPECT_TRUE(storage.legacy_exists);
   EXPECT_FALSE(storage.atomic_slot_exists);
+}
+
+TEST(AtomicSlotRecovery, FailedPartialSlotCleanupKeepsLegacyAndFailsClosed) {
+  FakeLegacyMigrationStorage storage;
+  storage.fail_remove = true;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    []() { return true; },
+    []() { return true; },
+    [&]() { storage.atomic_slot_exists = true; return false; },
+    [&]() { storage.remove("/slot0"); });
+  EXPECT_FALSE(migrated);
+  EXPECT_TRUE(storage.legacy_exists);
+  EXPECT_TRUE(storage.atomic_slot_exists); // fail-closed on next boot
 }
 
 TEST(AtomicSlotRecovery, LegacyMigrationRemovesSourceOnlyAfterSuccessfulCommit) {
@@ -356,7 +372,8 @@ TEST(AtomicSlotRecovery, LegacyMigrationRemovesSourceOnlyAfterSuccessfulCommit) 
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     []() { return true; },
     []() { return true; },
-    [&]() { storage.atomic_slot_exists = true; return true; });
+    [&]() { storage.atomic_slot_exists = true; return true; },
+    []() {});
   EXPECT_TRUE(migrated);
   EXPECT_TRUE(storage.atomic_slot_exists);
   EXPECT_FALSE(storage.legacy_exists);
@@ -368,7 +385,8 @@ TEST(AtomicSlotRecovery, LegacyCleanupFailureLeavesCommittedSlotAuthoritative) {
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     []() { return true; },
     []() { return true; },
-    [&]() { storage.atomic_slot_exists = true; return true; });
+    [&]() { storage.atomic_slot_exists = true; return true; },
+    []() {});
   EXPECT_TRUE(migrated);
   EXPECT_TRUE(storage.atomic_slot_exists);
   EXPECT_TRUE(storage.legacy_exists); // next boot must prefer atomic slot
@@ -379,7 +397,8 @@ TEST(AtomicSlotRecovery, EmptyLegacyStoreDoesNotCreateAnAtomicSlot) {
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     []() { return true; },
     []() { return false; },
-    [&]() { storage.atomic_slot_exists = true; return true; });
+    [&]() { storage.atomic_slot_exists = true; return true; },
+    []() {});
   EXPECT_TRUE(migrated);
   EXPECT_FALSE(storage.atomic_slot_exists);
   EXPECT_TRUE(storage.legacy_exists);
@@ -391,7 +410,8 @@ TEST(AtomicSlotRecovery, FailedLegacyLoadDoesNotWriteOrRemoveAnything) {
   bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
     []() { return false; },
     []() { return true; },
-    [&]() { save_called = true; return true; });
+    [&]() { save_called = true; return true; },
+    []() {});
   EXPECT_FALSE(migrated);
   EXPECT_FALSE(save_called);
   EXPECT_TRUE(storage.legacy_exists);
