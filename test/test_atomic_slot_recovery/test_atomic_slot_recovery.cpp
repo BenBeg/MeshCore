@@ -244,6 +244,21 @@ public:
   }
 };
 
+
+TEST(AtomicSlotRecovery, LegacyACLRecordCountRejectsTruncationAndCapacityOverflow) {
+  uint16_t count = 99;
+  EXPECT_TRUE(atomicSlotLegacyRecordCount(0, 136, 32, &count));
+  EXPECT_EQ(0, count);
+  EXPECT_TRUE(atomicSlotLegacyRecordCount(136, 136, 32, &count));
+  EXPECT_EQ(1, count);
+  EXPECT_TRUE(atomicSlotLegacyRecordCount(32U * 136U, 136, 32, &count));
+  EXPECT_EQ(32, count);
+  EXPECT_FALSE(atomicSlotLegacyRecordCount(135, 136, 32, &count));
+  EXPECT_FALSE(atomicSlotLegacyRecordCount(33U * 136U, 136, 32, &count));
+  EXPECT_FALSE(atomicSlotLegacyRecordCount(136, 0, 32, &count));
+  EXPECT_FALSE(atomicSlotLegacyRecordCount(136, 136, 32, nullptr));
+}
+
 TEST(AtomicSlotRecovery, LegacyMigrationKeepsSourceUntilVerifiedSlotCommit) {
   FakeLegacyMigrationStorage storage;
   bool loaded = false;
