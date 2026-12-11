@@ -273,15 +273,18 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
 
   // One-time migration from the legacy single-file format. Keep the old file
   // untouched until a complete, verified slot has been written.
-  load(fs, self_id);
   _atomic_generation = 0;
   _atomic_slot = 1;
-  if (num_clients > 0 && saveAtomic(fs)) {
-    // The verified slot is now authoritative. A failed legacy-file removal is
-    // harmless because future boots never fall back when an atomic slot exists.
-    if (fs->exists(_storage_path) && !fs->remove(_storage_path)) {
-      MESH_DEBUG_PRINTLN("WARNING: could not remove legacy Room ACL after migration");
-    }
+  ACLFileStorage migration_storage(fs);
+  const bool migrated = atomicSlotMigrateLegacy(migration_storage, _storage_path,
+    [&]() {
+      load(fs, self_id);
+      return true;
+    },
+    [&]() { return num_clients > 0; },
+    [&]() { return saveAtomic(fs); });
+  if (migrated && num_clients > 0 && fs->exists(_storage_path)) {
+    MESH_DEBUG_PRINTLN("WARNING: could not remove legacy Room ACL after migration");
   }
 }
 
