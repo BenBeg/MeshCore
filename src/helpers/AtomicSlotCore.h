@@ -38,6 +38,34 @@ bool atomicSlotClearVerified(Storage& storage, const char* stale_path,
   return success;
 }
 
+
+static inline uint32_t atomicSlotHashUpdate(uint32_t hash, const uint8_t* data, size_t len) {
+  for (size_t i = 0; i < len; i++) {
+    hash ^= data[i];
+    hash *= 16777619UL;
+  }
+  return hash;
+}
+
+// Read and validate a fixed-size payload before the caller publishes staged
+// records. read_record fills the scratch buffer; validate_record rejects
+// malformed records; stage_record may populate caller-owned temporary state.
+// A false return means the caller must discard all staged state.
+template <typename ReadRecord, typename ValidateRecord, typename StageRecord>
+bool atomicSlotReadPayload(uint16_t count, size_t record_size,
+    uint32_t expected_hash, uint8_t* scratch, ReadRecord read_record,
+    ValidateRecord validate_record, StageRecord stage_record) {
+  if (!record_size || !scratch) return false;
+  uint32_t hash = 2166136261UL;
+  for (uint16_t i = 0; i < count; i++) {
+    if (!read_record(scratch, record_size) ||
+        !validate_record(scratch, record_size)) return false;
+    hash = atomicSlotHashUpdate(hash, scratch, record_size);
+    if (!stage_record(scratch, record_size)) return false;
+  }
+  return hash == expected_hash;
+}
+
 // Return the newer valid slot using wrap-safe serial-number ordering.
 // Equal generations deterministically prefer slot 0.
 inline uint8_t atomicSlotNewest(bool valid0, uint32_t generation0,
