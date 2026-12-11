@@ -282,8 +282,25 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
   ACLFileStorage migration_storage(fs);
   const bool migrated = atomicSlotMigrateLegacy(migration_storage, _storage_path,
     [&]() {
+      if (!fs->exists(_storage_path)) {
+        num_clients = 0;
+        return true;
+      }
+#if defined(RP2040_PLATFORM)
+      File legacy_file = fs->open(_storage_path, "r");
+#else
+      File legacy_file = fs->open(_storage_path);
+#endif
+      if (!legacy_file) return false;
+      uint16_t expected_records = 0;
+      const bool complete_file = atomicSlotLegacyRecordCount(
+        legacy_file.size(), ACL_RECORD_SIZE, MAX_CLIENTS, &expected_records);
+      legacy_file.close();
+      if (!complete_file) return false;
       load(fs, self_id);
-      return true;
+      // The old loader stops at the first short/error read. Never migrate or
+      // delete the source unless every complete legacy record was recovered.
+      return num_clients == expected_records;
     },
     [&]() { return num_clients > 0; },
     [&]() { return saveAtomic(fs); });
