@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
+#include <cstring>
+#include <vector>
 #include "../../src/helpers/AtomicSlotCore.h"
+#include "../../src/helpers/RoomFsMountCore.h"
 
 TEST(AtomicSlotRecovery, SelectsOnlyValidSlot) {
   EXPECT_EQ(0, atomicSlotNewest(true, 4, false, 9));
@@ -89,6 +92,57 @@ TEST(IdentityProvisioning, ExistingUnreadableIdentityIsNeverReplaced) {
   EXPECT_FALSE(identityMayBeProvisioned(true, false));  // already loaded
   EXPECT_FALSE(identityMayBeProvisioned(false, true)); // file exists but failed validation
   EXPECT_FALSE(identityMayBeProvisioned(true, true));
+}
+
+
+struct FakeIdentityForProvisioning {
+  uint32_t value = 0;
+  bool matches(const FakeIdentityForProvisioning& other) const { return value == other.value; }
+};
+
+TEST(IdentityProvisioning, ActivatesOnlyAfterVerifiedSaveAndReadBack) {
+  FakeIdentityForProvisioning candidate{0x12345678};
+  FakeIdentityForProvisioning verified;
+  FakeIdentityForProvisioning stored;
+  bool saved = false;
+  bool ok = identitySaveAndVerify(candidate, verified,
+    [&](const FakeIdentityForProvisioning& value) {
+      stored = value;
+      saved = true;
+      return true;
+    },
+    [&](FakeIdentityForProvisioning& value) {
+      value = stored;
+      return true;
+    });
+  EXPECT_TRUE(ok);
+  EXPECT_TRUE(saved);
+  EXPECT_TRUE(verified.matches(candidate));
+}
+
+TEST(IdentityProvisioning, FailedSaveDoesNotAttemptReadBack) {
+  FakeIdentityForProvisioning candidate{7}, verified;
+  bool loaded = false;
+  bool ok = identitySaveAndVerify(candidate, verified,
+    [](const FakeIdentityForProvisioning&) { return false; },
+    [&](FakeIdentityForProvisioning&) { loaded = true; return true; });
+  EXPECT_FALSE(ok);
+  EXPECT_FALSE(loaded);
+}
+
+TEST(IdentityProvisioning, FailedOrMismatchedReadBackDoesNotActivateIdentity) {
+  FakeIdentityForProvisioning candidate{7}, verified{99};
+  bool read_failed = identitySaveAndVerify(candidate, verified,
+    [](const FakeIdentityForProvisioning&) { return true; },
+    [](FakeIdentityForProvisioning&) { return false; });
+  EXPECT_FALSE(read_failed);
+  EXPECT_EQ(99u, verified.value);
+
+  bool mismatch = identitySaveAndVerify(candidate, verified,
+    [](const FakeIdentityForProvisioning&) { return true; },
+    [](FakeIdentityForProvisioning& value) { value.value = 8; return true; });
+  EXPECT_FALSE(mismatch);
+  EXPECT_EQ(99u, verified.value);
 }
 
 int main(int argc, char **argv) {
