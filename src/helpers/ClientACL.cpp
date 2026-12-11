@@ -304,7 +304,15 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
       return true;
     },
     [&]() { return num_clients > 0; },
-    [&]() { return saveAtomic(fs); });
+    [&]() { return saveAtomic(fs); },
+    [&]() {
+      // Both slots were absent when migration began; saveAtomic targets slot 0.
+      // Remove a failed partial first-generation slot so legacy migration can
+      // be retried on the next boot without weakening the corrupt-slot gate.
+      if (fs->exists(paths[0]) && !fs->remove(paths[0])) {
+        MESH_DEBUG_PRINTLN("WARNING: failed Room ACL migration left a partial slot; legacy source preserved");
+      }
+    });
   if (migrated && num_clients > 0 && fs->exists(_storage_path)) {
     MESH_DEBUG_PRINTLN("WARNING: could not remove legacy Room ACL after migration");
   }
