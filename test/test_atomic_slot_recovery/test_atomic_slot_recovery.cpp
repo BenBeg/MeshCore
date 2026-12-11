@@ -309,6 +309,35 @@ TEST(AtomicSlotRecovery, LegacyACLRecordCountRejectsTruncationAndCapacityOverflo
   EXPECT_FALSE(atomicSlotLegacyRecordCount(136, 136, 32, nullptr));
 }
 
+
+TEST(AtomicSlotRecovery, TruncatedLegacyACLIsNotMigratedOrDeleted) {
+  FakeLegacyMigrationStorage storage;
+  uint16_t expected_records = 0;
+  bool save_called = false;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    [&]() { return atomicSlotLegacyRecordCount(135, 136, 32, &expected_records); },
+    []() { return true; },
+    [&]() { save_called = true; return true; });
+  EXPECT_FALSE(migrated);
+  EXPECT_FALSE(save_called);
+  EXPECT_TRUE(storage.legacy_exists);
+  EXPECT_FALSE(storage.atomic_slot_exists);
+}
+
+TEST(AtomicSlotRecovery, OversizedLegacyACLIsNotMigratedOrDeleted) {
+  FakeLegacyMigrationStorage storage;
+  uint16_t expected_records = 0;
+  bool save_called = false;
+  bool migrated = atomicSlotMigrateLegacy(storage, "/legacy",
+    [&]() { return atomicSlotLegacyRecordCount(33U * 136U, 136, 32, &expected_records); },
+    []() { return true; },
+    [&]() { save_called = true; return true; });
+  EXPECT_FALSE(migrated);
+  EXPECT_FALSE(save_called);
+  EXPECT_TRUE(storage.legacy_exists);
+  EXPECT_FALSE(storage.atomic_slot_exists);
+}
+
 TEST(AtomicSlotRecovery, LegacyMigrationKeepsSourceUntilVerifiedSlotCommit) {
   FakeLegacyMigrationStorage storage;
   bool loaded = false;
