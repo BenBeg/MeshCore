@@ -64,6 +64,21 @@ bool atomicSlotLoadWithFallback(bool valid0, bool valid1, uint8_t preferred, Loa
   return valid0 && load(0);
 }
 
+
+// One-time legacy migration transaction. The legacy snapshot remains intact
+// until the replacement atomic slot has been fully written and verified.
+// Cleanup is best-effort after commit: a leftover legacy file is harmless
+// because future boots select the atomic slot and never fall back to legacy.
+template <typename Storage, typename LoadLegacy, typename HasLegacyData, typename SaveAtomic>
+bool atomicSlotMigrateLegacy(Storage& storage, const char* legacy_path,
+    LoadLegacy load_legacy, HasLegacyData has_legacy_data, SaveAtomic save_atomic) {
+  if (!load_legacy()) return false;
+  if (!has_legacy_data()) return true;
+  if (!save_atomic()) return false;
+  if (storage.exists(legacy_path)) storage.remove(legacy_path);
+  return true;
+}
+
 // Legacy migration is permitted only when neither atomic slot validates and
 // neither atomic-slot path exists. Existing invalid slot files are evidence
 // of prior state and must fail closed rather than resurrecting stale legacy data.
