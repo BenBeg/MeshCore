@@ -128,6 +128,25 @@ Preferred setup:
 
 If the test location cannot create a reliable one-hop relay path, mark repeater-forwarding validation **NOT TESTED**, not PASS. A separate compliant RF-isolated setup or a fourth relay/client device would then be required for definitive forwarding proof.
 
+## 5A. Quantified scenario benchmark matrix
+
+For the vanilla baseline and combined-firmware phase, run three complete repetitions with identical device placement, antennas, power source, radio settings and traffic order. Keep raw captures from D1, D2 and D3 separate and preserve their ZIP manifests.
+
+| Scenario | Repeatable workload | Record |
+|---|---|---|
+| Cold start/discovery | 3 cold starts; observe 10 minutes after each | Time to first advertisement and all-peer discovery; duplicate/missing peers; resets |
+| Direct client traffic | 100 messages D2→D3 and 100 D3→D2; 64-byte payload; 2-second spacing | Unique delivery and ACK counts, duplicates, retries, latency if clock alignment permits |
+| Repeater relay | 100 messages each direction through D1 using a verified D2↔D3 direct-path negative control | Delivery/ACK rate, forwarding evidence, retry/latency; a direct path invalidates the relay claim |
+| Room sync/persistence | 25 unique posts from each M5 (50 total); normal D1 reboot; sync history again | Accepted/stored/synced/retrieved counts, order, author, duplicates and persistence |
+| Concurrent clients | 20 posts/messages per M5 with starts aligned within 1 second | Delivery/ACK, queue drops, ordering, contention and resets |
+| Peer loss/recovery | 3 cycles: isolate one M5 for 2 minutes, restore, observe 5 minutes | Peer disappearance/reappearance and route recovery time; missed/duplicate messages |
+| Sustained traffic | 30 minutes; each M5 sends one 64-byte message every 10 seconds | Delivery/ACK, latency distribution if valid timestamps exist, queue/drop evidence, resets |
+| Room history boundary | Reach 32 retained posts, add further posts, reboot and sync | Retention behavior, sequence ordering, no corrupt history or duplicate replay |
+
+Calculate delivery rate as received unique application messages divided by sent messages; report ACK rate separately. Report median/p95 latency only when sender and receiver timestamps are comparable and clock offset is known. Otherwise mark latency unavailable. A run with missing raw logs, changed topology/configuration, or unexplained traffic changes is not comparable and must be repeated.
+
+The 32-post boundary checks the in-memory history/cache behavior; it does not imply that the persisted journal is limited to 32 records. Host fake-filesystem benchmarks are not substitutes for device flash or RF measurements.
+
 ## 6. Phase A — stock MeshCore baseline
 
 ### Firmware baseline
@@ -357,8 +376,8 @@ Before any flash:
 
 ## 12. Current readiness
 
-- Native unit tests: 80/80 passed on code commit `524fce7c21009c3e4f029f5d08a10a187cab0816`. A later ACL recovery test initially failed to compile because it used Unity headers instead of GoogleTest; the test was corrected, and further Room/ACL recovery tests have since been added. Fresh CI for current branch head `efebf5171f9cd3c5396db50ab75d3e5b7018cad2` is still pending.
-- Full 16-target firmware matrix: passed on `bcbd534a3021bfa4bed72495aff8ea7c637c62de`, including the SenseCAP Repeater and ThinkNode M5 BLE companion target. Subsequent firmware changes have not yet received a fresh matrix run.
+- Native unit tests: prior suites passed on earlier commits. New ACL payload recovery/fault tests, strict legacy-file validation tests, and host ACL/Room benchmarks have been added. Fresh CI for the current branch head is pending; do not count the new tests as passed until the exact-head run completes.
+- Full firmware matrix and both resource audits: earlier revisions passed; the latest code changes still require a fresh exact-head run.
 - Physical test execution: not started.
 - Firmware flashed: no.
 - North American radio preset: selected (910.525 MHz / 62.5 kHz / SF7 / CR5); physical tests remain pending separate explicit authorization.
