@@ -26,3 +26,16 @@ bool roomFlashRegionIsErased(uint32_t region_size, uint8_t* buffer,
 inline bool identityMayBeProvisioned(bool identity_loaded, bool identity_file_exists) {
   return !identity_loaded && !identity_file_exists;
 }
+
+// Persist a newly generated identity and activate it only after a successful
+// read-back that matches the candidate. The caller retains control of storage
+// paths and identity generation; this helper centralizes the safety invariant.
+template <typename Identity, typename SaveIdentity, typename LoadIdentity>
+bool identitySaveAndVerify(const Identity& candidate, Identity& verified,
+                           SaveIdentity save_identity, LoadIdentity load_identity) {
+  if (!save_identity(candidate)) return false;
+  Identity readback;
+  if (!load_identity(readback) || !readback.matches(candidate)) return false;
+  verified = readback;
+  return true;
+}
