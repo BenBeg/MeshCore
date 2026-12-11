@@ -4,6 +4,88 @@
 #include "../../src/helpers/AtomicSlotCore.h"
 #include "../../src/helpers/RoomFsMountCore.h"
 
+
+TEST(AtomicSlotRecovery, PayloadReaderAcceptsCompleteChecksummedPayload) {
+  const uint8_t records[2][3] = {{1, 2, 3}, {4, 5, 6}};
+  uint32_t hash = atomicSlotHashUpdate(2166136261UL, records[0], 3);
+  hash = atomicSlotHashUpdate(hash, records[1], 3);
+  size_t index = 0;
+  uint8_t scratch[3] = {};
+  std::vector<uint8_t> staged;
+  bool ok = atomicSlotReadPayload(2, sizeof(scratch), hash, scratch,
+    [&](uint8_t* out, size_t length) {
+      memcpy(out, records[index++], length);
+      return true;
+    },
+    [](const uint8_t*, size_t) { return true; },
+    [&](const uint8_t* data, size_t length) {
+      staged.insert(staged.end(), data, data + length);
+      return true;
+    });
+  EXPECT_TRUE(ok);
+  EXPECT_EQ(6u, staged.size());
+  EXPECT_EQ(1, staged[0]);
+  EXPECT_EQ(6, staged[5]);
+}
+
+TEST(AtomicSlotRecovery, PayloadReaderRejectsReadFailureAtEveryRecordBoundary) {
+  const uint8_t records[3][2] = {{1, 2}, {3, 4}, {5, 6}};
+  const uint32_t hash = atomicSlotHashUpdate(
+    atomicSlotHashUpdate(atomicSlotHashUpdate(2166136261UL, records[0], 2), records[1], 2),
+    records[2], 2);
+  for (size_t fail_at = 0; fail_at < 3; fail_at++) {
+    size_t index = 0;
+    uint8_t scratch[2] = {};
+    bool ok = atomicSlotReadPayload(3, sizeof(scratch), hash, scratch,
+      [&](uint8_t* out, size_t length) {
+        if (index == fail_at) { index++; return false; }
+        memcpy(out, records[index++], length);
+        return true;
+      },
+      [](const uint8_t*, size_t) { return true; },
+      [](const uint8_t*, size_t) { return true; });
+    EXPECT_FALSE(ok) << "failed record index " << fail_at;
+  }
+}
+
+TEST(AtomicSlotRecovery, PayloadReaderRejectsInvalidRecordAndHashMismatch) {
+  const uint8_t records[2][2] = {{1, 2}, {3, 4}};
+  const uint32_t hash = atomicSlotHashUpdate(
+    atomicSlotHashUpdate(2166136261UL, records[0], 2), records[1], 2);
+  uint8_t scratch[2] = {};
+  size_t index = 0;
+  bool invalid_record = atomicSlotReadPayload(2, sizeof(scratch), hash, scratch,
+    [&](uint8_t* out, size_t length) {
+      memcpy(out, records[index++], length);
+      return true;
+    },
+    [](const uint8_t* data, size_t) { return data[0] != 3; },
+    [](const uint8_t*, size_t) { return true; });
+  EXPECT_FALSE(invalid_record);
+
+  index = 0;
+  bool wrong_hash = atomicSlotReadPayload(2, sizeof(scratch), hash ^ 1U, scratch,
+    [&](uint8_t* out, size_t length) {
+      memcpy(out, records[index++], length);
+      return true;
+    },
+    [](const uint8_t*, size_t) { return true; },
+    [](const uint8_t*, size_t) { return true; });
+  EXPECT_FALSE(wrong_hash);
+}
+
+TEST(AtomicSlotRecovery, PayloadReaderRejectsInvalidScratchAndZeroRecordSize) {
+  EXPECT_FALSE(atomicSlotReadPayload(0, 0, 2166136261UL, nullptr,
+    [](uint8_t*, size_t) { return true; },
+    [](const uint8_t*, size_t) { return true; },
+    [](const uint8_t*, size_t) { return true; }));
+  uint8_t scratch[1] = {};
+  EXPECT_FALSE(atomicSlotReadPayload(0, 1, 0, scratch,
+    [](uint8_t*, size_t) { return true; },
+    [](const uint8_t*, size_t) { return true; },
+    [](const uint8_t*, size_t) { return true; }));
+}
+
 TEST(AtomicSlotRecovery, SelectsOnlyValidSlot) {
   EXPECT_EQ(0, atomicSlotNewest(true, 4, false, 9));
   EXPECT_EQ(1, atomicSlotNewest(false, 4, true, 9));
