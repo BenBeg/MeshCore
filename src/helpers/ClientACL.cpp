@@ -18,14 +18,6 @@ struct ACLSlotHeader {
   uint32_t header_hash;
 };
 
-static uint32_t aclHashUpdate(uint32_t hash, const uint8_t* data, size_t len) {
-  for (size_t i = 0; i < len; i++) {
-    hash ^= data[i];
-    hash *= 16777619UL;
-  }
-  return hash;
-}
-
 static void encodeACLRecord(uint8_t out[ACL_RECORD_SIZE], const ClientInfo& c) {
   size_t p = 0;
   memcpy(out + p, c.id.pub_key, 32); p += 32;
@@ -49,7 +41,7 @@ static bool readACLSlot(FILESYSTEM* fs, const char* path, ACLSlotHeader* header)
   if (ok) {
     ok = h.magic == ACL_SLOT_MAGIC && h.version == ACL_SLOT_VERSION &&
          h.count <= MAX_CLIENTS &&
-         h.header_hash == aclHashUpdate(2166136261UL, (const uint8_t*)&h, offsetof(ACLSlotHeader, header_hash));
+         h.header_hash == atomicSlotHashUpdate(2166136261UL, (const uint8_t*)&h, offsetof(ACLSlotHeader, header_hash));
   }
   uint8_t record[ACL_RECORD_SIZE];
   if (ok) {
@@ -323,7 +315,7 @@ bool ClientACL::saveAtomic(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
     ClientInfo* client = &clients[i];
     if (client->permissions == 0 || (filter && !filter(client))) continue;
     encodeACLRecord(record, *client);
-    payload_hash = aclHashUpdate(payload_hash, record, sizeof(record));
+    payload_hash = atomicSlotHashUpdate(payload_hash, record, sizeof(record));
     count++;
   }
 
@@ -334,7 +326,7 @@ bool ClientACL::saveAtomic(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
   header.count = count;
   header.generation = _atomic_generation + 1;
   header.payload_hash = payload_hash;
-  header.header_hash = aclHashUpdate(2166136261UL, (const uint8_t*)&header, offsetof(ACLSlotHeader, header_hash));
+  header.header_hash = atomicSlotHashUpdate(2166136261UL, (const uint8_t*)&header, offsetof(ACLSlotHeader, header_hash));
 
   ACLFileStorage storage(fs);
   int client_index = 0;
