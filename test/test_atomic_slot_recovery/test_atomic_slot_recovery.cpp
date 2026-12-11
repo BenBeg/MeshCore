@@ -2,6 +2,7 @@
 #include <cstring>
 #include <vector>
 #include <chrono>
+#include <iostream>
 #include "../../src/helpers/AtomicSlotCore.h"
 #include "../../src/helpers/RoomFsMountCore.h"
 
