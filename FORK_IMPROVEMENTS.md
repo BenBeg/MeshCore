@@ -606,3 +606,12 @@ Build verification is pending the dedicated Windows Actions workflow. No hardwar
 - The standard `ThinkNode_M5_companion_radio_ble` environment is unchanged and remains the clean vanilla interoperability/acceptance firmware. The diagnostic image is supplemental, may perturb timing due to logging, and must not be substituted silently into clean acceptance results.
 - Added the diagnostic target to the full CI matrix and configured CI to publish the merged firmware image and ELF as `ThinkNode-M5-diagnostic-companion` with build metadata and SHA-256.
 - Updated the three-device protocol and Windows capture instructions to use this image only for separately labelled M5 debugging runs. No device has been flashed and no hardware output has yet been verified.
+
+
+## 2026-12-11 — ACL recovery hardening, fault injection and host benchmark
+
+- Extracted the ACL payload checksum/record validation loop into production-shared `atomicSlotReadPayload()`. Both the initial slot validation and second-pass ACL load now use the same helper and checksum implementation.
+- Added fault tests for each record read boundary, malformed records, checksum mismatch, valid payloads and invalid helper arguments. The production caller clears staged ACL state when a second-pass read fails before attempting the alternate validated slot.
+- Hardened legacy ACL migration: the file must contain an integral number of 136-byte records and fit the 32-contact capacity. The legacy loader must recover exactly the expected record count before an atomic slot may be committed. Truncated, oversized, unreadable or partially recovered legacy files remain in place; stale in-memory ACL contents are cleared on reload/failure.
+- Added a host-side two-pass ACL payload benchmark at 0, 1, 16 and 32 contacts (5,000 iterations per scenario). CI reports `[ACL_HOST_BENCH]` timing for checksum/validation/copy work. These are host-only comparative timings, not nRF52 flash, runtime, RF or power benchmarks.
+- CI for the exact current branch head is queued; compile/test results and benchmark values are pending. No hardware has been flashed and no RF tests have been run.
