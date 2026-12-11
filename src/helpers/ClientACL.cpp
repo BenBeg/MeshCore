@@ -180,6 +180,10 @@ bool ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
 void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
   _fs = fs;
   _atomic_mode = true;
+  // A reload must never retain contacts from a previous in-memory snapshot
+  // when the on-disk state is corrupt or cannot be read completely.
+  num_clients = 0;
+  memset(clients, 0, sizeof(clients));
   char paths[2][48];
   snprintf(paths[0], sizeof(paths[0]), "%s.0", _storage_path);
   snprintf(paths[1], sizeof(paths[1]), "%s.1", _storage_path);
@@ -292,7 +296,12 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
       load(fs, self_id);
       // The old loader stops at the first short/error read. Never migrate or
       // delete the source unless every complete legacy record was recovered.
-      return num_clients == expected_records;
+      if (num_clients != expected_records) {
+        num_clients = 0;
+        memset(clients, 0, sizeof(clients));
+        return false;
+      }
+      return true;
     },
     [&]() { return num_clients > 0; },
     [&]() { return saveAtomic(fs); });
