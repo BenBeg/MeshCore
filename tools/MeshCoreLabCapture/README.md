@@ -13,6 +13,8 @@ A small Windows desktop utility for collecting repeatable USB serial evidence fr
 7. Press **Stop + create ZIP**.
 8. Upload the ZIP from Documents\MeshCoreLabCaptures here for analysis.
 
+The scenario selector matches the three-device benchmark protocol: cold start/discovery, direct messaging, repeater forwarding, Room discovery/login, Room post/synchronization, concurrent clients, peer loss/recovery, reboot/persistence, sustained traffic, Room history capacity, resource/idle diagnostics, and unstructured capture. Follow the workload counts and repetition rules in `docs/THREE_DEVICE_LAB_PROTOCOL.md`; the selector labels captures but does not automate traffic or device actions.
+
 Each capture contains:
 - `serial.raw.bin`: exact received bytes, without timestamps or text conversion.
 - `serial.timestamped.txt`: readable UTF-8 rendering with host receive timestamps. A timestamp applies to a received serial chunk, not to each individual firmware event.
