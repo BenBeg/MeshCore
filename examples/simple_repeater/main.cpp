@@ -173,13 +173,11 @@ void setup() {
     while (count < 10 && (the_mesh.self_id.pub_key[0] == 0x00 || the_mesh.self_id.pub_key[0] == 0xFF)) {
       the_mesh.self_id = radio_new_identity(); count++;
     }
-    if (!store.save("_main", the_mesh.self_id)) {
-      Serial.println("FATAL: unable to save Repeater identity");
-      halt();
-    }
     mesh::LocalIdentity verify_main_id;
-    if (!store.load("_main", verify_main_id) || !verify_main_id.matches(the_mesh.self_id)) {
-      Serial.println("FATAL: Repeater identity read-back verification failed");
+    if (!identitySaveAndVerify(the_mesh.self_id, verify_main_id,
+          [&](const mesh::LocalIdentity& candidate) { return store.save("_main", candidate); },
+          [&](mesh::LocalIdentity& readback) { return store.load("_main", readback); })) {
+      Serial.println("FATAL: unable to save and verify Repeater identity");
       halt();
     }
     the_mesh.self_id = verify_main_id;
@@ -204,16 +202,14 @@ void setup() {
       room_id = radio_new_identity();
       count++;
     }
-    if (store.save("_room", room_id)) {
-      mesh::LocalIdentity verify_room_id;
-      if (store.load("_room", verify_room_id) && verify_room_id.matches(room_id)) {
-        room_id = verify_room_id;
-        room_identity_ready = true;
-      } else {
-        Serial.println("WARNING: Room identity read-back verification failed; starting Repeater only");
-      }
+    mesh::LocalIdentity verify_room_id;
+    if (identitySaveAndVerify(room_id, verify_room_id,
+          [&](const mesh::LocalIdentity& candidate) { return store.save("_room", candidate); },
+          [&](mesh::LocalIdentity& readback) { return store.load("_room", readback); })) {
+      room_id = verify_room_id;
+      room_identity_ready = true;
     } else {
-      Serial.println("WARNING: unable to save Room identity; starting Repeater only");
+      Serial.println("WARNING: unable to save and verify Room identity; starting Repeater only");
     }
   }
   if (room_identity_ready) {
