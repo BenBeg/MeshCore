@@ -484,8 +484,10 @@ TEST(AtomicSlotTransactions, LegacyACLRemainsUntilVerifiedSlotAndThenCannotBeFal
     [&](uint16_t, TestACLRecord& out) { out = rec; return true; },
     [&](const char* p, const TestACLHeader& e, uint16_t n) { return verifyTestACL(s, p, e, n); })));
   EXPECT_TRUE(s.exists("legacy"));
-  EXPECT_FALSE(s.exists("acl.0"));
-  EXPECT_TRUE(atomicSlotShouldMigrateLegacy(false, false, false, false));
+  // A failed write may leave a corrupt slot file behind. Its presence must
+  // block legacy migration, even though it cannot be loaded as a valid slot.
+  EXPECT_TRUE(s.exists("acl.0"));
+  EXPECT_FALSE(atomicSlotShouldMigrateLegacy(false, false, true, false));
 
   s.short_write_call = -1;
   s.write_call = 0;
