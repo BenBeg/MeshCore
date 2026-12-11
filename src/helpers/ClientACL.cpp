@@ -51,18 +51,20 @@ static bool readACLSlot(FILESYSTEM* fs, const char* path, ACLSlotHeader* header)
          h.count <= MAX_CLIENTS &&
          h.header_hash == aclHashUpdate(2166136261UL, (const uint8_t*)&h, offsetof(ACLSlotHeader, header_hash));
   }
-  uint32_t hash = 2166136261UL;
   uint8_t record[ACL_RECORD_SIZE];
-  for (uint16_t i = 0; ok && i < h.count; i++) {
-    ok = file.read(record, sizeof(record)) == sizeof(record);
-    if (ok) {
-      // Reject persisted path lengths that could make later path copies unsafe.
-      uint8_t path_len = record[39];
-      if (path_len != OUT_PATH_UNKNOWN && !mesh::Packet::isValidPathLen(path_len)) ok = false;
-      if (ok) hash = aclHashUpdate(hash, record, sizeof(record));
-    }
+  if (ok) {
+    ok = atomicSlotReadPayload(h.count, sizeof(record), h.payload_hash, record,
+      [&file](uint8_t* out, size_t length) {
+        return file.read(out, length) == length;
+      },
+      [](const uint8_t* data, size_t) {
+        // Reject persisted path lengths that could make later path copies unsafe.
+        uint8_t path_len = data[39];
+        return path_len == OUT_PATH_UNKNOWN || mesh::Packet::isValidPathLen(path_len);
+      },
+      [](const uint8_t*, size_t) { return true; });
   }
-  if (ok) ok = hash == h.payload_hash && file.available() == 0;
+  if (ok) ok = file.available() == 0;
   file.close();
   if (ok && header) *header = h;
   return ok;
@@ -213,35 +215,37 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
         if (!file) return false;
         bool ok = file.seek(sizeof(ACLSlotHeader));
         uint8_t record[ACL_RECORD_SIZE];
-        uint32_t payload_hash = 2166136261UL;
-        for (uint16_t i = 0; ok && i < headers[slot].count; i++) {
-          if (file.read(record, sizeof(record)) != sizeof(record)) { ok = false; break; }
-          uint8_t path_len = record[39];
-          if (path_len != OUT_PATH_UNKNOWN && !mesh::Packet::isValidPathLen(path_len)) {
-            ok = false;
-            break;
-          }
-          payload_hash = aclHashUpdate(payload_hash, record, sizeof(record));
-          ClientInfo& client = clients[num_clients];
-          memset(&client, 0, sizeof(client));
-          size_t p = 0;
-          uint8_t pub_key[32];
-          memcpy(pub_key, record + p, 32); p += 32;
-          client.permissions = record[p++];
-          memcpy(&client.extra.room.sync_since, record + p, 4); p += 4;
-          p += 2;
-          client.out_path_len = record[p++];
-          memcpy(client.out_path, record + p, 64); p += 64;
-          memcpy(client.shared_secret, record + p, PUB_KEY_SIZE);
-          client.id = mesh::Identity(pub_key);
-          self_id.calcSharedSecret(client.shared_secret, pub_key);
-          num_clients++;
-        }
         if (ok) {
           // The validation pass and this loading pass are separate reads.
-          // Recheck the payload so changed/corrupt bytes cannot be published.
-          ok = payload_hash == headers[slot].payload_hash && file.available() == 0;
+          // Recheck every record and the complete payload hash before publish.
+          ok = atomicSlotReadPayload(headers[slot].count, sizeof(record),
+            headers[slot].payload_hash, record,
+            [&file](uint8_t* out, size_t length) {
+              return file.read(out, length) == length;
+            },
+            [](const uint8_t* data, size_t) {
+              uint8_t path_len = data[39];
+              return path_len == OUT_PATH_UNKNOWN || mesh::Packet::isValidPathLen(path_len);
+            },
+            [&](const uint8_t* data, size_t) {
+              ClientInfo& client = clients[num_clients];
+              memset(&client, 0, sizeof(client));
+              uint8_t pub_key[32];
+              size_t p = 0;
+              memcpy(pub_key, data + p, 32); p += 32;
+              client.permissions = data[p++];
+              memcpy(&client.extra.room.sync_since, data + p, 4); p += 4;
+              p += 2;
+              client.out_path_len = data[p++];
+              memcpy(client.out_path, data + p, 64); p += 64;
+              memcpy(client.shared_secret, data + p, PUB_KEY_SIZE);
+              client.id = mesh::Identity(pub_key);
+              self_id.calcSharedSecret(client.shared_secret, pub_key);
+              num_clients++;
+              return true;
+            });
         }
+        if (ok) ok = file.available() == 0;
         file.close();
         if (ok) loaded_slot = slot;
         else {
