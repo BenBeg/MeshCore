@@ -4,6 +4,8 @@
 #include <vector>
 #include <map>
 #include <string>
+#include <chrono>
+#include <iostream>
 #include "helpers/RoomJournalCore.h"
 #include "helpers/AtomicSlotCore.h"
 
@@ -499,6 +501,49 @@ TEST(AtomicSlotTransactions, LegacyACLRemainsUntilVerifiedSlotAndThenCannotBeFal
   // authoritative even while the legacy file still exists.
   EXPECT_FALSE(atomicSlotShouldMigrateLegacy(true, false, true, false));
   EXPECT_TRUE(s.exists("legacy"));
+}
+
+
+TEST(RoomJournalBenchmark, ScanAndVerifiedAppendAcrossHistoryLoads) {
+  const uint16_t scenarios[] = {0, 8, 32};
+  const unsigned scan_iterations = 1000;
+  for (uint16_t count : scenarios) {
+    std::vector<Record> base;
+    for (uint16_t i = 0; i < count; i++) base.push_back(makeRecord(i + 1, "bench"));
+    FakeJournalStorage storage;
+    ASSERT_TRUE(compactFake(storage, "bench", base, 1));
+    std::vector<uint32_t> sequences;
+    const auto start = std::chrono::steady_clock::now();
+    for (unsigned i = 0; i < scan_iterations; i++) {
+      sequences.clear();
+      RoomJournalScanResult result = verifyFake(storage, "bench", sequences);
+      ASSERT_TRUE(result.valid);
+      ASSERT_EQ(count, result.valid_records);
+    }
+    const double scan_ms = std::chrono::duration<double, std::milli>(
+      std::chrono::steady_clock::now() - start).count();
+    std::cout << "[ROOM_HOST_BENCH] operation=scan history=" << count
+              << " iterations=" << scan_iterations
+              << " us_per_scan=" << scan_ms * 1000.0 / scan_iterations << std::endl;
+  }
+
+  FakeJournalStorage append_storage;
+  ASSERT_TRUE(compactFake(append_storage, "append", {}, 1));
+  const unsigned append_iterations = 1000;
+  const auto append_start = std::chrono::steady_clock::now();
+  for (unsigned i = 0; i < append_iterations; i++) {
+    Record record = makeRecord(i + 1, "verified append benchmark");
+    ASSERT_TRUE((roomJournalAppendVerified<FakeJournalStorage, Record>(
+      append_storage, "append", record)));
+  }
+  const double append_ms = std::chrono::duration<double, std::milli>(
+    std::chrono::steady_clock::now() - append_start).count();
+  std::cout << "[ROOM_HOST_BENCH] operation=verified_append records=" << append_iterations
+            << " us_per_append=" << append_ms * 1000.0 / append_iterations << std::endl;
+  std::vector<uint32_t> sequences;
+  RoomJournalScanResult final_scan = verifyFake(append_storage, "append", sequences);
+  EXPECT_TRUE(final_scan.valid);
+  EXPECT_EQ(append_iterations, final_scan.valid_records);
 }
 
 int main(int argc, char **argv) {
