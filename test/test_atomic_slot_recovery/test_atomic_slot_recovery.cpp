@@ -64,6 +64,33 @@ TEST(AtomicSlotRecovery, LegacyMigrationOnlyWhenBothAtomicSlotsAreAbsent) {
   EXPECT_FALSE(atomicSlotShouldMigrateLegacy(false, false, true, true));
 }
 
+
+TEST(RoomFsMountSafety, FormatsOnlyACompletelyErasedRegion) {
+  uint8_t buffer[4] = {};
+  std::vector<uint8_t> flash(11, 0xFF);
+  auto read = [&flash](uint8_t* out, uint32_t offset, uint32_t length) -> int {
+    if (offset + length > flash.size()) return -1;
+    memcpy(out, flash.data() + offset, length);
+    return (int)length;
+  };
+  EXPECT_TRUE(roomFlashRegionIsErased((uint32_t)flash.size(), buffer, sizeof(buffer), read));
+
+  flash[9] = 0x00;  // programmed data in the final partial chunk
+  EXPECT_FALSE(roomFlashRegionIsErased((uint32_t)flash.size(), buffer, sizeof(buffer), read));
+
+  auto read_error = [](uint8_t*, uint32_t, uint32_t) -> int { return -1; };
+  EXPECT_FALSE(roomFlashRegionIsErased(8, buffer, sizeof(buffer), read_error));
+  EXPECT_FALSE(roomFlashRegionIsErased(8, buffer, 0, read));
+  EXPECT_FALSE(roomFlashRegionIsErased(8, nullptr, sizeof(buffer), read));
+}
+
+TEST(IdentityProvisioning, ExistingUnreadableIdentityIsNeverReplaced) {
+  EXPECT_TRUE(identityMayBeProvisioned(false, false));  // first boot
+  EXPECT_FALSE(identityMayBeProvisioned(true, false));  // already loaded
+  EXPECT_FALSE(identityMayBeProvisioned(false, true)); // file exists but failed validation
+  EXPECT_FALSE(identityMayBeProvisioned(true, true));
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
