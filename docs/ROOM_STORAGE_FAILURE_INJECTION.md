@@ -107,3 +107,6 @@ Legacy migration now checks the legacy file's exact record alignment and capacit
 The native ACL benchmark processes the maximum 32-contact payload, 136 bytes per contact, for 5,000 iterations of the production two-pass validation/load sequence. CI prints `[ACL_HOST_BENCH]` with host microseconds per pass and per two-pass load. This isolates checksum/validation/copy overhead on the CI host; it is not a flash-filesystem benchmark and must not be interpreted as nRF52 timing, RF throughput, or runtime heap/stack evidence.
 
 Remaining hardware-only measurements: real LittleFS/ExtraFS read/write behavior, flash wear/power-loss behavior, runtime stack and heap high-water, three-device RF delivery/ACK/latency, peer-loss recovery, Room persistence over actual reboot, and power consumption. These require the physical lab gate and are not simulated by host CI.
+
+
+The native Room journal benchmark also measures validated scans at 0, 8 and 32 retained posts (1,000 scans per scenario) and 1,000 verified append transactions. CI prints `[ROOM_HOST_BENCH]` for host microseconds per scan/append and verifies the final 1,000-record journal. These numbers measure the shared journal algorithm against an in-memory fake filesystem; they are comparative host baselines only, not flash latency, flash wear, or nRF52 runtime measurements.
