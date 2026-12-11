@@ -1,6 +1,6 @@
 # Room Storage Failure-Injection Plan
 
-Status: native tests exercise production-shared Room journal scanning/append/compaction, ACL inactive-slot write ordering, ACL clear ordering, ACL slot-selection/recovery policy, and the fail-closed legacy-migration gate. A fake-storage migration transaction now checks that the legacy file survives an interrupted atomic-slot write and that a verified slot prevents legacy fallback after a simulated reboot—even if legacy cleanup has not yet happened. This still does not execute the complete production ClientACL filesystem load/migration path. Identity/ExtraFS fault injection, full ACL reboot/load integration, and physical power-loss tests remain outstanding. The native test source uses the repository's GoogleTest harness. No hardware fault injection has been performed.
+Status: native tests exercise production-shared Room journal scanning/append/compaction, ACL inactive-slot write ordering, ACL clear ordering, ACL slot-selection/recovery policy, the fail-closed legacy-migration gate, erased-region scanning, and identity save/read-back verification. A fake-storage migration transaction checks that the legacy file survives an interrupted atomic-slot write and that a verified slot prevents legacy fallback after a simulated reboot—even if legacy cleanup has not yet happened. Production Repeater and Room identity provisioning now use the same save/read-back verification helper tested natively. This still does not execute the complete production ClientACL filesystem load/migration path or the concrete IdentityStore/ExtraFS adapters. Full ACL reboot/load integration and physical power-loss tests remain outstanding. The native test source uses the repository's GoogleTest harness. No hardware fault injection has been performed.
 
 ## Scope
 
@@ -84,7 +84,7 @@ A test passes only when observed behavior matches the expected recovery and the 
 ## Execution order
 
 1. Complete production-integrated ACL slot load/fallback and legacy migration tests, including reboot/slot-selection recovery.
-2. Add production-shared identity write/read-back tests and SafeRoomExtraFS blank/nonblank mount tests.
+2. Extend native coverage around identity persistence and ExtraFS mount decisions; the shared identity verification and erased-region scan primitives are now covered, while concrete filesystem adapter integration remains outstanding.
 3. Run every automated J/A/I/F case under native CI; include short writes at each byte boundary for fixed-size journal/ACL records and headers.
 4. Add randomized reset/failure sequences and run them repeatedly.
 5. Validate the same high-value checkpoints on a sacrificial SenseCAP with a controlled power switch.
