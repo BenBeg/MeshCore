@@ -89,51 +89,51 @@ TEST(AtomicSlotRecovery, PayloadReaderRejectsInvalidScratchAndZeroRecordSize) {
 }
 
 
-TEST(AtomicSlotBenchmark, ACLPayloadValidationAtMaximumContactCapacity) {
+TEST(AtomicSlotBenchmark, ACLPayloadValidationAcrossContactLoads) {
   static const size_t kRecordSize = 136;
   static const uint16_t kMaxContacts = 32;
+  static const uint16_t kScenarios[] = {0, 1, 16, 32};
   static const unsigned kIterations = 5000;
   std::vector<uint8_t> payload(kRecordSize * kMaxContacts);
   for (size_t i = 0; i < payload.size(); i++) payload[i] = (uint8_t)(i * 37U + 11U);
   for (uint16_t i = 0; i < kMaxContacts; i++) payload[(size_t)i * kRecordSize + 39] = 0xFF;
 
-  uint32_t hash = 2166136261UL;
-  for (uint16_t i = 0; i < kMaxContacts; i++) {
-    hash = atomicSlotHashUpdate(hash, payload.data() + (size_t)i * kRecordSize, kRecordSize);
-  }
-
   uint8_t scratch[kRecordSize];
   volatile uint32_t completed = 0;
-  auto run_pass = [&]() {
-    size_t offset = 0;
-    bool ok = atomicSlotReadPayload(kMaxContacts, kRecordSize, hash, scratch,
-      [&](uint8_t* out, size_t length) {
-        memcpy(out, payload.data() + offset, length);
-        offset += length;
-        return true;
-      },
-      [](const uint8_t* data, size_t) { return data[39] == 0xFF; },
-      [](const uint8_t*, size_t) { return true; });
-    if (ok) completed++;
-    return ok;
-  };
+  for (uint16_t contacts : kScenarios) {
+    uint32_t hash = 2166136261UL;
+    for (uint16_t i = 0; i < contacts; i++) {
+      hash = atomicSlotHashUpdate(hash, payload.data() + (size_t)i * kRecordSize, kRecordSize);
+    }
+    auto run_pass = [&]() {
+      size_t offset = 0;
+      bool ok = atomicSlotReadPayload(contacts, kRecordSize, hash, scratch,
+        [&](uint8_t* out, size_t length) {
+          memcpy(out, payload.data() + offset, length);
+          offset += length;
+          return true;
+        },
+        [](const uint8_t* data, size_t) { return data[39] == 0xFF; },
+        [](const uint8_t*, size_t) { return true; });
+      if (ok) completed++;
+      return ok;
+    };
 
-  const auto start = std::chrono::steady_clock::now();
-  for (unsigned i = 0; i < kIterations; i++) {
-    ASSERT_TRUE(run_pass());
-    ASSERT_TRUE(run_pass()); // production does a validate pass and a load pass
+    const auto start_time = std::chrono::steady_clock::now();
+    for (unsigned i = 0; i < kIterations; i++) {
+      ASSERT_TRUE(run_pass());
+      ASSERT_TRUE(run_pass()); // production does a validation pass and a load pass
+    }
+    const auto elapsed = std::chrono::steady_clock::now() - start_time;
+    const double total_ms = std::chrono::duration<double, std::milli>(elapsed).count();
+    const double two_pass_us = total_ms * 1000.0 / kIterations;
+    std::cout << "[ACL_HOST_BENCH] contacts=" << contacts
+              << " iterations=" << kIterations
+              << " bytes_per_pass=" << (size_t)contacts * kRecordSize
+              << " validation_pass_us=" << two_pass_us / 2.0
+              << " two_pass_us=" << two_pass_us << std::endl;
   }
-  const auto elapsed = std::chrono::steady_clock::now() - start;
-  const double total_ms = std::chrono::duration<double, std::milli>(elapsed).count();
-  const double two_pass_us = total_ms * 1000.0 / kIterations;
-  const double one_pass_us = two_pass_us / 2.0;
-  std::cout << "[ACL_HOST_BENCH] contacts=" << kMaxContacts
-            << " iterations=" << kIterations
-            << " bytes_per_pass=" << payload.size()
-            << " validation_pass_us=" << one_pass_us
-            << " two_pass_us=" << two_pass_us
-            << " completed=" << completed << std::endl;
-  EXPECT_EQ(2U * kIterations, completed);
+  EXPECT_EQ(2U * kIterations * (sizeof(kScenarios) / sizeof(kScenarios[0])), completed);
 }
 
 TEST(AtomicSlotRecovery, SelectsOnlyValidSlot) {
