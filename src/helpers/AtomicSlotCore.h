@@ -93,6 +93,16 @@ bool atomicSlotLoadWithFallback(bool valid0, bool valid1, uint8_t preferred, Loa
 }
 
 
+
+inline bool atomicSlotLegacyRecordCount(uint32_t file_size, uint16_t record_size,
+                                        uint16_t max_records, uint16_t* count) {
+  if (!record_size || !count || file_size % record_size != 0) return false;
+  uint32_t records = file_size / record_size;
+  if (records > max_records) return false;
+  *count = (uint16_t)records;
+  return true;
+}
+
 // One-time legacy migration transaction. The legacy snapshot remains intact
 // until the replacement atomic slot has been fully written and verified.
 // Cleanup is best-effort after commit: a leftover legacy file is harmless
