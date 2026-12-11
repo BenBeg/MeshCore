@@ -107,12 +107,19 @@ inline bool atomicSlotLegacyRecordCount(uint32_t file_size, uint16_t record_size
 // until the replacement atomic slot has been fully written and verified.
 // Cleanup is best-effort after commit: a leftover legacy file is harmless
 // because future boots select the atomic slot and never fall back to legacy.
-template <typename Storage, typename LoadLegacy, typename HasLegacyData, typename SaveAtomic>
+template <typename Storage, typename LoadLegacy, typename HasLegacyData,
+          typename SaveAtomic, typename DiscardFailedAtomic>
 bool atomicSlotMigrateLegacy(Storage& storage, const char* legacy_path,
-    LoadLegacy load_legacy, HasLegacyData has_legacy_data, SaveAtomic save_atomic) {
+    LoadLegacy load_legacy, HasLegacyData has_legacy_data, SaveAtomic save_atomic,
+    DiscardFailedAtomic discard_failed_atomic) {
   if (!load_legacy()) return false;
   if (!has_legacy_data()) return true;
-  if (!save_atomic()) return false;
+  if (!save_atomic()) {
+    // Initial migration starts with no atomic slots. Remove a partial target
+    // so the intact legacy source can be retried on the next boot.
+    discard_failed_atomic();
+    return false;
+  }
   if (storage.exists(legacy_path)) storage.remove(legacy_path);
   return true;
 }
