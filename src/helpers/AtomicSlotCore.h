@@ -66,6 +66,29 @@ bool atomicSlotReadPayload(uint16_t count, size_t record_size,
   return hash == expected_hash;
 }
 
+// Validate a complete fixed-record file, including its header, payload hash,
+// record semantics and exact EOF. The caller's header is published only after
+// the entire file has passed; a failed read leaves it unchanged.
+template <typename File, typename Header, typename ValidateHeader,
+          typename GetCount, typename GetHash, typename ValidateRecord>
+bool atomicSlotReadValidatedFile(File& file, Header* header_out, size_t record_size,
+    uint8_t* scratch, ValidateHeader validate_header, GetCount get_count,
+    GetHash get_hash, ValidateRecord validate_record) {
+  Header header;
+  if (file.read(reinterpret_cast<uint8_t*>(&header), sizeof(header)) != sizeof(header)) return false;
+  if (!validate_header(header)) return false;
+  bool ok = atomicSlotReadPayload(get_count(header), record_size, get_hash(header),
+    scratch,
+    [&file](uint8_t* out, size_t length) {
+      return file.read(out, length) == length;
+    },
+    validate_record,
+    [](const uint8_t*, size_t) { return true; });
+  if (!ok || file.available() != 0) return false;
+  if (header_out) *header_out = header;
+  return true;
+}
+
 // Return the newer valid slot using wrap-safe serial-number ordering.
 // Equal generations deterministically prefer slot 0.
 inline uint8_t atomicSlotNewest(bool valid0, uint32_t generation0,
