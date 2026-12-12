@@ -72,6 +72,40 @@ jobs:
       - name: Build ${{ matrix.environment }}
         run: pio run -e ${{ matrix.environment }}
 
+      - name: Merge standard M5 companion firmware image
+        if: matrix.environment == 'ThinkNode_M5_companion_radio_ble'
+        run: pio run -e ThinkNode_M5_companion_radio_ble -t mergebin
+
+      - name: Prepare standard M5 companion firmware artifact
+        if: matrix.environment == 'ThinkNode_M5_companion_radio_ble'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_DIR=".pio/build/ThinkNode_M5_companion_radio_ble"
+          mkdir -p m5-standard-artifact
+          MERGED="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*-merged.bin' -print -quit)"
+          ELF="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.elf' -print -quit)"
+          test -n "$MERGED" && test -s "$MERGED"
+          test -n "$ELF" && test -s "$ELF"
+          cp "$MERGED" m5-standard-artifact/
+          cp "$ELF" m5-standard-artifact/
+          {
+            echo "Target: ThinkNode_M5_companion_radio_ble"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Build: standard companion; diagnostics remain disabled"
+            echo
+            sha256sum m5-standard-artifact/*
+          } > m5-standard-artifact/BUILD-INFO.txt
+
+      - name: Upload standard M5 companion firmware artifact
+        if: matrix.environment == 'ThinkNode_M5_companion_radio_ble'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThinkNode-M5-standard-companion
+          path: m5-standard-artifact/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Merge M5 diagnostic firmware image
         if: matrix.environment == 'ThinkNode_M5_companion_radio_ble_debug'
         run: pio run -e ThinkNode_M5_companion_radio_ble_debug -t mergebin
