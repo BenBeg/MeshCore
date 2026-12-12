@@ -596,7 +596,7 @@ The operator selects COM port, device, validation phase and scenario; the utilit
 
 This is a passive serial listener, not a flasher or test controller. It does not send serial commands or RF transmissions, and it cannot obtain packet-level diagnostics that the firmware does not emit. The ThinkNode M5 client logs may therefore remain limited; app screenshots/evidence remain part of the lab protocol. Raw bytes are authoritative; text timestamps are chunk-arrival timestamps, not exact event timestamps. Do not share private credentials, QR secrets, keys or unredacted contact databases.
 
-Build verification is pending the dedicated Windows Actions workflow. No hardware has been flashed or tested by adding this utility.
+Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/MeshCore/actions/runs/48717836134). The current utility source is unchanged from that successful build; the scenario selector covers the quantified three-device protocol. No hardware has been flashed or tested by adding this utility.
 
 
 ## 2026-12-09 — opt-in ThinkNode M5 serial diagnostics
@@ -615,3 +615,15 @@ Build verification is pending the dedicated Windows Actions workflow. No hardwar
 - Hardened legacy ACL migration: the file must contain an integral number of 136-byte records and fit the 32-contact capacity. The legacy loader must recover exactly the expected record count before an atomic slot may be committed. Truncated, oversized, unreadable or partially recovered legacy files remain in place; stale in-memory ACL contents are cleared on reload/failure. If the first atomic migration write fails, production attempts to remove its partial slot so the intact legacy ACL can be retried on reboot. If that cleanup also fails, the invalid slot remains fail-closed and the legacy source is retained for manual recovery.
 - Added host-side benchmarks for the ACL two-pass payload path at 0, 1, 16 and 32 contacts (5,000 iterations per scenario), plus Room journal scans at 0, 8 and 32 retained posts (1,000 iterations per scenario) and 1,000 verified append transactions. CI reports `[ACL_HOST_BENCH]` and `[ROOM_HOST_BENCH]` timings. These are host-only comparative timings against in-memory payloads/fake storage, not nRF52 flash, runtime, RF or power benchmarks.
 - CI for the exact current branch head is queued; compile/test results and benchmark values are pending. No hardware has been flashed and no RF tests have been run.
+
+
+## 2026-12-12 — ACL whole-file validation, stack reduction and lab firmware packaging
+
+- Factored the production ACL slot reader into shared `atomicSlotReadValidatedFile()`: it validates the complete header, version, generation metadata, count, header hash, every record, payload hash and exact EOF. The production loader uses this same helper.
+- Added fake-file fault tests for short header reads, short payload reads at each record boundary, bad magic/version/count/header hash, invalid records, payload checksum mismatch and trailing bytes. The verified header is not published on failure. Existing fallback tests cover retrying the other validated generation.
+- Reset ACL active-slot/generation metadata before each load so a corrupt or missing on-disk state cannot inherit stale slot metadata from an earlier in-memory load.
+- Reworked the ACL host benchmark to measure the full production-shared whole-file reader (including header and EOF checks) at 0, 1, 16 and 32 contacts. CI writes the results to the `MeshCore-host-benchmarks` artifact rather than relying on runner console output. Room scan/append timings are written to the same artifact.
+- Reduced stack use in `roomStorePost()` by removing a duplicate `RoomPostInfo` local and committing to the ring only after the journal append verifies. Reduced the USB menu apply rollback snapshot from a full `NodePrefs` copy to the compact five-field menu model; preserved exact node-name bytes and restored the previous dirty state on failed persistence.
+- The resource audit now publishes the top 40 project-owned compiler stack-frame estimates. These are static per-function frame estimates, not runtime stack high-water measurements.
+- CI now packages separate vanilla and combined SenseCAP P1-Pro firmware as nRF52 OTA ZIP and UF2, plus vanilla and branch-standard ThinkNode M5 merged images. The M5 diagnostic image remains separate. Every flash artifact carries the source commit and SHA-256 manifest.
+- The quantified three-device scenario matrix is documented in `docs/THREE_DEVICE_LAB_PROTOCOL.md`. Current exact-head CI remains pending hosted-runner allocation. No hardware has been flashed; no RF or physical power-interruption tests have been run.
