@@ -12,6 +12,7 @@ struct FakeACLSlotHeader {
   uint32_t magic;
   uint16_t version;
   uint16_t count;
+  uint32_t generation;
   uint32_t payload_hash;
   uint32_t header_hash;
 };
@@ -35,6 +36,23 @@ public:
   int available() const {
     return position < bytes.size() ? (int)(bytes.size() - position) : 0;
   }
+};
+
+class FakeACLSlotReadView {
+  const uint8_t* bytes;
+  size_t length;
+  size_t position = 0;
+public:
+  FakeACLSlotReadView(const uint8_t* data, size_t size) : bytes(data), length(size) {}
+  size_t read(uint8_t* out, size_t requested) {
+    if (position >= length) return 0;
+    size_t count = length - position;
+    if (count > requested) count = requested;
+    memcpy(out, bytes + position, count);
+    position += count;
+    return count;
+  }
+  int available() const { return position < length ? (int)(length - position) : 0; }
 };
 
 static bool fakeACLHeaderValid(const FakeACLSlotHeader& header) {
@@ -231,7 +249,7 @@ TEST(AtomicSlotRecovery, PayloadReaderRejectsInvalidScratchAndZeroRecordSize) {
 }
 
 
-TEST(AtomicSlotBenchmark, ACLPayloadValidationAcrossContactLoads) {
+TEST(AtomicSlotBenchmark, ACLWholeFileValidationAcrossContactLoads) {
   static const size_t kRecordSize = 136;
   static const uint16_t kMaxContacts = 32;
   static const uint16_t kScenarios[] = {0, 1, 16, 32};
@@ -243,20 +261,34 @@ TEST(AtomicSlotBenchmark, ACLPayloadValidationAcrossContactLoads) {
   uint8_t scratch[kRecordSize];
   volatile uint32_t completed = 0;
   for (uint16_t contacts : kScenarios) {
-    uint32_t hash = 2166136261UL;
+    const size_t payload_size = (size_t)contacts * kRecordSize;
+    uint32_t payload_hash = 2166136261UL;
     for (uint16_t i = 0; i < contacts; i++) {
-      hash = atomicSlotHashUpdate(hash, payload.data() + (size_t)i * kRecordSize, kRecordSize);
+      payload_hash = atomicSlotHashUpdate(payload_hash,
+        payload.data() + (size_t)i * kRecordSize, kRecordSize);
     }
+    FakeACLSlotHeader header = {};
+    header.magic = 0x41434C32UL;
+    header.version = 1;
+    header.count = contacts;
+    header.generation = 1;
+    header.payload_hash = payload_hash;
+    header.header_hash = atomicSlotHashUpdate(
+      2166136261UL, reinterpret_cast<const uint8_t*>(&header),
+      offsetof(FakeACLSlotHeader, header_hash));
+
+    std::vector<uint8_t> file_bytes(sizeof(header) + payload_size);
+    memcpy(file_bytes.data(), &header, sizeof(header));
+    if (payload_size) memcpy(file_bytes.data() + sizeof(header), payload.data(), payload_size);
+
     auto run_pass = [&]() {
-      size_t offset = 0;
-      bool ok = atomicSlotReadPayload(contacts, kRecordSize, hash, scratch,
-        [&](uint8_t* out, size_t length) {
-          memcpy(out, payload.data() + offset, length);
-          offset += length;
-          return true;
-        },
-        [](const uint8_t* data, size_t) { return data[39] == 0xFF; },
-        [](const uint8_t*, size_t) { return true; });
+      FakeACLSlotReadView file(file_bytes.data(), file_bytes.size());
+      FakeACLSlotHeader verified = {};
+      bool ok = atomicSlotReadValidatedFile<FakeACLSlotReadView, FakeACLSlotHeader>(
+        file, &verified, kRecordSize, scratch, fakeACLHeaderValid,
+        [](const FakeACLSlotHeader& value) { return value.count; },
+        [](const FakeACLSlotHeader& value) { return value.payload_hash; },
+        [](const uint8_t* data, size_t) { return data[39] == 0xFF; });
       if (ok) completed++;
       return ok;
     };
@@ -264,16 +296,16 @@ TEST(AtomicSlotBenchmark, ACLPayloadValidationAcrossContactLoads) {
     const auto start_time = std::chrono::steady_clock::now();
     for (unsigned i = 0; i < kIterations; i++) {
       ASSERT_TRUE(run_pass());
-      ASSERT_TRUE(run_pass()); // production does a validation pass and a load pass
+      ASSERT_TRUE(run_pass()); // production validates a slot, then re-reads to load it
     }
-    const auto elapsed = std::chrono::steady_clock::now() - start_time;
-    const double total_ms = std::chrono::duration<double, std::milli>(elapsed).count();
+    const double total_ms = std::chrono::duration<double, std::milli>(
+      std::chrono::steady_clock::now() - start_time).count();
     const double two_pass_us = total_ms * 1000.0 / kIterations;
     if (const char* output_path = std::getenv("MESHCORE_BENCH_OUTPUT")) {
       std::ofstream output(output_path, std::ios::app);
       if (output) output << "[ACL_HOST_BENCH] contacts=" << contacts
                          << " iterations=" << kIterations
-                         << " bytes_per_pass=" << (size_t)contacts * kRecordSize
+                         << " bytes_per_pass=" << sizeof(header) + payload_size
                          << " validation_pass_us=" << two_pass_us / 2.0
                          << " two_pass_us=" << two_pass_us << "\n";
     }
