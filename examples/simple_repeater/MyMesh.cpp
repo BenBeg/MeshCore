@@ -915,15 +915,14 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
        room_journal_size + sizeof(RoomJournalRecord) > ROOM_JOURNAL_MAX_BYTES) &&
       !compactRoomPosts()) return false;
 
-  RoomPostInfo post = {};
-  post.author = author;
-  StrHelper::strncpy(post.text, text, ROOM_MAX_POST_TEXT_LEN);
-  post.post_timestamp = getRTCClock()->getCurrentTimeUnique();
-  post.origin_timestamp = origin_timestamp;
-  post.sequence = ++room_next_sequence;
+  const uint32_t post_timestamp = getRTCClock()->getCurrentTimeUnique();
+  const uint32_t sequence = ++room_next_sequence;
 
+  // Build and verify the on-disk record before touching the in-memory ring.
+  // Avoid a second full RoomPostInfo stack copy on this frequently used path.
   RoomJournalRecord record;
-  roomJournalMakeRecord(record, post.sequence, post.post_timestamp, post.origin_timestamp, post.author, post.text, strlen(post.text));
+  roomJournalMakeRecord(record, sequence, post_timestamp, origin_timestamp,
+                        author, text, strlen(text));
   RoomJournalFileStorage storage(_room_fs);
   if (!roomJournalAppendVerified<RoomJournalFileStorage, RoomJournalRecord>(
         storage, roomJournalPath(room_journal_slot), record)) {
@@ -932,7 +931,12 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
     return false;
   }
 
-  room_posts[room_next_post_idx] = post;
+  RoomPostInfo& post = room_posts[room_next_post_idx];
+  post.author = author;
+  post.sequence = sequence;
+  post.post_timestamp = post_timestamp;
+  post.origin_timestamp = origin_timestamp;
+  StrHelper::strncpy(post.text, text, ROOM_MAX_POST_TEXT_LEN);
   room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
   if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
   room_journal_size += sizeof(RoomJournalRecord);
@@ -2620,8 +2624,14 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
         strcpy(reply, "Room settings applied and saved; passwords hidden.");
         return true;
       }
-      NodePrefs previous;
-      previous.copyValuesFrom(_prefs);
+      // Only these five fields are modified below. Snapshot the compact
+      // menu model instead of copying the entire NodePrefs serializer on stack.
+      UsbRepeaterConfig previous = {};
+      strncpy(previous.name, _prefs.node_name, sizeof(previous.name) - 1);
+      previous.repeat_enabled = _prefs.disable_fwd ? 0 : 1;
+      previous.advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
+      previous.flood_advert_interval_hours = _prefs.flood_advert_interval;
+      previous.powersaving_enabled = _prefs.powersaving_enabled ? 1 : 0;
       const bool previously_dirty = _prefs.isDirty();
 
       strncpy(_prefs.node_name, usb_staged_config.name, sizeof(_prefs.node_name) - 1);
@@ -2635,7 +2645,12 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       // Preserve USB-configured short lab intervals on this and later saves.
       // The normal CLI setter independently enforces its 60-minute minimum.
       if (!_cli.savePrefsNow()) {
-        _prefs.copyValuesFrom(previous);
+        strncpy(_prefs.node_name, previous.name, sizeof(_prefs.node_name) - 1);
+        _prefs.node_name[sizeof(_prefs.node_name) - 1] = 0;
+        _prefs.disable_fwd = previous.repeat_enabled ? 0 : 1;
+        _prefs.advert_interval = (uint8_t)(previous.advert_interval_minutes / 2);
+        _prefs.flood_advert_interval = previous.flood_advert_interval_hours;
+        _prefs.powersaving_enabled = previous.powersaving_enabled ? 1 : 0;
         if (previously_dirty) _prefs.markDirty();
         strcpy(reply, "Save failed; live settings rolled back and staged edits retained. Retry apply or discard.");
         return true;
