@@ -38,11 +38,21 @@ jobs:
       - name: Setup Build Environment
         uses: ./.github/actions/setup-build-environment
       - name: Run native unit tests
+        env:
+          MESHCORE_BENCH_OUTPUT: ${{ runner.temp }}/meshcore-host-benchmarks.txt
         run: pio test -e native
       - name: Run native cryptography and identity-dispatch tests
         run: pio test -e native_crypto
       - name: Run KISS modem native tests
         run: pio test -e native_kiss_modem
+      - name: Upload host benchmark measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeshCore-host-benchmarks
+          path: ${{ runner.temp }}/meshcore-host-benchmarks.txt
+          if-no-files-found: warn
+          retention-days: 30
 
   build:
     runs-on: ubuntu-latest
