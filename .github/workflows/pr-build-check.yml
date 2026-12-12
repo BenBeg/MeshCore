@@ -242,12 +242,7 @@ jobs:
             echo
             find .pio/build/SenseCap_Solar_repeater_resource_audit -type f -name '*.su' -exec cat {} + |
               grep 'examples/simple_repeater/' |
-              sort -t 
-        uses: actions/upload-artifact@v4
-        with:
-          name: sensecap-fork-resource-reports
-          path: audit-output/
-\\t' -k2,2nr |
+              sort -k2,2nr |
               head -n 40
           } | tee audit-output/project-stack-usage-top.txt
 
