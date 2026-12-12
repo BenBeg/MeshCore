@@ -36,31 +36,24 @@ static bool readACLSlot(FILESYSTEM* fs, const char* path, ACLSlotHeader* header)
   File file = fs->open(path);
 #endif
   if (!file) return false;
-  ACLSlotHeader h;
-  bool ok = file.read((uint8_t*)&h, sizeof(h)) == sizeof(h);
-  if (ok) {
-    ok = h.magic == ACL_SLOT_MAGIC && h.version == ACL_SLOT_VERSION &&
-         h.count <= MAX_CLIENTS &&
-         h.header_hash == atomicSlotHashUpdate(2166136261UL, (const uint8_t*)&h, offsetof(ACLSlotHeader, header_hash));
-  }
   uint8_t record[ACL_RECORD_SIZE];
-  if (ok) {
-    ok = atomicSlotReadPayload(h.count, sizeof(record), h.payload_hash, record,
-      [&file](uint8_t* out, size_t length) {
-        return file.read(out, length) == length;
-      },
-      [](const uint8_t* data, size_t) {
-        // Reject persisted path lengths that could make later path copies unsafe.
-        uint8_t path_len = data[39];
-        return path_len == OUT_PATH_UNKNOWN || mesh::Packet::isValidPathLen(path_len);
-      },
-      [](const uint8_t*, size_t) { return true; });
-  }
-  if (ok) ok = file.available() == 0;
+  bool ok = atomicSlotReadValidatedFile<File, ACLSlotHeader>(
+    file, header, sizeof(record), record,
+    [](const ACLSlotHeader& h) {
+      return h.magic == ACL_SLOT_MAGIC && h.version == ACL_SLOT_VERSION &&
+             h.count <= MAX_CLIENTS &&
+             h.header_hash == atomicSlotHashUpdate(2166136261UL,
+               reinterpret_cast<const uint8_t*>(&h), offsetof(ACLSlotHeader, header_hash));
+    },
+    [](const ACLSlotHeader& h) { return h.count; },
+    [](const ACLSlotHeader& h) { return h.payload_hash; },
+    [](const uint8_t* data, size_t) {
+      // Reject persisted path lengths that could make later path copies unsafe.
+      uint8_t path_len = data[39];
+      return path_len == OUT_PATH_UNKNOWN || mesh::Packet::isValidPathLen(path_len);
+    });
   file.close();
-  if (ok && header) *header = h;
   return ok;
-}
 }
 
 static File openWrite(FILESYSTEM* _fs, const char* filename) {
