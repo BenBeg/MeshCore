@@ -340,6 +340,31 @@ jobs:
               sort -k2,2nr |
               head -n 40
           } | tee audit-output/project-stack-usage-top.txt
+          mkdir -p combined-p1-artifact
+          COMBINED_ELF="$(find .pio/build/SenseCap_Solar_repeater -type f -name '*.elf' -print -quit)"
+          COMBINED_BIN="$(find .pio/build/SenseCap_Solar_repeater -type f -name '*.bin' -print -quit)"
+          if [ -z "$COMBINED_BIN" ]; then
+            COMBINED_BIN="audit-output/SenseCap_Solar_repeater-firmware.bin"
+          fi
+          test -s "$COMBINED_BIN" && test -s "$COMBINED_ELF"
+          cp "$COMBINED_BIN" combined-p1-artifact/firmware.bin
+          cp "$COMBINED_ELF" combined-p1-artifact/firmware.elf
+          {
+            echo "Target: SenseCap_Solar_repeater"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Build: combined Repeater + Room service"
+            echo "Radio preset configured in firmware: 910.525 MHz / SF7 / 62.5 kHz / CR5"
+            echo
+            sha256sum combined-p1-artifact/*
+          } > combined-p1-artifact/BUILD-INFO.txt
+
+      - name: Upload combined SenseCAP firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SenseCAP-P1-Pro-combined-repeater-room
+          path: combined-p1-artifact/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload fork resource reports
         uses: actions/upload-artifact@v4
