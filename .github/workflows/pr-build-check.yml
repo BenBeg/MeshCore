@@ -241,6 +241,24 @@ jobs:
           while IFS= read -r FILE; do
             cp "$FILE" "audit-output/stock-repeater-$(basename "$FILE")"
           done < <(find .pio/build/SenseCap_Solar_repeater -type f \( -name '*.bin' -o -name '*.hex' -o -name '*.map' -o -name '*.su' \))
+          mkdir -p stock-p1-artifact
+          cp "$BIN" stock-p1-artifact/firmware.bin
+          cp "$ELF" stock-p1-artifact/firmware.elf
+          {
+            echo "Target: SenseCap_Solar_repeater"
+            echo "Source commit: 75b04ef06def54b348400cb1b138afb6749ffd4f (pinned upstream baseline)"
+            echo "Build: vanilla SenseCAP Repeater"
+            echo
+            sha256sum stock-p1-artifact/*
+          } > stock-p1-artifact/BUILD-INFO.txt
+
+      - name: Upload vanilla SenseCAP firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SenseCAP-P1-Pro-vanilla-repeater
+          path: stock-p1-artifact/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload stock Repeater resource report
         uses: actions/upload-artifact@v4
