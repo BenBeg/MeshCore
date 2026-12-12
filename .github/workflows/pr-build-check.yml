@@ -94,7 +94,7 @@ jobs:
             echo "Source commit: $GITHUB_SHA"
             echo "Build: standard companion; diagnostics remain disabled"
             echo
-            sha256sum m5-standard-artifact/*
+            sha256sum m5-standard-artifact/*.bin m5-standard-artifact/*.elf
           } > m5-standard-artifact/BUILD-INFO.txt
 
       - name: Upload standard M5 companion firmware artifact
@@ -131,7 +131,7 @@ jobs:
             echo "Diagnostics: DISABLE_DIAGNOSTIC_OUTPUT undefined"
             echo "USB: native USB CDC on boot enabled for Serial output"
             echo
-            sha256sum m5-diagnostic-artifact/*
+            sha256sum m5-diagnostic-artifact/*.bin m5-diagnostic-artifact/*.elf
           } > m5-diagnostic-artifact/BUILD-INFO.txt
 
       - name: Upload M5 diagnostic firmware artifact
@@ -175,7 +175,7 @@ jobs:
             echo "Source commit: 75b04ef06def54b348400cb1b138afb6749ffd4f (pinned upstream baseline)"
             echo "Build: vanilla standard companion; diagnostics disabled"
             echo
-            sha256sum m5-vanilla-artifact/*
+            sha256sum m5-vanilla-artifact/*.bin m5-vanilla-artifact/*.elf
           } > m5-vanilla-artifact/BUILD-INFO.txt
 
       - name: Upload vanilla M5 companion firmware artifact
@@ -249,7 +249,7 @@ jobs:
             echo "Source commit: 75b04ef06def54b348400cb1b138afb6749ffd4f (pinned upstream baseline)"
             echo "Build: vanilla SenseCAP Repeater"
             echo
-            sha256sum stock-p1-artifact/*
+            sha256sum stock-p1-artifact/firmware.bin stock-p1-artifact/firmware.elf
           } > stock-p1-artifact/BUILD-INFO.txt
 
       - name: Upload vanilla SenseCAP firmware artifact
@@ -355,7 +355,7 @@ jobs:
             echo "Build: combined Repeater + Room service"
             echo "Radio preset configured in firmware: 910.525 MHz / SF7 / 62.5 kHz / CR5"
             echo
-            sha256sum combined-p1-artifact/*
+            sha256sum combined-p1-artifact/firmware.bin combined-p1-artifact/firmware.elf
           } > combined-p1-artifact/BUILD-INFO.txt
 
       - name: Upload combined SenseCAP firmware artifact
