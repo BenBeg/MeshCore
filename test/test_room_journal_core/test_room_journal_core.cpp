@@ -6,6 +6,8 @@
 #include <string>
 #include <chrono>
 #include <iostream>
+#include <cstdlib>
+#include <fstream>
 #include "helpers/RoomJournalCore.h"
 #include "helpers/AtomicSlotCore.h"
 
@@ -522,9 +524,12 @@ TEST(RoomJournalBenchmark, ScanAndVerifiedAppendAcrossHistoryLoads) {
     }
     const double scan_ms = std::chrono::duration<double, std::milli>(
       std::chrono::steady_clock::now() - start).count();
-    std::cout << "[ROOM_HOST_BENCH] operation=scan history=" << count
-              << " iterations=" << scan_iterations
-              << " us_per_scan=" << scan_ms * 1000.0 / scan_iterations << std::endl;
+    if (const char* output_path = std::getenv("MESHCORE_BENCH_OUTPUT")) {
+      std::ofstream output(output_path, std::ios::app);
+      if (output) output << "[ROOM_HOST_BENCH] operation=scan history=" << count
+                         << " iterations=" << scan_iterations
+                         << " us_per_scan=" << scan_ms * 1000.0 / scan_iterations << "\\n";
+    }
   }
 
   FakeJournalStorage append_storage;
@@ -538,8 +543,11 @@ TEST(RoomJournalBenchmark, ScanAndVerifiedAppendAcrossHistoryLoads) {
   }
   const double append_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - append_start).count();
-  std::cout << "[ROOM_HOST_BENCH] operation=verified_append records=" << append_iterations
-            << " us_per_append=" << append_ms * 1000.0 / append_iterations << std::endl;
+  if (const char* output_path = std::getenv("MESHCORE_BENCH_OUTPUT")) {
+    std::ofstream output(output_path, std::ios::app);
+    if (output) output << "[ROOM_HOST_BENCH] operation=verified_append records=" << append_iterations
+                       << " us_per_append=" << append_ms * 1000.0 / append_iterations << "\\n";
+  }
   std::vector<uint32_t> sequences;
   RoomJournalScanResult final_scan = verifyFake(append_storage, "append", sequences);
   EXPECT_TRUE(final_scan.valid);
