@@ -83,30 +83,30 @@ A test passes only when observed behavior matches the expected recovery and the 
 
 ## Execution order
 
-1. Complete production-integrated ACL slot load/fallback tests, including concrete filesystem read errors and reboot/slot-selection recovery. The legacy migration transaction is now shared with production and fault-tested using fake storage.
+1. Production-shared ACL whole-file validation now covers header read/format/hash, record validation, payload hash, exact EOF and second-pass fallback. Fake-file tests inject short header and payload reads, malformed headers/records, checksum failures and trailing bytes. Remaining work is testing the concrete platform File adapters and reboot/slot-selection behavior on actual filesystems.
 2. Extend native coverage around identity persistence and ExtraFS mount decisions; the shared identity verification and erased-region scan primitives are now covered, while concrete filesystem adapter integration remains outstanding.
 3. Run every automated J/A/I/F case under native CI; include short writes at each byte boundary for fixed-size journal/ACL records and headers.
 4. Add randomized reset/failure sequences and run them repeatedly.
-5. Validate the same high-value checkpoints on a sacrificial SenseCAP with a controlled power switch.
+5. Do not perform physical power-interruption testing; it is outside the approved scope. Use software-only fake-storage fault injection for failure paths.
 6. Only after those pass, perform the three-device interoperability protocol.
 
 ## Current known limitations
 
 - The current production code has read-back verification for new appended records and for compacted journal base records.
-- The repository now shares journal append, compaction, slot verification, journal generation selection/fallback policy, ACL inactive-slot write and ACL clear ordering transaction code between firmware and host tests. The fake filesystem injects operation failures and short writes. The journal scanner now treats an appended-record read error as a slot failure rather than a damaged tail; startup preserves existing invalid/unreadable journal files and disables Room instead of creating an empty replacement. ACL load/migration, full reboot recovery, identity, ExtraFS and hardware power-loss fault matrices remain outstanding.
+- The repository now shares journal append, compaction, slot verification, journal generation selection/fallback policy, ACL inactive-slot write, ACL whole-file read validation, ACL migration and ACL clear ordering transaction code between firmware and host tests. Fake storage/file adapters inject operation failures, short reads and short writes. The journal scanner treats an appended-record read error as a slot failure rather than a damaged tail; startup preserves existing invalid/unreadable journal files and disables Room instead of creating an empty replacement. Remaining gaps are concrete LittleFS/ExtraFS adapter behavior, physical reboot persistence, runtime resource high-water and RF/power behavior; physical power-cut testing is explicitly excluded.
 - The CI green status verifies compilation and existing unit tests; it does not validate the failure matrix.
 - Power-loss atomicity, flash-controller behavior, and LittleFS behavior under real supply collapse remain unverified.
 
 
 ## ACL slot-load fault coverage and host benchmark
 
-The production ACL slot reader now uses the shared `atomicSlotReadPayload()` routine for both the initial validation pass and the second-pass load. Native fault tests cover short/read failures at every record boundary, invalid records, payload checksum mismatch, zero/invalid scratch parameters, and valid complete payloads. The caller discards all staged ACL entries when either pass fails, then attempts the other validated generation.
+The production ACL slot reader now uses the shared `atomicSlotReadValidatedFile()` routine for the initial validation pass, including complete header validation, payload checksum, record semantics and exact EOF. The second-pass load uses the shared `atomicSlotReadPayload()` routine and discards all staged ACL entries on failure before trying the other validated generation. Fake-file tests inject short header reads, short payload reads at each record boundary, invalid magic/version/count/header hash, malformed records, payload checksum mismatch and trailing bytes. The output header is published only after the complete file validates.
 
 Legacy migration now checks the legacy file's exact record alignment and capacity before invoking the legacy loader. It migrates only when every expected record was recovered; a truncated, unreadable, or oversized legacy file is retained rather than silently migrating a partial contact list.
 
-The native ACL benchmark processes the maximum 32-contact payload, 136 bytes per contact, for 5,000 iterations of the production two-pass validation/load sequence. CI prints `[ACL_HOST_BENCH]` with host microseconds per pass and per two-pass load. This isolates checksum/validation/copy overhead on the CI host; it is not a flash-filesystem benchmark and must not be interpreted as nRF52 timing, RF throughput, or runtime heap/stack evidence.
+The native ACL benchmark measures the production-shared whole-file validation path at 0, 1, 16 and 32 contacts, with 5,000 iterations per scenario and 136-byte records. The production two-pass validation/load sequence is timed. CI writes `[ACL_HOST_BENCH]` measurements to the `MeshCore-host-benchmarks` artifact. These are host-only timings, not flash-filesystem or nRF52 timing, RF throughput, or runtime heap/stack evidence.
 
 Remaining hardware-only measurements: real LittleFS/ExtraFS read/write behavior, flash wear/power-loss behavior, runtime stack and heap high-water, three-device RF delivery/ACK/latency, peer-loss recovery, Room persistence over actual reboot, and power consumption. These require the physical lab gate and are not simulated by host CI.
 
 
-The native Room journal benchmark also measures validated scans at 0, 8 and 32 retained posts (1,000 scans per scenario) and 1,000 verified append transactions. CI prints `[ROOM_HOST_BENCH]` for host microseconds per scan/append and verifies the final 1,000-record journal. These numbers measure the shared journal algorithm against an in-memory fake filesystem; they are comparative host baselines only, not flash latency, flash wear, or nRF52 runtime measurements.
+The native Room journal benchmark also measures validated scans at 0, 8 and 32 retained posts (1,000 scans per scenario) and 1,000 verified append transactions. CI writes `[ROOM_HOST_BENCH]` measurements to the same host benchmark artifact for host microseconds per scan/append and verifies the final 1,000-record journal. These numbers measure the shared journal algorithm against an in-memory fake filesystem; they are comparative host baselines only, not flash latency, flash wear, or nRF52 runtime measurements.
