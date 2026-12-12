@@ -3,6 +3,8 @@
 #include <vector>
 #include <chrono>
 #include <iostream>
+#include <cstdlib>
+#include <fstream>
 #include "../../src/helpers/AtomicSlotCore.h"
 #include "../../src/helpers/RoomFsMountCore.h"
 
@@ -127,11 +129,14 @@ TEST(AtomicSlotBenchmark, ACLPayloadValidationAcrossContactLoads) {
     const auto elapsed = std::chrono::steady_clock::now() - start_time;
     const double total_ms = std::chrono::duration<double, std::milli>(elapsed).count();
     const double two_pass_us = total_ms * 1000.0 / kIterations;
-    std::cout << "[ACL_HOST_BENCH] contacts=" << contacts
-              << " iterations=" << kIterations
-              << " bytes_per_pass=" << (size_t)contacts * kRecordSize
-              << " validation_pass_us=" << two_pass_us / 2.0
-              << " two_pass_us=" << two_pass_us << std::endl;
+    if (const char* output_path = std::getenv("MESHCORE_BENCH_OUTPUT")) {
+      std::ofstream output(output_path, std::ios::app);
+      if (output) output << "[ACL_HOST_BENCH] contacts=" << contacts
+                         << " iterations=" << kIterations
+                         << " bytes_per_pass=" << (size_t)contacts * kRecordSize
+                         << " validation_pass_us=" << two_pass_us / 2.0
+                         << " two_pass_us=" << two_pass_us << "\\n";
+    }
   }
   EXPECT_EQ(2U * kIterations * (sizeof(kScenarios) / sizeof(kScenarios[0])), completed);
 }
