@@ -2628,7 +2628,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       // Only these five fields are modified below. Snapshot the compact
       // menu model instead of copying the entire NodePrefs serializer on stack.
       UsbRepeaterConfig previous = {};
-      strncpy(previous.name, _prefs.node_name, sizeof(previous.name) - 1);
+      memcpy(previous.name, _prefs.node_name, sizeof(previous.name));
       previous.repeat_enabled = _prefs.disable_fwd ? 0 : 1;
       previous.advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
       previous.flood_advert_interval_hours = _prefs.flood_advert_interval;
@@ -2646,8 +2646,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
       // Preserve USB-configured short lab intervals on this and later saves.
       // The normal CLI setter independently enforces its 60-minute minimum.
       if (!_cli.savePrefsNow()) {
-        strncpy(_prefs.node_name, previous.name, sizeof(_prefs.node_name) - 1);
-        _prefs.node_name[sizeof(_prefs.node_name) - 1] = 0;
+        memcpy(_prefs.node_name, previous.name, sizeof(_prefs.node_name));
         _prefs.disable_fwd = previous.repeat_enabled ? 0 : 1;
         _prefs.advert_interval = (uint8_t)(previous.advert_interval_minutes / 2);
         _prefs.flood_advert_interval = previous.flood_advert_interval_hours;
