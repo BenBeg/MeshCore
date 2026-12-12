@@ -143,6 +143,49 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  resource-stock-m5-companion:
+    name: Vanilla ThinkNode M5 companion firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pinned upstream baseline
+        uses: actions/checkout@v6
+        with:
+          ref: 75b04ef06def54b348400cb1b138afb6749ffd4f
+
+      - name: Setup Build Environment
+        uses: ./.github/actions/setup-build-environment
+
+      - name: Build vanilla ThinkNode M5 companion
+        run: pio run -e ThinkNode_M5_companion_radio_ble -t mergebin
+
+      - name: Prepare vanilla M5 companion firmware artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_DIR=".pio/build/ThinkNode_M5_companion_radio_ble"
+          mkdir -p m5-vanilla-artifact
+          MERGED="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*-merged.bin' -print -quit)"
+          ELF="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.elf' -print -quit)"
+          test -n "$MERGED" && test -s "$MERGED"
+          test -n "$ELF" && test -s "$ELF"
+          cp "$MERGED" m5-vanilla-artifact/
+          cp "$ELF" m5-vanilla-artifact/
+          {
+            echo "Target: ThinkNode_M5_companion_radio_ble"
+            echo "Source commit: 75b04ef06def54b348400cb1b138afb6749ffd4f (pinned upstream baseline)"
+            echo "Build: vanilla standard companion; diagnostics disabled"
+            echo
+            sha256sum m5-vanilla-artifact/*
+          } > m5-vanilla-artifact/BUILD-INFO.txt
+
+      - name: Upload vanilla M5 companion firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThinkNode-M5-vanilla-companion
+          path: m5-vanilla-artifact/
+          if-no-files-found: error
+          retention-days: 30
+
   resource-stock-repeater:
     name: Resource audit — upstream stock SenseCAP Repeater
     runs-on: ubuntu-latest
