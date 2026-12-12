@@ -184,6 +184,10 @@ void ClientACL::loadAtomic(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
   // when the on-disk state is corrupt or cannot be read completely.
   num_clients = 0;
   memset(clients, 0, sizeof(clients));
+  // Default to an empty generation before inspecting storage. If both slots
+  // are corrupt, a later save must target slot 0 rather than stale RAM state.
+  _atomic_slot = 1;
+  _atomic_generation = 0;
   char paths[2][48];
   snprintf(paths[0], sizeof(paths[0]), "%s.0", _storage_path);
   snprintf(paths[1], sizeof(paths[1]), "%s.1", _storage_path);
