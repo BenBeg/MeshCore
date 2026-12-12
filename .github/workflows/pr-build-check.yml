@@ -24,8 +24,9 @@ on:
         default: true
 
 concurrency:
-  # Keep each commit's CI run independent so a newer commit does not cancel its predecessor.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # Keep one active run and only the newest pending run per branch or PR.
+  # Do not cancel an active validation run when a newer commit is pushed.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
