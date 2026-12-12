@@ -201,6 +201,9 @@ jobs:
       - name: Build stock SenseCAP Repeater
         run: pio run -e SenseCap_Solar_repeater
 
+      - name: Generate vanilla SenseCAP UF2 package
+        run: python3 bin/uf2conv/uf2conv.py .pio/build/SenseCap_Solar_repeater/firmware.hex -c -o .pio/build/SenseCap_Solar_repeater/firmware.uf2 -f 0xADA52840
+
       - name: Capture stock image and ELF section sizes
         shell: bash
         run: |
@@ -244,12 +247,14 @@ jobs:
           mkdir -p stock-p1-artifact
           cp "$BIN" stock-p1-artifact/firmware.bin
           cp "$ELF" stock-p1-artifact/firmware.elf
+          cp .pio/build/SenseCap_Solar_repeater/firmware.zip stock-p1-artifact/firmware.zip
+          cp .pio/build/SenseCap_Solar_repeater/firmware.uf2 stock-p1-artifact/firmware.uf2
           {
             echo "Target: SenseCap_Solar_repeater"
             echo "Source commit: 75b04ef06def54b348400cb1b138afb6749ffd4f (pinned upstream baseline)"
             echo "Build: vanilla SenseCAP Repeater"
             echo
-            sha256sum stock-p1-artifact/firmware.bin stock-p1-artifact/firmware.elf
+            sha256sum stock-p1-artifact/firmware.bin stock-p1-artifact/firmware.elf stock-p1-artifact/firmware.zip stock-p1-artifact/firmware.uf2
           } > stock-p1-artifact/BUILD-INFO.txt
 
       - name: Upload vanilla SenseCAP firmware artifact
@@ -283,6 +288,9 @@ jobs:
 
       - name: Build combined Repeater + Room image
         run: pio run -e SenseCap_Solar_repeater
+
+      - name: Generate combined SenseCAP UF2 package
+        run: python3 bin/uf2conv/uf2conv.py .pio/build/SenseCap_Solar_repeater/firmware.hex -c -o .pio/build/SenseCap_Solar_repeater/firmware.uf2 -f 0xADA52840
 
       - name: Build instrumented resource-audit image
         run: pio run -e SenseCap_Solar_repeater_resource_audit
@@ -349,13 +357,15 @@ jobs:
           test -s "$COMBINED_BIN" && test -s "$COMBINED_ELF"
           cp "$COMBINED_BIN" combined-p1-artifact/firmware.bin
           cp "$COMBINED_ELF" combined-p1-artifact/firmware.elf
+          cp .pio/build/SenseCap_Solar_repeater/firmware.zip combined-p1-artifact/firmware.zip
+          cp .pio/build/SenseCap_Solar_repeater/firmware.uf2 combined-p1-artifact/firmware.uf2
           {
             echo "Target: SenseCap_Solar_repeater"
             echo "Source commit: $GITHUB_SHA"
             echo "Build: combined Repeater + Room service"
             echo "Radio preset configured in firmware: 910.525 MHz / SF7 / 62.5 kHz / CR5"
             echo
-            sha256sum combined-p1-artifact/firmware.bin combined-p1-artifact/firmware.elf
+            sha256sum combined-p1-artifact/firmware.bin combined-p1-artifact/firmware.elf combined-p1-artifact/firmware.zip combined-p1-artifact/firmware.uf2
           } > combined-p1-artifact/BUILD-INFO.txt
 
       - name: Upload combined SenseCAP firmware artifact
