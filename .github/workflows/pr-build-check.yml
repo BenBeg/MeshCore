@@ -346,7 +346,7 @@ jobs:
             find .pio/build/SenseCap_Solar_repeater_resource_audit -type f -name '*.su' -exec cat {} + |
               grep 'examples/simple_repeater/' |
               sort -k2,2nr |
-              head -n 40
+              awk 'NR <= 40'
           } | tee audit-output/project-stack-usage-top.txt
           mkdir -p combined-p1-artifact
           COMBINED_ELF="$(find .pio/build/SenseCap_Solar_repeater -type f -name '*.elf' -print -quit)"
