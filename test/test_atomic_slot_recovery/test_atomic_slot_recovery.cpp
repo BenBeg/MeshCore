@@ -135,7 +135,7 @@ TEST(AtomicSlotBenchmark, ACLPayloadValidationAcrossContactLoads) {
                          << " iterations=" << kIterations
                          << " bytes_per_pass=" << (size_t)contacts * kRecordSize
                          << " validation_pass_us=" << two_pass_us / 2.0
-                         << " two_pass_us=" << two_pass_us << "\\n";
+                         << " two_pass_us=" << two_pass_us << "\n";
     }
   }
   EXPECT_EQ(2U * kIterations * (sizeof(kScenarios) / sizeof(kScenarios[0])), completed);
