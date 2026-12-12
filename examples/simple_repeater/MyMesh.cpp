@@ -2653,6 +2653,7 @@ bool MyMesh::handleUsbMenuCommand(char* command, char* reply) {
         _prefs.flood_advert_interval = previous.flood_advert_interval_hours;
         _prefs.powersaving_enabled = previous.powersaving_enabled ? 1 : 0;
         if (previously_dirty) _prefs.markDirty();
+        else _prefs.clearDirty();
         strcpy(reply, "Save failed; live settings rolled back and staged edits retained. Retry apply or discard.");
         return true;
       }
