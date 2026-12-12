@@ -96,6 +96,8 @@ public:
   bool remove(const char* path) { return fs->remove(path); }
 };
 
+} // namespace
+
 void ClientACL::load(FILESYSTEM* fs, const mesh::LocalIdentity& self_id) {
   _fs = fs;
   num_clients = 0;
