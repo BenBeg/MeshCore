@@ -154,9 +154,19 @@ The 32-post boundary checks the in-memory history/cache behavior; it does not im
 - D1: upstream/vanilla MeshCore SenseCAP Solar Repeater source at the PR base commit `75b04ef06def54b348400cb1b138afb6749ffd4f`, built with the selected North American radio preset.
 - D2 and D3: official, unmodified MeshCore ThinkNode M5 BLE companion-radio firmware, target `ThinkNode_M5_companion_radio_ble`.
 - No Room Server service on D1.
-- Keep a recoverable copy of the original D1 firmware and configuration before any firmware change. Do not erase or format storage as part of baseline setup.
+- Before the first Meshtastic-to-MeshCore conversion, back up the original D1 firmware and all recoverable configuration, plus the current firmware/configuration on both M5s. The initial conversion may require the flasher's erase step and will replace Meshtastic state; do not proceed until recovery files are verified. After the vanilla MeshCore baseline is provisioned, do not erase or format D1 storage when moving to the combined build: the Repeater identity must survive that update.
 
-The base-branch target is `SenseCap_Solar_repeater`; the M5 client target is `ThinkNode_M5_companion_radio_ble`. The combined SenseCAP target is also `SenseCap_Solar_repeater` on the feature branch. Their source/build commands are `pio run -e SenseCap_Solar_repeater` and `pio run -e ThinkNode_M5_companion_radio_ble` from the corresponding checked-out source trees. Apply the selected 910.525 MHz / 62.5 kHz / SF7 / CR5 preset consistently to all three test devices. Explicitly inspect effective compiler flags; do not assume the last `-D` wins safely if a macro is defined more than once. Do not use a prebuilt binary unless its target, commit and effective radio settings are known.
+The CI artifacts are the preferred reproducible images:
+- `SenseCAP-P1-Pro-vanilla-repeater`: upstream baseline P1-Pro firmware; use `firmware.zip` for the nRF52 OTA custom-firmware path or `firmware.uf2` for UF2 drag-and-drop.
+- `ThinkNode-M5-vanilla-companion`: upstream baseline M5 BLE companion; use the merged ESP32-S3 `.bin` image for a clean install.
+- `SenseCAP-P1-Pro-combined-repeater-room`: feature-branch combined P1-Pro image, with OTA ZIP and UF2 formats.
+- `ThinkNode-M5-standard-companion`: branch-built standard M5 BLE companion, diagnostics disabled. D2/D3 should remain on the exact vanilla images used in Phase A unless the build/hash comparison shows a required client-side change.
+- `ThinkNode-M5-diagnostic-companion`: optional diagnostics-only M5 image; never use it for clean baseline or final acceptance.
+- `MeshCoreLabCapture-win-x64`: Windows serial capture utility.
+
+Each firmware artifact contains `BUILD-INFO.txt` with the source commit and SHA-256 values. Verify the selected file with PowerShell `Get-FileHash -Algorithm SHA256` before flashing. Do not substitute the raw P1-Pro `.bin` for the OTA `.zip` or UF2 file. The official MeshCore Flasher accepts `.zip` for nRF52 custom firmware and merged `.bin` for ESP32 flash-wipe installs. See the official [MeshCore Flasher](https://flasher.meshcore.io/) and [Seeed SenseCAP Solar MeshCore guide](https://wiki.seeedstudio.com/get_started_with_meshcore_solar_node/).
+
+The base-branch target is `SenseCap_Solar_repeater`; the M5 client target is `ThinkNode_M5_companion_radio_ble`. The combined SenseCAP target is also `SenseCap_Solar_repeater` on the feature branch. Apply the selected 910.525 MHz / 62.5 kHz / SF7 / CR5 preset consistently to all three devices. On each M5, inspect `get radio`; if needed, set `set radio 910.525,62.5,7,5` and reboot, then verify `get radio` again. D1's SenseCAP build flags compile the selected preset; still record the effective `get radio` result where available. Do not assume duplicate compiler definitions resolve safely.
 
 ### Baseline procedure
 
