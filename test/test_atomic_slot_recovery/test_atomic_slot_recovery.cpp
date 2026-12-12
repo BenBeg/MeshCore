@@ -8,6 +8,146 @@
 #include "../../src/helpers/AtomicSlotCore.h"
 #include "../../src/helpers/RoomFsMountCore.h"
 
+struct FakeACLSlotHeader {
+  uint32_t magic;
+  uint16_t version;
+  uint16_t count;
+  uint32_t payload_hash;
+  uint32_t header_hash;
+};
+
+class FakeACLSlotReadFile {
+public:
+  std::vector<uint8_t> bytes;
+  size_t position = 0;
+  size_t fail_after = (size_t)-1;
+
+  size_t read(uint8_t* out, size_t length) {
+    if (position >= fail_after || position >= bytes.size()) return 0;
+    size_t count = bytes.size() - position;
+    if (count > length) count = length;
+    if (count > fail_after - position) count = fail_after - position;
+    if (count) memcpy(out, bytes.data() + position, count);
+    position += count;
+    return count;
+  }
+
+  int available() const {
+    return position < bytes.size() ? (int)(bytes.size() - position) : 0;
+  }
+};
+
+static bool fakeACLHeaderValid(const FakeACLSlotHeader& header) {
+  return header.magic == 0x41434C32UL && header.version == 1 &&
+         header.count <= 32 &&
+         header.header_hash == atomicSlotHashUpdate(
+           2166136261UL, reinterpret_cast<const uint8_t*>(&header),
+           offsetof(FakeACLSlotHeader, header_hash));
+}
+
+static FakeACLSlotReadFile makeFakeACLSlotFile() {
+  FakeACLSlotReadFile file;
+  const uint8_t records[2][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}};
+  FakeACLSlotHeader header = {};
+  header.magic = 0x41434C32UL;
+  header.version = 1;
+  header.count = 2;
+  header.payload_hash = atomicSlotHashUpdate(
+    atomicSlotHashUpdate(2166136261UL, records[0], sizeof(records[0])),
+    records[1], sizeof(records[1]));
+  header.header_hash = atomicSlotHashUpdate(
+    2166136261UL, reinterpret_cast<const uint8_t*>(&header),
+    offsetof(FakeACLSlotHeader, header_hash));
+  file.bytes.resize(sizeof(header) + sizeof(records));
+  memcpy(file.bytes.data(), &header, sizeof(header));
+  memcpy(file.bytes.data() + sizeof(header), records, sizeof(records));
+  return file;
+}
+
+static bool readFakeACLSlot(FakeACLSlotReadFile& file, FakeACLSlotHeader* output) {
+  uint8_t scratch[4];
+  return atomicSlotReadValidatedFile<FakeACLSlotReadFile, FakeACLSlotHeader>(
+    file, output, sizeof(scratch), scratch, fakeACLHeaderValid,
+    [](const FakeACLSlotHeader& header) { return header.count; },
+    [](const FakeACLSlotHeader& header) { return header.payload_hash; },
+    [](const uint8_t* record, size_t) { return record[0] != 0; });
+}
+
+
+
+
+TEST(AtomicSlotRecovery, WholeACLSlotReaderPublishesHeaderOnlyAfterCompleteValidation) {
+  FakeACLSlotReadFile file = makeFakeACLSlotFile();
+  FakeACLSlotHeader output = {};
+  output.magic = 0xDEADBEEFUL;
+  ASSERT_TRUE(readFakeACLSlot(file, &output));
+  EXPECT_EQ(0x41434C32UL, output.magic);
+  EXPECT_EQ(2, output.count);
+  EXPECT_EQ(0, file.available());
+}
+
+TEST(AtomicSlotRecovery, WholeACLSlotReaderRejectsShortHeaderAndInvalidHeaderFields) {
+  FakeACLSlotReadFile short_header = makeFakeACLSlotFile();
+  short_header.fail_after = 5;
+  FakeACLSlotHeader output = {};
+  output.magic = 0xDEADBEEFUL;
+  EXPECT_FALSE(readFakeACLSlot(short_header, &output));
+  EXPECT_EQ(0xDEADBEEFUL, output.magic); // output is not published on failure
+
+  FakeACLSlotReadFile bad_magic = makeFakeACLSlotFile();
+  FakeACLSlotHeader header;
+  memcpy(&header, bad_magic.bytes.data(), sizeof(header));
+  header.magic = 0;
+  header.header_hash = atomicSlotHashUpdate(
+    2166136261UL, reinterpret_cast<const uint8_t*>(&header),
+    offsetof(FakeACLSlotHeader, header_hash));
+  memcpy(bad_magic.bytes.data(), &header, sizeof(header));
+  EXPECT_FALSE(readFakeACLSlot(bad_magic, nullptr));
+
+  FakeACLSlotReadFile bad_version = makeFakeACLSlotFile();
+  memcpy(&header, bad_version.bytes.data(), sizeof(header));
+  header.version++;
+  header.header_hash = atomicSlotHashUpdate(
+    2166136261UL, reinterpret_cast<const uint8_t*>(&header),
+    offsetof(FakeACLSlotHeader, header_hash));
+  memcpy(bad_version.bytes.data(), &header, sizeof(header));
+  EXPECT_FALSE(readFakeACLSlot(bad_version, nullptr));
+
+  FakeACLSlotReadFile bad_count = makeFakeACLSlotFile();
+  memcpy(&header, bad_count.bytes.data(), sizeof(header));
+  header.count = 33;
+  header.header_hash = atomicSlotHashUpdate(
+    2166136261UL, reinterpret_cast<const uint8_t*>(&header),
+    offsetof(FakeACLSlotHeader, header_hash));
+  memcpy(bad_count.bytes.data(), &header, sizeof(header));
+  EXPECT_FALSE(readFakeACLSlot(bad_count, nullptr));
+
+  FakeACLSlotReadFile bad_header_hash = makeFakeACLSlotFile();
+  bad_header_hash.bytes[offsetof(FakeACLSlotHeader, header_hash)] ^= 0x01;
+  EXPECT_FALSE(readFakeACLSlot(bad_header_hash, nullptr));
+}
+
+TEST(AtomicSlotRecovery, WholeACLSlotReaderRejectsPayloadReadFailureAtEveryRecordBoundary) {
+  for (size_t fail_at = 0; fail_at < 2; fail_at++) {
+    FakeACLSlotReadFile file = makeFakeACLSlotFile();
+    file.fail_after = sizeof(FakeACLSlotHeader) + fail_at * 4 + 2;
+    EXPECT_FALSE(readFakeACLSlot(file, nullptr)) << "record " << fail_at;
+  }
+}
+
+TEST(AtomicSlotRecovery, WholeACLSlotReaderRejectsBadRecordsChecksumAndTrailingBytes) {
+  FakeACLSlotReadFile bad_record = makeFakeACLSlotFile();
+  bad_record.bytes[sizeof(FakeACLSlotHeader)] = 0;
+  EXPECT_FALSE(readFakeACLSlot(bad_record, nullptr));
+
+  FakeACLSlotReadFile bad_payload_hash = makeFakeACLSlotFile();
+  bad_payload_hash.bytes[sizeof(FakeACLSlotHeader) + 1] ^= 0x40;
+  EXPECT_FALSE(readFakeACLSlot(bad_payload_hash, nullptr));
+
+  FakeACLSlotReadFile trailing = makeFakeACLSlotFile();
+  trailing.bytes.push_back(0xA5);
+  EXPECT_FALSE(readFakeACLSlot(trailing, nullptr));
+}
 
 TEST(AtomicSlotRecovery, PayloadReaderAcceptsCompleteChecksummedPayload) {
   const uint8_t records[2][3] = {{1, 2, 3}, {4, 5, 6}};
