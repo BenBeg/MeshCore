@@ -528,7 +528,7 @@ TEST(RoomJournalBenchmark, ScanAndVerifiedAppendAcrossHistoryLoads) {
       std::ofstream output(output_path, std::ios::app);
       if (output) output << "[ROOM_HOST_BENCH] operation=scan history=" << count
                          << " iterations=" << scan_iterations
-                         << " us_per_scan=" << scan_ms * 1000.0 / scan_iterations << "\\n";
+                         << " us_per_scan=" << scan_ms * 1000.0 / scan_iterations << "\n";
     }
   }
 
@@ -546,7 +546,7 @@ TEST(RoomJournalBenchmark, ScanAndVerifiedAppendAcrossHistoryLoads) {
   if (const char* output_path = std::getenv("MESHCORE_BENCH_OUTPUT")) {
     std::ofstream output(output_path, std::ios::app);
     if (output) output << "[ROOM_HOST_BENCH] operation=verified_append records=" << append_iterations
-                       << " us_per_append=" << append_ms * 1000.0 / append_iterations << "\\n";
+                       << " us_per_append=" << append_ms * 1000.0 / append_iterations << "\n";
   }
   std::vector<uint32_t> sequences;
   RoomJournalScanResult final_scan = verifyFake(append_storage, "append", sequences);
