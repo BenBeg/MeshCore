@@ -936,6 +936,7 @@ bool MyMesh::roomStorePost(const mesh::Identity& author, const char* text, uint3
   post.sequence = sequence;
   post.post_timestamp = post_timestamp;
   post.origin_timestamp = origin_timestamp;
+  memset(post.text, 0, sizeof(post.text));
   StrHelper::strncpy(post.text, text, ROOM_MAX_POST_TEXT_LEN);
   room_next_post_idx = (room_next_post_idx + 1) % ROOM_MAX_UNSYNCED_POSTS;
   if (room_post_count < ROOM_MAX_UNSYNCED_POSTS) room_post_count++;
