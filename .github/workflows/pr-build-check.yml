@@ -235,6 +235,21 @@ jobs:
               cp "$FILE" "audit-output/$ENV-$(basename "$FILE")"
             done < <(find ".pio/build/$ENV" -type f \( -name '*.bin' -o -name '*.hex' -o -name '*.map' -o -name '*.su' \))
           done
+          {
+            echo "## Largest project-owned static stack frames (combined SenseCAP image)"
+            echo
+            echo "Compiler -fstack-usage estimates; these are individual function frames, not measured task high-water marks."
+            echo
+            find .pio/build/SenseCap_Solar_repeater_resource_audit -type f -name '*.su' -exec cat {} + |
+              grep 'examples/simple_repeater/' |
+              sort -t 
+        uses: actions/upload-artifact@v4
+        with:
+          name: sensecap-fork-resource-reports
+          path: audit-output/
+\\t' -k2,2nr |
+              head -n 40
+          } | tee audit-output/project-stack-usage-top.txt
 
       - name: Upload fork resource reports
         uses: actions/upload-artifact@v4
