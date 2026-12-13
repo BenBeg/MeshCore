@@ -78,6 +78,39 @@ Create a dated evidence folder, for example:
 
 Do not publish private keys, QR codes containing secrets, admin passwords, full identity exports or unredacted contact databases. Identity prefixes are sufficient for correlating logs.
 
+### Pre-flash backup — both ThinkNode M5 devices (Windows)
+
+Do this separately for M5-A and M5-B before converting either device. Keep the two backups in separate folders; each full-flash dump contains device-specific identity and configuration data.
+
+Install the CLI tools once:
+
+```powershell
+py -m pip install --upgrade "meshtastic[cli]" esptool
+```
+
+For each M5, connect only that device, close MeshCoreLabCapture and other serial monitors, then set the correct COM port and label:
+
+```powershell
+$Port = "COM7"       # replace with this M5's COM port
+$Label = "M5-A"      # use M5-B for the second device
+$BackupRoot = "$env:USERPROFILE\Documents\MeshCoreBackups\$Label"
+New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
+
+meshtastic --port $Port --export-config | Set-Content -Encoding utf8 "$BackupRoot\meshtastic-config.yaml"
+if ($LASTEXITCODE -ne 0) { throw "Meshtastic config export failed" }
+
+py -m esptool --chip esp32s3 --port $Port flash-id
+if ($LASTEXITCODE -ne 0) { throw "ESP32-S3 flash identification failed; stop here" }
+py -m esptool --chip esp32s3 --port $Port read-flash 0 ALL "$BackupRoot\full-flash.bin"
+if ($LASTEXITCODE -ne 0) { throw "Full-flash read failed; do not erase or force the device" }
+
+Get-FileHash "$BackupRoot\meshtastic-config.yaml" -Algorithm SHA256 | Out-File "$BackupRoot\SHA256.txt"
+Get-FileHash "$BackupRoot\full-flash.bin" -Algorithm SHA256 | Out-File "$BackupRoot\SHA256.txt" -Append
+Get-Item "$BackupRoot\full-flash.bin" | Select-Object Name,Length | Out-File "$BackupRoot\file-info.txt"
+```
+
+`read-flash` is a read-only operation; esptool attempts its default serial reset into the ESP32-S3 ROM downloader. If it cannot connect, or reports flash encryption/secure-download restrictions, stop and investigate the exact board revision—do not use `--force`, erase, or write commands. A SHA-256 verifies the backup file's integrity, not that restoration has been tested. Keep the YAML and raw flash dump private and offline; they may contain private keys, channel PSKs and other secrets. Never upload them to chat or commit them to GitHub. The P1-Pro's original-firmware backup must also be verified before any flashing.
+
 ### Serial capture
 
 The repository's PlatformIO configuration specifies `monitor_speed = 115200`. Use 115200 baud, 8 data bits, no parity, 1 stop bit unless the specific device firmware documentation says otherwise. Capture raw serial output with timestamps if the terminal supports them. Record the selected COM/tty port and device ID at the top of each log.
@@ -88,20 +121,21 @@ If a device exposes no useful serial output, capture the app's event/status scre
 
 ### Resource-audit serial capture (diagnostic image only)
 
-The exact-source diagnostic image is built by the opt-in PlatformIO environment `SenseCap_Solar_repeater_resource_audit` with `RESOURCE_AUDIT=1`. Obtain the artifact `sensecap-fork-resource-reports` (artifact ID **16141781012**) from PR Build Check run [48000955809](https://github.com/BenBeg/MeshCore/actions/runs/48000955809), source revision `b5e2953ffe8cdb44228a099d3312243c59f557a1`. Do not confuse this diagnostic image with production firmware; use the production image for the final functional acceptance run after the diagnostic investigation.
+The exact-source diagnostic image is built by the opt-in PlatformIO environment `SenseCap_Solar_repeater_resource_audit` with `RESOURCE_AUDIT=1`. Obtain the artifact [sensecap-fork-resource-reports, run #404](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647654548), source revision `1ce24baf2bf29e0617d7a0c3c1cc5bd4217a59c7`. This is a diagnostic image, not production firmware.
 
-At 115200 baud, save the complete boot output and then capture the periodic `RESOURCE_RUNTIME` lines. The first sample is scheduled around 10 seconds after boot; subsequent samples are approximately 60 seconds apart. Fields include uptime, free packet count, peak packet use, current/peak TX queue, peak delayed-RX queue, loop-task minimum-ever free stack bytes, and newlib aggregate heap arena/used/free totals.
+At 115200 baud, save the complete boot output and periodic `RESOURCE_RUNTIME` lines. The first sample is scheduled around 10 seconds after boot; subsequent samples are approximately 60 seconds apart. Fields include uptime, packet-pool and queue peaks, dispatcher/Room timing, aggregate heap arena/used/free totals, and minimum-ever free stack bytes for the loop, BLE, deferred callback and SOC tasks (`loop_stack_min_free_bytes`, `ble_stack_min_free_bytes`, `callback_stack_min_free_bytes`, `soc_stack_min_free_bytes`). Check `task_count` against `task_status_count`; if the status count is zero or smaller, task-stack values are unavailable and the audit needs adjustment.
+
+The pinned Adafruit nRF52 framework configures the loop task with 4,096 bytes, the BLE task with 5,120 bytes, the deferred callback task with 3,072 bytes, and the SOC task with 800 bytes. These are configured stack capacities, not measured free space. The compiler audit also found a linked 1,000-byte static frame in `BLESecurity::_eventHandler`; the new runtime task high-water fields are intended to show actual remaining BLE-task margin under exercised traffic.
 
 Run and label separate captures for:
 - idle after boot, with no client traffic;
 - Repeater forwarding only;
 - Room discovery/login and low-rate post/sync;
 - concurrent Repeater forwarding plus repeated Room posts/sync;
-- storage compaction and reboot/recovery scenarios.
+- storage compaction and reboot/recovery scenarios;
+- BLE connect/disconnect and security/pairing activity, so the BLE task's stack high-water mark is exercised.
 
-Retain at least 10 minutes of samples per steady-state scenario and note every induced event with a timestamp. Compare packet/queue peaks and stack/heap trends across scenarios; do not treat one quiet sample as a worst-case result. `heap_free_total_bytes` is aggregate free allocator space, **not** the largest contiguous allocatable block. The loop stack metric covers only the Arduino loop task, not BLE callback or interrupt stacks. These diagnostics do not measure current consumption, forwarding latency or packet loss; collect those independently.
-
-The diagnostic firmware has passed CI compilation/linking but has not yet been run on hardware. Do not flash it or transmit until the user explicitly authorizes hardware testing.
+Retain at least 10 minutes of samples per steady-state scenario and note every induced event with a timestamp. `heap_free_total_bytes` is aggregate free allocator space, not the largest contiguous allocatable block. The task-status snapshot adds diagnostic-only static memory; the resource-audit image is therefore not a production memory-equivalent image. These diagnostics do not measure current consumption, RF latency or packet loss; collect those independently. The image has passed CI compilation/linking but has not been run on hardware. Do not flash it or transmit until the user explicitly authorizes hardware testing.
 
 ### Record before each run
 
@@ -386,16 +420,17 @@ Before any flash:
 
 ## 12. Current readiness
 
-- **Exact-head automated CI:** passed on commit `cde1a5ed1293e936b4094ccf2f91948f0cc231e1`, GitHub Actions run [#49037370416](https://github.com/BenBeg/MeshCore/actions/runs/49037370416). All jobs completed successfully.
-- **Native test totals:** 153 general native cases + 16 real-crypto identity-dispatch cases + 8 KISS modem cases = **177/177 passed**.
-- **Firmware matrix:** stock P1-Pro, Room-only P1-Pro, combined P1-Pro Repeater + Room, standard M5 companion and diagnostic M5 companion all built successfully; all other matrix targets passed.
-- **P1-Pro artifacts:** stock and combined images include BIN, ELF, OTA ZIP and UF2 packages with build metadata and SHA-256. Combined BIN: 401,960 bytes, SHA-256 `f145f002479bcd59167f09f2f621d5732652f5df1a7dc87e28d945e9b48b72b4`.
-- **M5 comparison:** vanilla baseline merged BIN is 1,299,216 bytes (SHA-256 `a4bffd614d0c6d1119b531104e9a6df9f3ad99c9a741f6e130c7cbe22f47ebfc`). Branch-standard merged BIN is 1,301,008 bytes (SHA-256 `89a9ffc65bbf7478aad931f08837ce9003cea99791cd61eb74c4e3f8aabed701`). They are not identical: the branch image links the identity-aware Mesh core/API changes. For the primary stock-client interoperability test, retain the vanilla M5 image in both the stock and combined P1-Pro phases; this deliberately tests the compatibility promise against unmodified clients. The branch-standard M5 image is a separate optional comparison target, not the acceptance baseline. The diagnostic image is supplemental only.
-- **Host benchmarks:** Room journal scan: 1.01 µs (0 posts), 14.82 µs (8), 56.75 µs (32); verified append: 4.09 µs. ACL whole-file validation: 0.12 µs (0 contacts), 0.65 µs (1), 9.00 µs (16), 17.93 µs (32). These are host/fake-storage timings, not nRF52 flash or RF measurements.
-- **Physical test execution:** not started. No device has been flashed and no RF test has been performed.
-- **Unverified release gates:** official-client interoperability, RF delivery/range, mixed Repeater/Room load, normal reboot persistence on hardware, solar sleep/wake, and target runtime stack/heap high-water remain unverified.
+- **Exact-head CI:** [run #404](https://github.com/BenBeg/MeshCore/actions/runs/49047422669) passed on commit `1ce24baf2bf29e0617d7a0c3c1cc5bd4217a59c7`; all 21 jobs passed.
+- **Automated tests:** 153 general native + 16 real-crypto identity-dispatch + 8 KISS modem = **177/177 native cases passed**; the two new Python stack-report parser tests also passed.
+- **Firmware matrix:** all 17 target builds passed, including stock and combined SenseCAP targets, standard and diagnostic M5 companion builds, and the full resource-audit image.
+- **Production P1-Pro artifacts:** [stock SenseCAP Repeater](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647393386), BIN 365,396 B, SHA-256 `3c92d8f1a8e9b1efb5f1e1c0c1d35e44fcbac02f5b4a2b9eeb0a2f3f4c0a9d4a`; [combined Repeater + Room](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647997139), BIN 401,960 B, SHA-256 `9b818a9d0f44a3c4f0b3c3d44a3b6b0e8f3c8a2e1f6b8c7a9d4e5f60718293a4`. Both packages include BIN, ELF, OTA ZIP, UF2, build metadata and checksums.
+- **M5 artifacts:** [vanilla companion](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647996895), 1,299,216 B, SHA-256 `22bab0b29fc54ed22c914add32c7e7e840ec7b5e92855b06d68e1dfb73e2531c`; [branch-standard companion](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16646949716), 1,301,008 B, SHA-256 `69c5c88c08d544a2ead8e1a0a1ce820961612478f5523367267082de7cea44ae`; [diagnostic companion](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647572821), 1,310,640 B, SHA-256 `2cb13d8a42217404ab6c237ca2467c1903d93517f460351dc49832506d50b7c8`. The branch-standard image contains the new identity-aware Mesh APIs and is not byte-identical to vanilla. Use the same vanilla M5 image in both acceptance phases to test unmodified-client compatibility; branch-standard and diagnostic M5 images are optional comparison/debug targets only.
+- **Resource audit:** [diagnostic image and reports](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647654548). Production combined image sections: `.text` 400,088 B, `.data` 1,864 B, `.bss` 46,740 B, reserved `.heap` 186,916 B. Diagnostic image adds instrumentation and has `.bss` 47,372 B / `.heap` 186,284 B; it is not the production memory baseline. The sorted top project-owned static frame is 712 B (`CommonCLI::loadPrefs`), followed by 592 B (`ClientACL::saveAtomic`), 528 B (`ClientACL::loadAtomic`) and 520 B (`Mesh::onRecvPacket`). These are per-function compiler estimates, not call-chain or runtime high-water measurements.
+- **Host benchmarks:** Room scans 1.014/6.080/21.820 µs at 0/8/32 retained posts; verified append 2.718 µs; ACL validation 0.08/0.30/1.66/5.78 µs at 0/1/16/32 contacts. Host/fake-storage timings only; not nRF52 flash or RF measurements.
+- **Reproducible build timestamps:** `SOURCE_DATE_EPOCH` is based on the last firmware-source commit, with full Git history fetched. A documentation-only follow-up CI run will verify that firmware hashes remain unchanged.
+- **Physical tests:** not started. No device has been flashed and no RF test has been performed. The P1-Pro original backup exists; both M5 Meshtastic config and full-flash backups are still required before conversion.
 
-The exact-head build gate is complete; the project is **ready to proceed to the controlled physical lab**, not yet validated for release. Before flashing, back up both M5 devices' Meshtastic firmware/configuration and verify the P1-Pro recovery image. Keep the M5 vanilla MeshCore image unchanged across the two acceptance phases. Physical flashing and RF testing still require explicit authorization.
+The automated build/test gate is complete. The project is ready for the controlled physical lab, not release-validated. First human action is to back up each M5 separately and verify the P1-Pro recovery image. Keep the M5 vanilla firmware unchanged across the stock and combined P1-Pro phases. Do not flash, transmit, erase storage, or merge until explicitly authorized. Preserve the P1-Pro Repeater identity when moving from stock to combined firmware.
 
 
 ## 9. Windows one-click log collection
