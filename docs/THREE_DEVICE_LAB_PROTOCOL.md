@@ -386,12 +386,16 @@ Before any flash:
 
 ## 12. Current readiness
 
-- Native unit tests: prior suites passed on earlier commits. New ACL payload recovery/fault tests, strict legacy-file validation tests, and host ACL/Room benchmarks have been added. Fresh CI for the current branch head is pending; do not count the new tests as passed until the exact-head run completes.
-- Full firmware matrix and both resource audits: earlier revisions passed; the latest code changes still require a fresh exact-head run.
-- Physical test execution: not started.
-- Firmware flashed: no.
-- North American radio preset: selected (910.525 MHz / 62.5 kHz / SF7 / CR5); physical tests remain pending separate explicit authorization.
-- Official client interoperability: not yet demonstrated.
+- **Exact-head automated CI:** passed on commit `cde1a5ed1293e936b4094ccf2f91948f0cc231e1`, GitHub Actions run [#49037370416](https://github.com/BenBeg/MeshCore/actions/runs/49037370416). All jobs completed successfully.
+- **Native test totals:** 153 general native cases + 16 real-crypto identity-dispatch cases + 8 KISS modem cases = **177/177 passed**.
+- **Firmware matrix:** stock P1-Pro, Room-only P1-Pro, combined P1-Pro Repeater + Room, standard M5 companion and diagnostic M5 companion all built successfully; all other matrix targets passed.
+- **P1-Pro artifacts:** stock and combined images include BIN, ELF, OTA ZIP and UF2 packages with build metadata and SHA-256. Combined BIN: 401,960 bytes, SHA-256 `f145f002479bcd59167f09f2f621d5732652f5df1a7dc87e28d945e9b48b72b4`.
+- **M5 comparison:** vanilla baseline merged BIN is 1,299,216 bytes (SHA-256 `a4bffd614d0c6d1119b531104e9a6df9f3ad99c9a741f6e130c7cbe22f47ebfc`). Branch-standard merged BIN is 1,301,008 bytes (SHA-256 `89a9ffc65bbf7478aad931f08837ce9003cea99791cd61eb74c4e3f8aabed701`). They are not identical: the branch image links the identity-aware Mesh core/API changes. For the primary stock-client interoperability test, retain the vanilla M5 image in both the stock and combined P1-Pro phases; this deliberately tests the compatibility promise against unmodified clients. The branch-standard M5 image is a separate optional comparison target, not the acceptance baseline. The diagnostic image is supplemental only.
+- **Host benchmarks:** Room journal scan: 1.01 µs (0 posts), 14.82 µs (8), 56.75 µs (32); verified append: 4.09 µs. ACL whole-file validation: 0.12 µs (0 contacts), 0.65 µs (1), 9.00 µs (16), 17.93 µs (32). These are host/fake-storage timings, not nRF52 flash or RF measurements.
+- **Physical test execution:** not started. No device has been flashed and no RF test has been performed.
+- **Unverified release gates:** official-client interoperability, RF delivery/range, mixed Repeater/Room load, normal reboot persistence on hardware, solar sleep/wake, and target runtime stack/heap high-water remain unverified.
+
+The exact-head build gate is complete; the project is **ready to proceed to the controlled physical lab**, not yet validated for release. Before flashing, back up both M5 devices' Meshtastic firmware/configuration and verify the P1-Pro recovery image. Keep the M5 vanilla MeshCore image unchanged across the two acceptance phases. Physical flashing and RF testing still require explicit authorization.
 
 
 ## 9. Windows one-click log collection
