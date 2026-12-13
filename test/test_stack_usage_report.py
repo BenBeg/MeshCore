@@ -10,10 +10,10 @@ class StackUsageReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "a.su").write_text(
-                "examples/simple_repeater/MyMesh.cpp:1:1:void small(int x)\\t96\\tstatic\\n"
-                "src/helpers/ClientACL.cpp:2:2:bool large(ClientInfo*, bool (*)(ClientInfo*))\\t592\\tstatic\\n"
-                "src/Mesh.cpp:3:3:void medium()\\t520\\tstatic\\n"
-                "lib/vendor.cpp:4:4:void vendor()\\t9999\\tstatic\\n",
+                "examples/simple_repeater/MyMesh.cpp:1:1:void small(int x)\t96\tstatic\n"
+                "src/helpers/ClientACL.cpp:2:2:bool large(ClientInfo*, bool (*)(ClientInfo*))\t592\tstatic\n"
+                "src/Mesh.cpp:3:3:void medium()\t520\tstatic\n"
+                "lib/vendor.cpp:4:4:void vendor()\t9999\tstatic\n",
                 encoding="utf-8",
             )
             rows = collect([root])
@@ -24,8 +24,8 @@ class StackUsageReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "bad.su").write_text(
-                "src/file.cpp:1:1:void bad()\\tnot-a-number\\tstatic\\n"
-                "not a stack usage line\\n",
+                "src/file.cpp:1:1:void bad()\tnot-a-number\tstatic\n"
+                "not a stack usage line\n",
                 encoding="utf-8",
             )
             self.assertEqual([], collect([root]))
