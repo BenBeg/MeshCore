@@ -68,6 +68,8 @@ jobs:
     steps:
       - name: Clone Repo
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Set deterministic firmware timestamp
         shell: bash
@@ -163,6 +165,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: 75b04ef06def54b348400cb1b138afb6749ffd4f
+          fetch-depth: 0
 
       - name: Set deterministic firmware timestamp
         shell: bash
@@ -215,6 +218,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: 75b04ef06def54b348400cb1b138afb6749ffd4f
+          fetch-depth: 0
 
       - name: Set deterministic firmware timestamp
         shell: bash
@@ -309,6 +313,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
       - name: Set deterministic firmware timestamp
         shell: bash
