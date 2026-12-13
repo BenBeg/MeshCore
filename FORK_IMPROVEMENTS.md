@@ -626,7 +626,7 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Reduced stack use in `roomStorePost()` by removing a duplicate `RoomPostInfo` local and committing to the ring only after the journal append verifies. Reduced the USB menu apply rollback snapshot from a full `NodePrefs` copy to the compact five-field menu model; preserved exact node-name bytes and restored the previous dirty state on failed persistence.
 - The resource audit now publishes the top 40 project-owned compiler stack-frame estimates. These are static per-function frame estimates, not runtime stack high-water measurements.
 - CI now packages separate vanilla and combined SenseCAP P1-Pro firmware as nRF52 OTA ZIP and UF2, plus vanilla and branch-standard ThinkNode M5 merged images. The M5 diagnostic image remains separate. Every flash artifact carries the source commit and SHA-256 manifest.
-- The quantified three-device scenario matrix is documented in `docs/THREE_DEVICE_LAB_PROTOCOL.md`. Current exact-head CI remains pending hosted-runner allocation. No hardware has been flashed; no RF or physical power-interruption tests have been run.
+- The quantified three-device scenario matrix and Windows M5 backup procedure are documented in `docs/THREE_DEVICE_LAB_PROTOCOL.md`. Exact-head CI run #404 and documentation-only reproducibility run #405 both passed. No hardware has been flashed; no RF or physical power-interruption tests have been run.
 
 
 ## 2026-12-12 — Exact-head CI passed; artifact and M5 comparison
@@ -650,3 +650,9 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Added `SOURCE_DATE_EPOCH` derived from the latest firmware-source commit and full-history checkout. This removes build wall-clock time from compiler date/time macros; the next documentation-only CI run will verify binary hash stability.
 - Host benchmark sample: Room scans 1.014/6.080/21.820 µs at 0/8/32 posts; verified append 2.718 µs; ACL validation 0.08/0.30/1.66/5.78 µs at 0/1/16/32 contacts. Host/fake-storage only.
 - No device has been flashed; no RF or physical test has been performed. PR #1 remains draft/open and unmerged.
+
+
+## 2026-12-13 — Reproducibility confirmed
+
+- Documentation-only run [#405](https://github.com/BenBeg/MeshCore/actions/runs/49047989299) passed all 21 jobs and reproduced the exact firmware BIN payload hashes from run #404 across stock P1-Pro, combined P1-Pro, Room-only, resource-audit, vanilla M5, branch-standard M5 and diagnostic M5. The combined UF2 payload hash also matched. This empirically confirms the `SOURCE_DATE_EPOCH`/full-history workflow change; build metadata still identifies each run's distinct source commit.
+- All automated gates remain green: 177/177 native cases plus the two stack-report parser tests. Physical RF, storage/reboot behavior, solar sleep/wake, runtime task-stack high-water and field-range tests remain unperformed.
