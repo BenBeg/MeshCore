@@ -469,3 +469,58 @@ The current compiler `.su` files show several large individual frames, including
 The dedicated receive-path tests now exercise real MeshCore MAC/encryption behavior and Ed25519 signing/verification in the native harness. The production SenseCAP ELF uses the CryptoCell Ed25519 verification path; native cryptographic coverage does not replace target-side cryptographic or physical interoperability testing.
 
 No new safe, high-value steady-state RAM reduction was identified. Keep the independent Room ACL, 32-post cache, separate peer-index arrays and 36-packet pool unchanged until runtime profiling demonstrates a real bottleneck. Runtime heap fragmentation, task/callback stack high-water, queue peaks, dispatcher delay under traffic, actual RF forwarding latency, sleep current and power consumption remain unmeasured. No hardware was flashed and no RF test was performed.
+
+
+## Exact-head resource and stack audit — run #404 (2026-12-13)
+
+Source commit: `1ce24baf2bf29e0617d7a0c3c1cc5bd4217a59c7`. [GitHub Actions run #404](https://github.com/BenBeg/MeshCore/actions/runs/49047422669) passed all 21 jobs, including 177/177 native cases and two Python stack-report parser tests. Full diagnostic/resource artifact: [sensecap-fork-resource-reports](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647654548).
+
+### Production firmware size and RAM sections
+
+| Image | BIN | `.text` | `.data` | `.bss` | reserved `.heap` |
+|---|---:|---:|---:|---:|---:|
+| Stock P1-Pro Repeater | 365,396 B | 363,528 B | 1,860 B | 33,016 B | 200,644 B |
+| Combined Repeater + Room | 401,960 B | 400,088 B | 1,864 B | 46,740 B | 186,916 B |
+| Room-only | 361,028 B | — | — | — | — |
+| Combined resource-audit diagnostic | 405,416 B | 403,544 B | 1,864 B | 47,372 B | 186,284 B |
+
+Combined versus stock adds 36,564 B to the BIN (+10.01%). `.bss` rises by 13,724 B while reserved `.heap` falls by 13,728 B; `.bss + .heap` remains effectively constant (233,656 B versus 233,660 B). The diagnostic image adds another 632 B of `.bss` and reserves 632 B less heap than the production combined image because it includes runtime instrumentation and the fixed task-status array. Do not use the diagnostic image's heap reserve as the production baseline.
+
+Production image hashes:
+- Stock P1-Pro BIN: `3c92d957dc3c71cbab6561d8d3c82c20a9efa54d6a9f5b0fd49c4e4c092c4168`.
+- Combined Repeater + Room BIN: `9b818a2bdff4f5fde1db35706ed338e7b3c97fa258adab85a3e4913597cf72ec`.
+- Room-only BIN: `5b57d41461e89876e91f8e9bfb6042638de13db2693b2e9914a8552e7ea5279f`.
+- Resource-audit diagnostic BIN: `a6b688ecd31da17aebf06f331bf233857d80003347063fe914ec0c2e16f66691`.
+
+### Correctly sorted project-owned static stack frames
+
+The new `tools/stack_usage_report.py` reads GCC `.su` records using the actual tab delimiters, sorts by numeric frame size and includes both `src/` and `examples/simple_repeater/`. Its parser tests passed in run #404. Largest reported frames:
+
+| Function | Static frame |
+|---|---:|
+| `CommonCLI::loadPrefs` | 712 B |
+| `ClientACL::saveAtomic` | 592 B |
+| `ClientACL::loadAtomic` | 528 B |
+| `Mesh::onRecvPacket` | 520 B |
+| `setup` | 448 B |
+| `compactRoomPosts` | 440 B |
+| `saveRoomSettings` | 440 B |
+| `verifyRoomPostFile` | 432 B |
+| `handleRequest` | 424 B |
+| Room peer lambda | 416 B |
+
+These are per-function compiler estimates. They are not call-chain sums, not runtime high-water marks and not evidence of stack exhaustion. The resource-audit ELF also links Bluefruit's `BLESecurity::_eventHandler` with a 1,000 B static frame (`BLESecurity::begin` is 904 B). This external-library frame is excluded from the project-owned top-40 report.
+
+### Runtime task-stack instrumentation
+
+The resource-audit image now calls `uxTaskGetSystemState` and reports minimum-ever free stack bytes for the loop, BLE, deferred callback and SOC tasks. It prints `task_count` and `task_status_count` so an undersized task-status array is detectable. The pinned Adafruit nRF52 framework configures the task stacks as follows: loop 4,096 B; BLE 5,120 B; Callback 3,072 B; SOC 800 B. These are configured capacities, not measured free space. Runtime high-water values will only exist after the diagnostic image is physically exercised; no hardware run has occurred.
+
+### Host benchmark snapshot
+
+The run #404 host artifact reports Room journal scans at 1.014 µs (0 retained posts), 6.080 µs (8), and 21.820 µs (32); verified append at 2.718 µs; ACL whole-file validation at 0.08/0.30/1.66/5.78 µs for 0/1/16/32 contacts. These are single-run host/fake-storage measurements. They are useful for gross regression checks, not target flash timing or RF latency.
+
+### Deterministic build timestamps
+
+CI now fetches full source history and sets `SOURCE_DATE_EPOCH` from the latest firmware-source commit, preventing wall-clock `__DATE__`/`__TIME__` strings from changing firmware hashes on documentation-only commits. Run #405, which changes documentation only, will be used to verify that the same firmware targets produce identical hashes. Until that check passes, treat reproducibility as implemented but not yet empirically confirmed.
+
+No P1-Pro or M5 hardware has been flashed. No RF, power, thermal, field-range or runtime stack/heap test has been performed.
