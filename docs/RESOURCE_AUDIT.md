@@ -521,6 +521,6 @@ The run #404 host artifact reports Room journal scans at 1.014 µs (0 retained p
 
 ### Deterministic build timestamps
 
-CI now fetches full source history and sets `SOURCE_DATE_EPOCH` from the latest firmware-source commit, preventing wall-clock `__DATE__`/`__TIME__` strings from changing firmware hashes on documentation-only commits. Run #405, which changes documentation only, will be used to verify that the same firmware targets produce identical hashes. Until that check passes, treat reproducibility as implemented but not yet empirically confirmed.
+CI fetches full source history and sets `SOURCE_DATE_EPOCH` from the latest firmware-source commit, preventing wall-clock `__DATE__`/`__TIME__` strings from changing firmware hashes on documentation-only commits. This was empirically confirmed by documentation-only run [#405](https://github.com/BenBeg/MeshCore/actions/runs/49047989299): stock P1-Pro, combined P1-Pro, Room-only, resource-audit, vanilla M5, branch-standard M5 and diagnostic M5 BIN payload hashes matched run #404 exactly; the combined UF2 hash also matched. Build metadata can still differ because it records the documentation commit SHA.
 
 No P1-Pro or M5 hardware has been flashed. No RF, power, thermal, field-range or runtime stack/heap test has been performed.
