@@ -17,7 +17,7 @@ def collect(paths: list[Path]) -> list[tuple[int, str, str]]:
             except OSError:
                 continue
             for line in lines:
-                parts = line.rsplit("\\t", 2)
+                parts = line.rsplit("\t", 2)
                 if len(parts) != 3:
                     continue
                 source, frame_text, qualifier = parts
@@ -46,7 +46,7 @@ def main() -> int:
     print("Compiler -fstack-usage per-function estimates; not call-chain or runtime high-water measurements.")
     print()
     for frame, source, qualifier in rows[:max(0, args.limit)]:
-        print(f"{source}\\t{frame}\\t{qualifier}")
+        print(f"{source}\t{frame}\t{qualifier}")
     return 0
 
 
