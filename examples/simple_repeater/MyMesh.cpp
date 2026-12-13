@@ -9,6 +9,7 @@
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
   #include <task.h>
   #include <malloc.h>
+  #include <string.h>
 #endif
 
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
@@ -17,6 +18,8 @@ static uint32_t resource_last_dispatch_us = 0;
 static uint32_t resource_max_dispatch_gap_us = 0;
 static uint32_t resource_max_room_loop_us = 0;
 static uint32_t resource_max_room_storage_us = 0;
+static constexpr UBaseType_t RESOURCE_MAX_TASKS = 16;
+static TaskStatus_t resource_task_status[RESOURCE_MAX_TASKS];
 
 static void resourceUpdateMax(uint32_t& maximum, uint32_t elapsed) {
   if (elapsed > maximum) maximum = elapsed;
@@ -2910,8 +2913,46 @@ void MyMesh::printResourceRuntimeStats() {
   Serial.print(resource_max_room_loop_us);
   Serial.print(" room_storage_max_us=");
   Serial.print(resource_max_room_storage_us);
+  // Collect all task high-water marks. The loop, BLE event and deferred
+  // callback handlers run on separate FreeRTOS stacks; measuring only NULL
+  // here would miss BLE/callback stack pressure.
+  const UBaseType_t task_count = uxTaskGetNumberOfTasks();
+  const UBaseType_t task_status_count = task_count <= RESOURCE_MAX_TASKS
+    ? uxTaskGetSystemState(resource_task_status, RESOURCE_MAX_TASKS, NULL)
+    : 0;
+  uint32_t ble_stack_min_free_bytes = 0;
+  uint32_t callback_stack_min_free_bytes = 0;
+  uint32_t soc_stack_min_free_bytes = 0;
+  bool ble_stack_found = false;
+  bool callback_stack_found = false;
+  bool soc_stack_found = false;
+  for (UBaseType_t i = 0; i < task_status_count; ++i) {
+    const uint32_t free_bytes =
+      static_cast<uint32_t>(resource_task_status[i].usStackHighWaterMark) * sizeof(StackType_t);
+    const char* task_name = resource_task_status[i].pcTaskName;
+    if (strcmp(task_name, "BLE") == 0) {
+      ble_stack_min_free_bytes = free_bytes;
+      ble_stack_found = true;
+    } else if (strcmp(task_name, "Callback") == 0) {
+      callback_stack_min_free_bytes = free_bytes;
+      callback_stack_found = true;
+    } else if (strcmp(task_name, "SOC") == 0) {
+      soc_stack_min_free_bytes = free_bytes;
+      soc_stack_found = true;
+    }
+  }
+  Serial.print(" task_count=");
+  Serial.print(task_count);
+  Serial.print(" task_status_count=");
+  Serial.print(task_status_count);
   Serial.print(" loop_stack_min_free_bytes=");
   Serial.print(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t));
+  Serial.print(" ble_stack_min_free_bytes=");
+  if (ble_stack_found) Serial.print(ble_stack_min_free_bytes); else Serial.print("na");
+  Serial.print(" callback_stack_min_free_bytes=");
+  if (callback_stack_found) Serial.print(callback_stack_min_free_bytes); else Serial.print("na");
+  Serial.print(" soc_stack_min_free_bytes=");
+  if (soc_stack_found) Serial.print(soc_stack_min_free_bytes); else Serial.print("na");
   // heap_3 wraps newlib allocation with scheduler suspension. Take the
   // mallinfo snapshot under the same protection so another task cannot mutate
   // allocator metadata while the aggregate counters are being read.
