@@ -670,10 +670,17 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - No hardware has been flashed; no RF or physical test has been performed. PR #1 remains open/draft. Do not merge or mark ready without explicit approval.
 
 
-## 2026-12-14 — final exact-head CI and Windows utility artifact
+## 2026-12-14 — firmware/test head CI and Windows utility artifact
 
 - Published test fix and documentation at remote branch head `7b26badd39fbff70f9d9b306463032090b90439f`. Exact-head PR Build Check [run #417](https://github.com/BenBeg/MeshCore/actions/runs/49220410947) passed **21/21 jobs**. Native logs show 153 general + 16 real-crypto + 8 KISS cases passed; both stack-report parser tests passed.
 - Run #417 confirmed production BIN sizes: stock P1 365,396 B; Room-only P1 361,028 B; combined P1 401,960 B. Combined `.text` 400,088 B, `.data` 1,864 B, `.bss` 46,740 B, linker `.heap` reserve 186,916 B. The separately instrumented audit image is 405,416 B with `.bss` 47,372 B and linker `.heap` reserve 186,284 B. Neither heap figure is runtime free heap.
 - Run #417 artifacts are listed in the protocol with their archive SHA-256 digests. Firmware source was unchanged from the preceding exact-head audit, so the measured payload sizes and previously recorded payload hashes are unchanged; the run's archive digests differ because build metadata names the new source revision.
 - Windows capture workflow [run #6](https://github.com/BenBeg/MeshCore/actions/runs/49220410964) passed. The `MeshCoreLabCapture-win-x64` artifact (ID 16721125149) has archive SHA-256 `dd6d731698719909ab815b2199af6a77ddc1ac08c2a959341c026a7963a528b9` and expires 2027-01-13. The tool README contains the workflow download steps.
 - The local Windows ARM compiler remains unusable on this host (“Illegal System DLL Relocation”); Linux CI built the exact head. No hardware or RF testing has occurred. PR #1 remains open and draft.
+
+
+## 2026-12-14 — final documentation-head CI
+
+- Final exact-head PR Build Check [run #418](https://github.com/BenBeg/MeshCore/actions/runs/49221702268) passed on `0f4c36611fb3ee526ad992405ae9cb94893f775d`, all **21/21 jobs**. The commit changes only the handoff/readiness documentation; the firmware/test source was already validated by run #417.
+- Run #418 logs confirm 153 general native, 16 real-crypto, 8 KISS and 2 Python parser tests passed. Resource logs reproduce stock 365,396 B, Room-only 361,028 B, production combined 401,960 B, and diagnostic audit 405,416 B with the sections recorded above. Exact artifact archive digests are listed in `docs/THREE_DEVICE_LAB_PROTOCOL.md`.
+- The PR description was refreshed with this exact-head verification and remains open/draft. No flash, RF test, merge or ready-for-review transition occurred.
