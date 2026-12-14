@@ -37,4 +37,3 @@ Each capture contains:
 The project targets .NET 8 WinForms and is published as a self-contained, single-file Windows x64 executable by the workflow in `.github/workflows/meshcore-lab-capture.yml`.
 
 The Actions artifact is retained for 30 days. The artifact is a ZIP; extract it before launching the executable. A locally built copy can also be published with the `dotnet publish` command in the workflow.
-

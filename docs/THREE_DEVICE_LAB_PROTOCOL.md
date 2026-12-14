@@ -458,4 +458,3 @@ Each capture includes an exact raw byte stream, a readable timestamped rendering
 Capture each device/scenario separately and use the same labels in baseline and combined phases. The utility is passive: it does not flash firmware, send serial commands, change radio settings or transmit RF. It cannot manufacture serial diagnostics that a firmware build does not emit. In particular, current ThinkNode M5 companion firmware may provide little or no useful serial debug output; use official-app evidence for client-visible behavior and label missing serial evidence honestly.
 
 Never include private keys, QR codes containing secrets, admin passwords or unredacted contact databases in shared evidence. See `tools/MeshCoreLabCapture/README.md` for details.
-

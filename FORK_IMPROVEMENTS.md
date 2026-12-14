@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 26509)
-Total output lines: 671
-
 # Fork Improvements
 
 This fork adds a SenseCAP Solar–focused combined Repeater + Room Server implementation while retaining MeshCore's original Repeater as the primary application. The Room Server is a service inside that application—not a second Mesh engine—and shares the radio, dispatcher, packet pool and transmit queue.
@@ -250,7 +247,166 @@ The lab protocol uses the selected North American preset (910.525 MHz, SF7, 62.5
 - No configuration menu or hardware validation is claimed complete. No flash or RF transmission performed.
 
 
-## 2026-12-01 — USB configur…6509 tokens truncated…st branch/PR head is `733953664a080b26bce20e7aa6d233829f02deec`. GitHub currently reports no check runs for this SHA; the byte-sized index change is therefore **not yet CI-verified**. Do not claim it builds or that the 192 B saving is confirmed until a fresh exact-head run and resource report complete.
+## 2026-12-01 — USB configuration persistence review
+
+- Inspected the actual `NodePrefs`, `CommonCLI`, and Repeater startup/serial-dispatch paths before implementing menu writes.
+- Confirmed the existing `NodePrefs` model and `CommonCLI` serializer should remain the source of truth; avoid a parallel configuration model.
+- Identified a critical persistence hazard: the current NRF52/STM32 preference writer removes `/prefs.json` before opening its replacement. The higher-level save callback also ignores the writer's boolean result and clears the dirty state. This is not safe enough for a new guided configuration menu.
+- Set the implementation gate in `docs/USB_SERIAL_MANAGEMENT.md`: alternate-slot persistence, full reopen/readback validation, preservation of the last known-good settings, and fault-injection tests before exposing editable settings. This gate was subsequently satisfied by the two-slot implementation recorded below.
+- The Room service's current enable state is derived from successful distinct Room filesystem initialization; it is not yet an independent persisted user preference. Do not present it as a configurable toggle until boot/recovery semantics are designed and tested.
+- CI on commit `707a3c1217c7ae180540c2665b169063dcea0fa2`: native unit-test workflow passed. The full PR firmware/resource matrix was still running at the time of inspection; SenseCAP target was in progress. No new resource figures claimed.
+- No hardware flashing, RF transmission, or PR merge performed. PR #1 remains draft.
+
+
+## Development log — preference dirty-state preservation (2026-12-01)
+
+**Change:** the Repeater and standalone Room Server save callbacks now report whether the filesystem writer succeeded. `CommonCLI` clears the in-memory preference dirty flag only after a successful save; a failed save leaves the configuration marked dirty so the failure cannot be silently treated as persisted.
+
+**Scope at that point:** this was a correctness fix to the save-result contract, before the transactional two-slot implementation was added. The then-current single-file `/prefs.json` writer still had platform-specific remove/overwrite behavior. A two-slot experiment was added afterward and then removed on 2026-12-01; the current implementation is again the simple single-file path described in `docs/PREFS_PERSISTENCE.md`.
+
+**Verification:** source-level change; native tests and the firmware matrix are required on the resulting commit. No hardware writes or RF tests were performed.
+
+
+## Development log — first complete SenseCAP resource comparison (2026-12-01)
+
+The PR Build Check for `5224f878bc6eb626d753f77bf9c14f3d3fde51c0` completed successfully (run [46560236588](https://github.com/BenBeg/MeshCore/actions/runs/46560236588)). All 16 firmware matrix targets and both resource-audit jobs passed. The production comparison is recorded in [docs/RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+
+The combined SenseCAP image is 387,688 bytes versus 365,396 bytes for the pinned upstream stock Repeater (+22,292 bytes, +6.10%). Static data+BSS increases by 13,664 bytes and linker-reserved heap decreases by the same amount, to 186,980 bytes. The configured application FLASH region leaves 320,920 bytes of BIN-based headroom. These are linker/build figures only; runtime heap fragmentation, stack high-water, concurrent queue pressure, forwarding latency and sleep/power behavior remain unmeasured.
+
+**Serializer source clarification:** the combined Repeater's actual `NodePrefs` type is declared in `src/helpers/CommonCLI.h` and is used by `examples/simple_repeater/MyMesh.h`. `examples/companion_radio/NodePrefs.h` is a separate Companion application type and is not the Repeater preferences object. Persistence work must target the CommonCLI/Repeater `NodePrefs` path, preserving its existing serializer and CLI compatibility.
+
+
+## 2026-12-01 — Transaction-safe Repeater NodePrefs slots (subsequently removed)
+
+- Added the versioned `NodePrefsSlotHeader` envelope and native validation/generation tests. The format preserves the existing JSON serializer payload and caps it at 4096 bytes.
+- Integrated two-slot save/load into the shared `CommonCLI` persistence path used by the Repeater. Saves remove/write only the inactive slot, detect short serializer writes, finalize the header after payload close, then reopen, verify exact size/checksums and parse into a temporary `NodePrefs` before changing active-slot metadata.
+- Boot validates both slots, selects the newest generation with wrap-safe ordering, and falls back to the other valid slot if the preferred slot fails on its second read. Invalid slot files are preserved; if both are invalid, the loader does not fall back to legacy data or auto-format.
+- Added staged value-copy support so nested serializer pointers remain bound to the live `NodePrefs`; complete string buffers are initialized before parsing.
+- Legacy `/prefs.json` and `/com_prefs` are retained until a replacement slot passes readback. The binary migration reads every field exactly into a staged object, rejects any short read, terminates fixed-width strings and sanitizes values before publishing.
+- Added native fault-injection tests for failure at inactive-slot removal, payload write, header finalization and readback; transaction sequencing is shared with production code.
+- Documentation: [PREFS_PERSISTENCE.md](./docs/PREFS_PERSISTENCE.md), [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md), and this log. Stale Canadian RF-compliance gates were removed; selected preset remains 910.525 MHz / SF7 / 62.5 kHz / CR5.
+- **Native CI:** run [46564176254](https://github.com/BenBeg/MeshCore/actions/runs/46564176254) passed **113/113** tests on commit `80b4006192d9bf64427f95aae4ba6d5fb1ed17da`; all seven `NodePrefsSlotCore` tests passed.
+- **Firmware CI:** PR Build Check run [46564176205](https://github.com/BenBeg/MeshCore/actions/runs/46564176205) passed all 16 firmware targets plus stock, Room-only, combined production and instrumented resource audits. Both resource artifacts were uploaded and inspected.
+- Latest combined SenseCAP image: BIN 391,656 bytes; `.text` 389,792; `.data` 1,864; `.bss` 46,692; linker `.heap` 186,964. Versus stock, BIN is +26,260 bytes (+7.19%), static data+BSS +13,680 bytes, and linker heap reserve −13,680 bytes. Runtime resource qualification remains pending device measurements.
+- Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
+
+
+## 2026-12-01 — Repeater preference boot validation follow-up
+
+- Boot scans both bounded slot headers first, selects by wrap-safe generation, and performs one complete parser/checksum pass on the preferred slot. The full read must match the scanned header; a failed preferred read falls back to the other header-valid slot without publishing partial values.
+- The payload checksum is computed over the exact bytes consumed by the serializer parser, avoiding a separate checksum pass followed by an unchecked parse pass.
+- A production-shared exact-read helper handles short positive filesystem reads and rejects truncation. Legacy binary migration remains staged, checks the complete 295-byte layout and terminates fixed-width strings before exposing them to C-string operations.
+- Failed first-time legacy migrations attempt to remove the uncommitted first-slot artifact, retain the original legacy source and keep the live preferences dirty for a later retry.
+- Native tests cover header selection/fallback, short-read handling at every truncation boundary, and inactive-slot payload/header byte-boundary fault injection.
+- Removed the remaining Canadian RF-compliance gate from the SenseCAP integration guide. The selected North American preset remains 910.525 MHz / SF7 / 62.5 kHz / CR5.
+- **Native CI:** [run 46565648265](https://github.com/BenBeg/MeshCore/actions/runs/46565648265) passed **116/116** tests, including all ten NodePrefs slot-core tests, on commit `244988322e1ed0d81cd023d58c6b38989f1d421a`.
+- **Firmware/resource CI:** [run 46565648231](https://github.com/BenBeg/MeshCore/actions/runs/46565648231) passed **18/18 jobs** on the same commit: all 16 firmware matrix targets and both resource-audit jobs. The combined SenseCAP image is 392,536 bytes, with 316,072 bytes of configured flash headroom; static data+BSS is 48,556 bytes and the linker heap reserve is 186,964 bytes. See [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+- Hardware flashing, RF transmission/testing, PR merge and marking the PR ready remain out of scope without separate authorization.
+
+
+## 2026-12-01 — Earlier exact-head verification (0df2631; superseded)
+
+- Rechecked the branch ref and PR #1: exact head is `0df2631b0bcf0f5aff8b08e71908e9b4697ab969`; PR remains open and draft. The head commit only reconciles the resource-audit summary table with the just-built production artifact.
+- Requested historical run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) completed successfully (18/18 jobs) on `107c781291c9e5f72e4e217cfd6d27cdb35266c8`; it is superseded by the exact-head verification below.
+- **Native tests:** [run 46566858119](https://github.com/BenBeg/MeshCore/actions/runs/46566858119) passed **116/116** test cases on the exact current head, including all ten `NodePrefsSlotCore` tests. Elapsed workflow time was approximately **54 seconds**.
+- **Firmware matrix/resource audit:** [run 46566858097](https://github.com/BenBeg/MeshCore/actions/runs/46566858097) passed **18/18 jobs** on the exact current head: all 16 firmware matrix targets plus the upstream-stock and fork Room-only/combined resource-audit jobs. Elapsed workflow time was approximately **3m54s**.
+- Downloaded and inspected both resource-report artifacts from that exact-head run. Stock SenseCAP Repeater BIN: **365,396 bytes**. Combined Repeater + Room production BIN: **392,536 bytes** (**+27,140 bytes / +7.43%**). Combined static data+BSS: **48,556 bytes**; linker heap reserve: **186,964 bytes**; configured application flash headroom: **316,072 bytes**. The diagnostic image is **394,248 bytes** with **314,360 bytes** of BIN-based headroom. Detailed ELF and per-function stack estimates are in [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+- The exact-head run had no failed jobs. Rapidly superseded earlier attempts were cancelled; they do not represent failures on the current commit.
+- A repository-wide documentation scan found no remaining Canadian/ISED RF-compliance gate. The selected North American profile remains **910.525 MHz / SF7 / 62.5 kHz / CR5**.
+- No device was flashed, no RF transmission/testing was performed, and PR #1 was not merged or marked ready for review.
+
+
+## 2026-12-01 — USB management navigation first increment
+
+- Added a fixed-size, non-blocking USB menu state machine with explicit enter, page navigation, back/help/exit and save actions.
+- Integrated the menu only in the physical USB serial line-dispatch path. Ethernet and mesh-admin CLI paths cannot invoke it. Existing diagnostic commands pass through while the menu is open; exiting restores the existing CLI.
+- Added read-only pages for system, Repeater radio/forwarding, Room journal, ACL counts, filesystem state, power-saving state, diagnostic commands, backup/restore status and save.
+- Page 9 saves the current NodePrefs through the normal single-file `/prefs.json` path and reports the save callback result.
+- **Menu resource cost:** SenseCAP combined production BIN increased by 1,936 bytes versus the preceding persistence-only build; `.bss` is unchanged. The USB menu handler stack frame is 56 bytes in the target compiler `.su` report.
+- Added native parser/navigation tests. This increment intentionally does not expose configuration edits, Room credential changes, secret export/import, destructive actions or reboot controls; those require staged validation and separate tests.
+- Documented USB connection, 115200 8N1, menu navigation, page semantics and current limitations in [USB_SERIAL_MANAGEMENT.md](./docs/USB_SERIAL_MANAGEMENT.md).
+- **Verification:** native run [46568515364](https://github.com/BenBeg/MeshCore/actions/runs/46568515364) passed 123/123; PR Build Check run [46568515346](https://github.com/BenBeg/MeshCore/actions/runs/46568515346) passed all 16 firmware targets and both resource-audit jobs.
+- Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.
+
+
+## 2026-12-01 — Legacy migration and USB save-path hardening
+
+- Source review found that the unchanged `ConfigSerializer::loadSerial` returns success when EOF occurs before the first token. An empty or whitespace-only legacy `/prefs.json` left by an interrupted old single-file write could otherwise be mistaken for valid defaults and migrated.
+- Added a production-shared JSON-root preflight for both slot payloads and legacy JSON. It accepts JSON whitespace, requires the first non-whitespace byte to be `{`, rewinds before the normal parser/hash pass, and caps legacy JSON at the 4096-byte slot limit. The existing serializer schema and parser remain unchanged.
+- Added native coverage for leading whitespace, a nonzero offset, empty input, whitespace-only input and non-object roots.
+- Inspected the exact pinned SenseCAP nRF52 Adafruit LittleFS source at framework commit `d541301665b40959682252911e57b11df3ee651a`: `FILE_O_WRITE` maps to `LFS_O_RDWR | LFS_O_CREAT` without truncation; explicit `seek(0)` rewrites the header in place. Full post-close readback remains necessary because `flush()` and `close()` expose no status.
+- Routed the USB menu's explicit save action through a new public `CommonCLI::savePrefsNow()` wrapper, preserving the same advert-interval normalization and dirty-state handling as ordinary CLI saves.
+- Hardware flashing, RF testing, PR merge and marking the PR ready remain out of scope.
+
+## 2026-12-01 — Exact-head verification after migration and USB save-path hardening
+
+- Rechecked PR #1 and branch `feature/sensecap-repeater-room`: current head is `3fe0ed8b732afbe8060b865171736ac200d8f595`; PR remains **open and draft**.
+- The requested historical run [46561164059](https://github.com/BenBeg/MeshCore/actions/runs/46561164059) passed 18/18, but its resource artifacts are tied to older revision `107c781291c9e5f72e4e217cfd6d27cdb35266c8`. It is superseded by the current-head results below.
+- **Native tests:** [run 46569900893](https://github.com/BenBeg/MeshCore/actions/runs/46569900893) passed **124/124** test cases. All **11** NodePrefs slot-core cases passed, including JSON-root preflight, exact-read truncation, byte-boundary payload/header fault injection and newest-slot fallback. Native job wall time was approximately **1m19s**.
+- **Firmware matrix/resource audit:** [run 46569900920](https://github.com/BenBeg/MeshCore/actions/runs/46569900920) passed **18/18 jobs** on the exact source revision: all 16 firmware targets plus both stock/fork resource-audit jobs. Matrix/resource job wall time was approximately **4m15s**.
+- Downloaded and inspected both exact-head resource archives. Stock SenseCAP Repeater BIN: **365,396 bytes**. Combined Repeater + Room production BIN: **394,744 bytes** (**+29,348 bytes / +8.03%**). Combined static data+BSS: **48,556 bytes**; linker heap reserve: **186,964 bytes**; configured application flash headroom: **313,864 bytes**. Room-only BIN: **364,644 bytes**; combined diagnostic BIN: **396,456 bytes**. See [RESOURCE_AUDIT.md](./docs/RESOURCE_AUDIT.md).
+- The diagnostic `.su` report shows a largest individual frame of **2,352 bytes** in `ge_double_scalarmult_vartime`; `CommonCLI::loadPrefs` and `readPrefsSlot` each report **768 bytes**. These are per-function compiler estimates, not runtime stack high-water or complete call-chain measurements.
+- A current-branch documentation scan found no remaining Canadian/ISED RF-compliance gate. The selected North American preset remains **910.525 MHz / SF7 / 62.5 kHz / CR5**.
+- No firmware was flashed, no RF transmission/testing was performed, and PR #1 was not merged or marked ready for review.
+
+## 2026-12-01 — Revert Repeater NodePrefs to simple persistence
+
+- Removed the experimental two-slot `/prefs.0` and `/prefs.1` Repeater preference store, its versioned headers, generation/checksum logic, readback transaction, fallback loader and dedicated native fault-injection helper/tests.
+- Restored the established CommonCLI `/prefs.json` serializer path: `NodePrefs::saveSerial()` writes the existing JSON schema, and `NodePrefs::loadSerial()` reads it without changing the phone protocol or CLI format.
+- Retained the existing hardened legacy `/com_prefs` reader and its staged validation/sanitization for migration. Legacy data is retained after the JSON save.
+- Kept ordinary save failure reporting and dirty-state behavior: a failed filesystem open or serializer save does not clear the dirty flag. No power-loss durability guarantee is claimed.
+- Updated the USB management save action and documentation to describe the simple save path. `docs/PREFS_PERSISTENCE.md` now explicitly distinguishes Repeater preferences from Room journal/ACL persistence, which retain their separate integrity mechanisms.
+- Decision rationale: Repeater preferences change infrequently and are recoverable by reflashing/reconfiguring; transactional recovery was not worth its extra code and resource cost.
+- No physical testing, hardware flashing, RF transmission/testing, PR merge or ready-for-review transition is included.
+
+
+## 2026-12-01 — Repeater scheduling and Room storage isolation
+
+- Raised `ROOM_TX_PRIORITY` from 4 to `0xFE`. The shared `PacketQueue` selects the smallest numeric priority first; Repeater flood-forwarding priority increases with path depth, so the former value could outrank long-path Repeater forwarding. A native test now verifies direct and maximum-depth Repeater packets precede Room packets.
+- Deferred Room ACL saves to a storage window where the radio is in RX mode and both inbound/outbound packet queues are empty. At most one durable Room operation is performed per idle loop pass.
+- Moved both remote-admin and local USB `room.post` commands into the bounded Room post queue. Journal append/compaction no longer runs synchronously in those command callbacks. Failed posts remain queued for a five-second retry; contacts persistence waits until no post work is pending.
+- Added native tests for queue priority ordering, local-versus-client Room post identity, idle RX storage-window gating and contacts-save scheduling.
+- Source audit follow-up: Room anonymous login still references Repeater `_prefs.password`, `_prefs.guest_password` and `_prefs.allow_read_only`. Separate Room authentication settings remain required before claiming full credential isolation.
+- The last completed preference-simplification baseline was `7ec429474abc31eb551666aab023c796bba1552c`: 113/113 native tests and 18/18 firmware/resource jobs passed. The additional scheduling/storage changes are at `17a1bb4c4d2adc9c2b32b3b14379ff935448981d`; current-head CI runs 46575915360 (native) and 46575915300 (firmware/resource matrix) were pending when this note was written.
+
+## 2026-12-01 — Repeater-first Room TX and idle-window storage
+
+- Reserved Room TX priority `0xFE`; the PacketQueue selects lower numeric values first, while Repeater forwarding priorities can reach 63. Room ACKs, adverts and post-sync traffic therefore remain behind every Repeater forwarding/control packet. Native priority tests cover direct Repeater traffic, maximum-depth forwarding and scheduled Room packets.
+- Added a fixed-capacity two-entry Room post work queue. Receive callbacks copy author, timestamp, bounded text, path-hash size and attempt-specific ACK hash; temporary packet/decryption buffers are never retained.
+- The dispatcher runs before `roomLoop()`. Journal append/compaction runs only while the radio is receiving and both inbound/outbound packet queues are empty. At most one durable Room operation is performed per idle loop pass; Room ACL saves are postponed while a post is pending or another storage operation ran.
+- Client posts are ACKed only after journal append/read-back verification and replay-state advancement. Queue saturation or storage failure withholds the ACK; storage failures retain the queued work and retry after five seconds. Duplicate retries coalesce by author/timestamp/content and update the attempt-specific ACK hash.
+- Local `room.post <message>` commands use the same deferred queue and return `Queued`, which means accepted into RAM, not yet durable. The operator guide and integration guide now document this distinction and the idle-window behavior.
+- Native coverage was added for queue copying/order, retry coalescing, saturation/retry, local/client separation, strict Room TX priority and idle-only storage scheduling.
+- Current exact-head workflows are running for the documentation-updated branch revision; no successful result is claimed until both workflows finish on that exact SHA.
+- No hardware flashing, physical power-interruption test, RF transmission/testing, PR merge or ready-for-review transition was performed.
+
+
+## 2026-12-08 — Exact-head firmware/resource verification and native-test CI follow-up
+
+- **Verified source revision:** c0895018c87f07cc741905fbf3ae1ed3bf3d2742 (PR #1, still open and draft at the time of this update).
+- **Firmware/resource CI:** [PR Build Check run 47976194622](https://github.com/BenBeg/MeshCore/actions/runs/47976194622) completed successfully: **18/18 jobs passed**, comprising all 16 firmware targets plus both resource-audit jobs (stock baseline and fork images).
+- Downloaded and inspected both resource artifacts from that exact run. Stock SenseCAP Repeater BIN: **365,396 bytes**. Combined Repeater + Room production BIN: **403,240 bytes** (**+37,844 bytes / +10.36%**). Room-only BIN: **360,948 bytes**. Combined static data+BSS: **48,796 bytes**; linker heap reserve: **186,724 bytes**. The combined production build reports 403,240 bytes of flash used from the 708,608-byte application region and 48,796 bytes RAM used from 235,520 bytes; the corresponding linker headroom is 305,368 bytes flash and 186,724 bytes heap reserve.
+- The instrumented resource-audit build reports a largest individual compiler stack frame of **2,352 bytes** in existing ge_double_scalarmult_vartime; the USB menu command handler is **640 bytes**. These are per-function static frames, not a worst-case call chain or runtime stack high-water measurement. The runner did not provide arm-none-eabi-readelf, so ELF program headers were not captured.
+- **CI gap identified and addressed:** the PR Build Check workflow previously built the firmware matrix but did not execute native tests. Added a native-tests job to run both pio test -e native and pio test -e native_kiss_modem. This workflow-only change is commit c0895018c87f07cc741905fbf3ae1ed3bf3d2742; a new run on this exact commit is still required before claiming the native suite passes. The GitHub connector did not expose a workflow-dispatch action, and no run for this new commit was present when checked.
+- Resource values are linker/build measurements only. Runtime heap fragmentation, actual task stack high-water, BLE callback stack, packet/queue peaks, radio load, forwarding latency, sleep behavior and power consumption remain unmeasured. No hardware was flashed, no RF test was performed, and PR #1 was not merged or marked ready.
+
+
+## 2026-12-08 — Exact-head native and firmware/resource CI verification
+
+- **Verified source revision:** `69a0dd9523c27a2d39d8b64810a68b3c156ad110` (PR #1, still open and draft).
+- **PR Build Check run #242:** [run 47977429552](https://github.com/BenBeg/MeshCore/actions/runs/47977429552) completed with **19/19 jobs successful** on the exact branch head above.
+- The 19 jobs comprise **16/16 firmware matrix targets**, the **Native unit tests** job (both `pio test -e native` and `pio test -e native_kiss_modem` steps succeeded), and both resource-audit jobs (upstream stock SenseCAP baseline and fork Room-only/combined/instrumented images).
+- Both resource artifacts were uploaded successfully: `sensecap-stock-repeater-resource-report` and `sensecap-fork-resource-reports`. Their artifact records identify the same exact branch SHA. The build-size measurements recorded above remain the latest inspected numeric measurements; run #242 confirms the audit builds and artifact capture pass again on `69a0dd9`.
+- This closes the earlier native-test CI gap: native tests are now part of the PR Build Check itself, and have passed on the current branch head. Do not confuse this CI result with hardware/runtime validation.
+- Runtime heap fragmentation, task/BLE stack high-water, packet/queue peaks, radio forwarding latency, sleep behavior and power consumption remain unmeasured. No hardware was flashed and no RF test was performed. PR #1 remains draft and unmerged.
+
+
+## 2026-12-08 — Resource optimization phase started
+
+- Established the exact pre-optimization SenseCAP baseline from PR Build Check run 47977429552 on SHA `69a0dd9523c27a2d39d8b64810a68b3c156ad110`: combined production ELF `.text` 401,368 B, `.data` 1,864 B, `.bss` 46,932 B and linker `.heap` reserve 186,724 B. Native CI on that baseline passed 126/126 native and 8/8 KISS modem tests.
+- Source audit identified two peer-index arrays storing only ACL indexes. Changed both from 32-bit `int` to `uint8_t`, guarded by `static_assert(MAX_CLIENTS <= 255)`. With default `MAX_CLIENTS=32`, expected static RAM reduction is 192 B. This is a calculated expectation, not yet a measured saving.
+- Added the optimization baseline, candidate ranking and acceptance criteria to `docs/RESOURCE_AUDIT.md`. Next candidates are the Room post cache, separate Room ACL capacity/layout, packet-pool sizing (only after peak-occupancy evidence), and USB/menu state.
+- Latest branch/PR head is `733953664a080b26bce20e7aa6d233829f02deec`. GitHub currently reports no check runs for this SHA; the byte-sized index change is therefore **not yet CI-verified**. Do not claim it builds or that the 192 B saving is confirmed until a fresh exact-head run and resource report complete.
 - No protocol, ACL capacity, persistence format, Room history limit, packet pool size, hardware, or RF behavior was intentionally changed. PR #1 remains draft.
 
 
@@ -512,4 +668,3 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Local Windows ARM compilation remains blocked because `arm-none-eabi-g++.exe` exits with “Illegal System DLL Relocation”; the exact-head GitHub Linux firmware matrix succeeded. The fault is specific to the installed Windows compiler process and is not evidence of a target source failure.
 - A fresh local Windows capture application was published successfully from the current source and packaged at `C:\Dev\artifacts\MeshCoreLabCapture-win-x64-current.zip`. ZIP SHA-256 `755F8CC22D95A21556B25C136EFDD57F4405C75B1383BAC2C66C9B30B8D8C175`; executable SHA-256 `FF2AC22A32ACFF3549BA45AAB6DAB52F286F8287958D314C0BEF992619945A59`. `tools/MeshCoreLabCapture/README.md` now links directly to the GitHub Actions workflow and gives artifact download steps.
 - No hardware has been flashed; no RF or physical test has been performed. PR #1 remains open/draft. Do not merge or mark ready without explicit approval.
-

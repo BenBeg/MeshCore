@@ -146,4 +146,3 @@ The list below was completed for the prior head; the current continuation supers
 - Make small reviewable commits on feature/sensecap-repeater-room; never work directly on default branch.
 - After changes, run narrow tests, full native suite and applicable firmware matrix.
 - Report exact commit SHAs, CI run IDs, artifact links, hashes and limitations.
-
