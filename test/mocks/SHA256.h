@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef MESHCORE_USE_REAL_CRYPTO
+#if defined(MESHCORE_USE_REAL_CRYPTO) || defined(MESHCORE_NATIVE_REAL_CRYPTO)
 // Continue past test/mocks so Utils.cpp gets the actual Crypto library.
 #include_next <SHA256.h>
 #else
@@ -39,3 +39,4 @@ public:
 };
 
 #endif
+

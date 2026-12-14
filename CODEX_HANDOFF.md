@@ -1,6 +1,6 @@
 # Codex Handoff — MeshCore SenseCAP P1-Pro + Room Server
 
-Updated: 2026-12-13
+Updated: 2026-12-14
 Repository: BenBeg/MeshCore
 Working branch: feature/sensecap-repeater-room
 PR #1: keep open and draft; do not merge or mark ready without explicit user approval.
@@ -126,15 +126,18 @@ Read docs/THREE_DEVICE_LAB_PROTOCOL.md and update it to match implementation/art
 - Codex must not flash or transmit RF without explicit approval.
 
 ## Required next work
-1. Query GitHub Actions for cde1a5ed1293e936b4094ccf2f91948f0cc231e1 (push and pull_request) and latest branch runs.
-2. If no run, inspect workflow triggers and diagnose; do not claim it ran. Use only legitimate supported triggers.
-3. Once runners are allocated, communicate 5–10 min job execution estimate; queue delay unknown.
-4. Inspect all job logs; fix routine failures and rerun until exact branch head passes.
-5. Download/inspect exact-head artifacts: P1 packages, M5 binaries, capture utility, resource/stack reports, benchmark output and hashes.
-6. Verify M5 vanilla/standard hashes; refresh P1 image sizes/sections, stack and benchmark values.
-7. Update FORK_IMPROVEMENTS.md and docs/THREE_DEVICE_LAB_PROTOCOL.md with verified commit, CI run, artifact inventory, checksums, benchmark results and limitations.
-8. Re-run CI if docs changes trigger it; finish with concise physical-test handoff.
-9. Stop at physical-test gate. Do not flash, transmit, merge or mark PR ready without user approval.
+The list below was completed for the prior head; the current continuation supersedes it.
+
+## Current continuation — 2026-12-14
+
+- Local repo: `C:\Dev\MeshCore`, branch `feature/sensecap-repeater-room`, head `2ee651bb96a83047bb865236dcb7c5cb380eecf9`.
+- Exact-head GitHub push run [#415](https://github.com/BenBeg/MeshCore/actions/runs/49207920909) completed successfully with 21/21 jobs. The PR remains open and draft.
+- A Windows native-crypto mock-selection correction is present but not yet committed: `test/mocks/SHA256.h` recognizes both `MESHCORE_USE_REAL_CRYPTO` and `MESHCORE_NATIVE_REAL_CRYPTO`. The native (153), real-crypto (16), KISS (8) tests and two Python parser tests passed locally after the workspace move. This correction still needs exact-head CI validation.
+- The local ARM compiler fails at startup on this Windows host with “Illegal System DLL Relocation”. The exact-head GitHub Linux build matrix passed; do not report the local ARM build as successful.
+- Run #415 measurements and artifacts are recorded in `docs/THREE_DEVICE_LAB_PROTOCOL.md` and `FORK_IMPROVEMENTS.md`. The vanilla and branch-standard M5 binaries differ (1,299,216 B vs 1,301,008 B); hash/size difference alone is not proof a fork-specific client is required. Keep the same vanilla image across the primary baseline and combined-firmware phases unless physical evidence establishes otherwise.
+- A rebuilt local Windows utility package is available at `C:\Dev\artifacts\MeshCoreLabCapture-win-x64-current.zip` (ZIP SHA-256 `755F8CC22D95A21556B25C136EFDD57F4405C75B1383BAC2C66C9B30B8D8C175`; executable SHA-256 `FF2AC22A32ACFF3549BA45AAB6DAB52F286F8287958D314C0BEF992619945A59`). It is self-contained .NET 8 WinForms x64. The updated README now links to the Actions workflow and explains the download steps.
+- Next: run the focused/full native suites and parser tests on the final working tree, remove generated untracked build folders, commit and push the source/doc change, inspect every exact-head CI job and artifact (including the Windows capture-tool workflow), and update this handoff with the resulting commit/run IDs. If CI reveals failures, fix and repeat.
+- Stop after CI/artifact validation and a complete physical-test handoff. Hardware backups and all physical, storage/reboot, RF, solar, runtime resource and range tests remain operator tasks. Do not flash, transmit, merge, or mark PR #1 ready without explicit user approval.
 
 ## Codex operating instructions
 - Start by reading this file, FORK_IMPROVEMENTS.md, docs/THREE_DEVICE_LAB_PROTOCOL.md, workflow YAML, branch status and recent commits.
@@ -143,3 +146,4 @@ Read docs/THREE_DEVICE_LAB_PROTOCOL.md and update it to match implementation/art
 - Make small reviewable commits on feature/sensecap-repeater-room; never work directly on default branch.
 - After changes, run narrow tests, full native suite and applicable firmware matrix.
 - Report exact commit SHAs, CI run IDs, artifact links, hashes and limitations.
+

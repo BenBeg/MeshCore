@@ -4,14 +4,15 @@ A small Windows desktop utility for collecting repeatable USB serial evidence fr
 
 ## Use
 
-1. Download and extract the `MeshCoreLabCapture-win-x64` GitHub Actions artifact.
-2. Run `MeshCoreLabCapture.exe`.
-3. Connect one device using a USB **data** cable.
-4. Select its COM port, device, phase and scenario. Enter the firmware commit/version if known.
-5. Press **Start capture**. The utility listens at 115200 baud, 8-N-1.
-6. Reproduce the scenario.
-7. Press **Stop + create ZIP**.
-8. Upload the ZIP from Documents\MeshCoreLabCaptures here for analysis.
+1. Open the [MeshCore Lab Capture workflow](https://github.com/BenBeg/MeshCore/actions/workflows/meshcore-lab-capture.yml) on GitHub.
+2. Select the latest successful run for `feature/sensecap-repeater-room`, then download the `MeshCoreLabCapture-win-x64` artifact from that run and extract the ZIP.
+3. Run `MeshCoreLabCapture.exe`.
+4. Connect one device using a USB **data** cable.
+5. Select its COM port, device, phase and scenario. Enter the firmware commit/version if known.
+6. Press **Start capture**. The utility listens at 115200 baud, 8-N-1.
+7. Reproduce the scenario.
+8. Press **Stop + create ZIP**.
+9. Upload the ZIP from Documents\MeshCoreLabCaptures here for analysis.
 
 The scenario selector matches the three-device benchmark protocol: cold start/discovery, direct messaging, repeater forwarding, Room discovery/login, Room post/synchronization, concurrent clients, peer loss/recovery, reboot/persistence, sustained traffic, Room history capacity, resource/idle diagnostics, and unstructured capture. Follow the workload counts and repetition rules in `docs/THREE_DEVICE_LAB_PROTOCOL.md`; the selector labels captures but does not automate traffic or device actions.
 
@@ -34,3 +35,6 @@ Each capture contains:
 ## Build
 
 The project targets .NET 8 WinForms and is published as a self-contained, single-file Windows x64 executable by the workflow in `.github/workflows/meshcore-lab-capture.yml`.
+
+The Actions artifact is retained for 30 days. The artifact is a ZIP; extract it before launching the executable. A locally built copy can also be published with the `dotnet publish` command in the workflow.
+

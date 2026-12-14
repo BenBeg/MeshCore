@@ -420,7 +420,17 @@ Before any flash:
 
 ## 12. Current readiness
 
-- **Exact-head CI:** [run #404](https://github.com/BenBeg/MeshCore/actions/runs/49047422669) passed on commit `1ce24baf2bf29e0617d7a0c3c1cc5bd4217a59c7`; all 21 jobs passed.
+### Latest software verification — 2026-12-14
+
+- **Exact-head CI:** [PR Build Check run #415](https://github.com/BenBeg/MeshCore/actions/runs/49207920909) passed on `2ee651bb96a83047bb865236dcb7c5cb380eecf9`; all **21/21 jobs** passed, including 17 firmware targets, native tests, the stock and fork resource audits, and the vanilla M5 build.
+- **Native tests:** 153 general native, 16 real-crypto identity-dispatch and 8 KISS modem cases passed (**177 total**); both Python stack-report parser tests passed.
+- **P1-Pro production images:** stock BIN 365,396 B, SHA-256 `3c92d957dc3c71cbab6561d8d3c82c20a9efa54d6a9f5b0fd49c4e4c092c4168`; combined Repeater + Room BIN 401,960 B, SHA-256 `9b818a2bdff4f5fde1db35706ed338e7b3c97fa258adab85a3e4913597cf72ec`; Room-only BIN 361,028 B. Combined is +36,564 B (+10.01%) over stock. Combined sections: `.text` 400,088 B, `.data` 1,864 B, `.bss` 46,740 B and linker `.heap` reservation 186,916 B. The heap value is a linker reserve, not measured runtime free heap.
+- **M5 comparison:** vanilla merged BIN 1,299,216 B, SHA-256 `22bab0b29fc54ed22c914add32c7e7e840ec7b5e92855b06d68e1dfb73e2531c`; branch-standard merged BIN 1,301,008 B, SHA-256 `69c5c88c08d544a2ead8e1a0a1ce820961612478f5523367267082de7cea44ae`. They differ in size and hash. The hash difference alone does not prove a fork-specific client is needed; use the same vanilla client image in both acceptance phases unless physical evidence establishes otherwise.
+- **Host benchmarks:** Room scans at 0/8/32 retained posts: 0.824/6.390/21.633 µs; verified append: 2.773 µs. ACL validation at 0/1/16/32 contacts: 0.113/0.290/2.824/5.635 µs per pass. These are host timings using fake/in-memory storage, not nRF52 flash, radio, or runtime latency measurements.
+- **Artifacts:** run #415 published stock and combined P1 packages, vanilla/standard/diagnostic M5 images, stock and fork resource reports, and host benchmarks. The Windows capture-tool workflow has not yet run for this head; its README is being updated to link the download path.
+- **Windows limitation:** local PlatformIO native suites passed after moving the workspace to `C:\Dev`. The local ARM compiler exits with “Illegal System DLL Relocation”; GitHub's Linux matrix successfully built the exact-head SenseCAP image. This Windows-host compiler failure does not replace or invalidate the CI result.
+
+- **Earlier exact-head CI:** [run #404](https://github.com/BenBeg/MeshCore/actions/runs/49047422669) passed on commit `1ce24baf2bf29e0617d7a0c3c1cc5bd4217a59c7`; all 21 jobs passed.
 - **Automated tests:** 153 general native + 16 real-crypto identity-dispatch + 8 KISS modem = **177/177 native cases passed**; the two new Python stack-report parser tests also passed.
 - **Firmware matrix:** all 17 target builds passed, including stock and combined SenseCAP targets, standard and diagnostic M5 companion builds, and the full resource-audit image.
 - **Production P1-Pro artifacts:** [stock SenseCAP Repeater](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647393386), BIN 365,396 B, SHA-256 `3c92d957dc3c71cbab6561d8d3c82c20a9efa54d6a9f5b0fd49c4e4c092c4168`; [combined Repeater + Room](https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647997139), BIN 401,960 B, SHA-256 `9b818a2bdff4f5fde1db35706ed338e7b3c97fa258adab85a3e4913597cf72ec`. Both packages include BIN, ELF, OTA ZIP, UF2, build metadata and checksums.
@@ -430,7 +440,7 @@ Before any flash:
 - **Reproducible build timestamps:** verified by documentation-only run [#405](https://github.com/BenBeg/MeshCore/actions/runs/49047989299). Firmware BIN payload SHA-256 values were identical between runs #404 and #405 for stock P1-Pro, combined P1-Pro, Room-only, resource-audit, vanilla M5, branch-standard M5 and diagnostic M5; the combined UF2 hash also matched. `BUILD-INFO.txt` still records each run's source commit, so metadata/package hashes may differ even when the firmware payload is identical.
 - **Physical tests:** not started. No device has been flashed and no RF test has been performed. The P1-Pro original backup exists; both M5 Meshtastic config and full-flash backups are still required before conversion.
 
-The automated build/test gate is complete. The project is ready for the controlled physical lab, not release-validated. First human action is to back up each M5 separately and verify the P1-Pro recovery image. Keep the M5 vanilla firmware unchanged across the stock and combined P1-Pro phases. Do not flash, transmit, erase storage, or merge until explicitly authorized. Preserve the P1-Pro Repeater identity when moving from stock to combined firmware.
+The automated build/test gate is green at the recorded head; repeat exact-head CI after any subsequent source change. The project is prepared for controlled physical testing, not release-validated. First human action is to back up each M5 separately and verify the P1-Pro recovery image. Keep the M5 vanilla firmware unchanged across the stock and combined P1-Pro phases. Do not flash, transmit, erase storage, or merge without the user's explicit approval. Preserve the P1-Pro Repeater identity when moving from stock to combined firmware.
 
 
 ## 9. Windows one-click log collection
@@ -448,3 +458,4 @@ Each capture includes an exact raw byte stream, a readable timestamped rendering
 Capture each device/scenario separately and use the same labels in baseline and combined phases. The utility is passive: it does not flash firmware, send serial commands, change radio settings or transmit RF. It cannot manufacture serial diagnostics that a firmware build does not emit. In particular, current ThinkNode M5 companion firmware may provide little or no useful serial debug output; use official-app evidence for client-visible behavior and label missing serial evidence honestly.
 
 Never include private keys, QR codes containing secrets, admin passwords or unredacted contact databases in shared evidence. See `tools/MeshCoreLabCapture/README.md` for details.
+
