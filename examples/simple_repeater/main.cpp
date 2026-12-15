@@ -263,8 +263,7 @@ void loop() {
 #if defined(RESOURCE_AUDIT)
   static unsigned long next_resource_report = 10000;
 #endif
-  // Handle Serial CLI. Echo typed characters, including Room password input,
-  // so the operator can visually verify what was entered.
+  // Handle the standard Serial CLI.
   int len = strlen(command);
   // `command` must stay NUL-terminated within its bounds. If it ever isn't,
   // strlen() above can return >= sizeof(command) and the loop below would then
@@ -292,12 +291,9 @@ void loop() {
     command[len - 1] = 0;  // replace newline with C string null terminator
     char reply[160];
     reply[0] = 0;
-// Diagnostics are deliberately dispatched only from this physical USB
-    // serial input path. Ethernet and mesh-admin command paths never call it.
-    // Management and diagnostic dispatch are reachable only from this
-    // physical USB serial input path, never from Ethernet or mesh-admin CLI.
-    if (!the_mesh.handleUsbMenuCommand(command, reply) &&
-        !the_mesh.handleDiagnosticCommand(command, reply)) {
+// Diagnostics remain available only through the physical USB serial path.
+    // Standard configuration commands use the upstream CLI implementation.
+    if (!the_mesh.handleDiagnosticCommand(command, reply)) {
 #ifdef ETHERNET_ENABLED
       if (!ethernet_handle_command(command, reply)) {
         the_mesh.handleCommand(0, command, reply);
