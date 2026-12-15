@@ -21,7 +21,7 @@ The existing CommonCLI remote `get`/`set` commands expose these settings (among 
 | Forwarding | `get repeat` | `set repeat on|off` | |
 | Local advert interval | `get advert.interval` | `set advert.interval <minutes>` | Remote setter enforces 60–240 minutes, or 0 |
 | Flood advert interval | `get flood.advert.interval` | `set flood.advert.interval <hours>` | 0 or 3–168 hours |
-| Power saving | Not currently exposed | Not currently exposed | Must be added to CommonCLI with validation, persistence and board/runtime behavior parity |
+| Power saving | `get powersaving` is not yet implemented in remote `get` | `set powersaving on|off` is not yet implemented in remote `set` | Existing local CLI toggle exists; remote read/write and save-error handling remain follow-up work |
 | Latitude / longitude | `get lat`, `get lon` | `set lat <value>`, `set lon <value>` | |
 | Flood limits | `get flood.max`, `get flood.max.unscoped`, `get flood.max.advert` | Corresponding `set` commands | Existing limits |
 | Loop detection | `get loop.detect` | `set loop.detect off|minimal|moderate|strict` | |
@@ -29,7 +29,7 @@ The existing CommonCLI remote `get`/`set` commands expose these settings (among 
 | Radio parameters | `get freq` etc. | Frequency change is local-serial-only | Do not expose remote frequency changes in this deployment; preserve the selected 910.525 MHz / SF7 / 62.5 kHz / CR5 profile |
 | Repeater administrator password | Existing `password <new-password>` command | Existing command | Must remain private; never echo or return the secret in remote replies |
 
-The exact set of commands supported by the current upstream CommonCLI remains authoritative. Do not duplicate or fork its implementation unnecessarily.
+Repeater commands are dispatched through the upstream CommonCLI and remain bound to Repeater preferences and identity. The Room command handler is deliberately isolated: it does not fall through to the Repeater CommonCLI. Unknown Room commands return `Unknown Room command`.
 
 ## Room Server settings
 
@@ -37,8 +37,8 @@ Authenticate to the separate Room Server identity before using Room commands.
 
 | Setting | Read | Write |
 |---|---|---|
-| Room administrator password | Never reveal; report configured state only | `password <new-password>` |
-| Room guest password | `get guest.password` reports configured / not set only | `set guest.password <password>`; use `none` to clear |
+| Room administrator password | `get status` reports configured / not set only | `password <new-password>` |
+| Room guest password | `get guest.password` reports configured / not set only; `get status` reports configured state | `set guest.password <password>`; use `none` to clear |
 | Password-free read-only guest access | `get allow.read.only` | `set allow.read.only on|off` |
 | Room ACL | Existing role-specific `setperm <pubkey> <permissions>` | Same command |
 
@@ -47,8 +47,8 @@ Room credentials and ACLs must remain independent of Repeater credentials and AC
 ## Required follow-up implementation
 
 - Add remote `get powersaving` and `set powersaving on|off` to CommonCLI. Validate exact tokens, persist through the existing preference serializer, and ensure runtime behavior matches the existing USB menu.
-- Add a concise Room status command that reports service readiness and whether admin/guest credentials are configured, without exposing secrets.
-- Audit the role-specific command dispatch so Room-admin commands cannot accidentally mutate Repeater preferences or identity.
+- Add automated tests for Room command isolation and status redaction; current implementation now provides `status` / `get status` and reports readiness plus credential configured-state only.
+- Keep auditing role-specific dispatch and test that Room-admin commands cannot mutate Repeater preferences or identity.
 - Keep radio frequency/profile, identity rekeying, filesystem erase/format, raw diagnostic controls and USB-only provisioning operations unavailable remotely.
 - Add native tests for parsing, validation, persistence rollback and role isolation.
 - Update the operator guide with exact steps in the official app's existing remote-admin interface.
