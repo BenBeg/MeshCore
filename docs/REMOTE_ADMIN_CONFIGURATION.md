@@ -26,8 +26,8 @@ The existing CommonCLI remote `get`/`set` commands expose these settings (among 
 | Flood limits | `get flood.max`, `get flood.max.unscoped`, `get flood.max.advert` | Corresponding `set` commands | Existing limits |
 | Loop detection | `get loop.detect` | `set loop.detect off|minimal|moderate|strict` | |
 | Owner information | `get owner.info` | `set owner.info <text>` | Use `|` for line breaks |
-| Radio parameters | `get freq` etc. | Frequency change is local-serial-only | Do not expose remote frequency changes in this deployment; preserve the selected 910.525 MHz / SF7 / 62.5 kHz / CR5 profile |
-| Repeater administrator password | Never reveal; status only where supported | Existing `password <new-password>` command | Never echo or return the secret in remote replies |
+| Radio parameters | Not exposed through remote CommonCLI | Frequency change is local-serial-only | Keep the selected 910.525 MHz / SF7 / 62.5 kHz / CR5 profile fixed; no remote radio-profile changes |
+| Repeater administrator password | Never reveal | `password <new-password>` | Validates 1–15 printable non-space ASCII characters; save failure restores prior value; replies never echo the secret |
 
 Repeater commands are dispatched through the upstream CommonCLI and remain bound to Repeater preferences and identity. The Room command handler is deliberately isolated: it does not fall through to the Repeater CommonCLI. Unknown Room commands return `Unknown Room command`.
 
@@ -66,3 +66,8 @@ Remote administration is the intended configuration path. The Room command handl
 - `get guest.password` now returns only `configured` / `not set`; it never returns the credential value.
 - Authenticated Repeater `get powersaving` and `set powersaving on|off` are available through CommonCLI. The setter accepts only the exact tokens `on` and `off`; on persistence failure it restores the prior in-memory value and reports an error.
 - These changes use the existing NodePrefs persistence path. They do not alter the radio profile or power-management hardware implementation.
+
+
+## Credential safety
+
+Repeater administrator and guest password setters validate printable non-space ASCII input and restore the previous value if preference persistence fails. Password-setting replies contain only a success/error status. The Repeater guest-password getter reports configured-state only. Room password commands follow the same no-secret-in-reply rule.
