@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "CommonCLI.h"
+#include "helpers/RemoteAdminCore.h"
 #include "TxtDataHelpers.h"
 #include "AdvertDataHelpers.h"
 #include "TxtDataHelpers.h"
@@ -299,11 +300,7 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
       // Change the administrator password without ever returning credential material.
       const char* value = &command[9];
       size_t len = strlen(value);
-      bool valid = len > 0 && len < sizeof(_prefs->password);
-      for (size_t i = 0; valid && i < len; ++i) {
-        unsigned char ch = (unsigned char)value[i];
-        if (ch < 33 || ch > 126) valid = false;
-      }
+      bool valid = meshcore::remote_admin::isValidPassword(value, sizeof(_prefs->password));
       if (!valid) {
         strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
       } else {
@@ -535,12 +532,12 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
   const char* config = &command[4];
 
   if (memcmp(config, "allow.read.only ", 16) == 0) {
-    const char* value = &config[16];
-    if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+    uint8_t parsed = 0;
+    if (!meshcore::remote_admin::parseOnOff(&config[16], parsed)) {
       strcpy(reply, "Error: use on or off");
     } else {
       uint8_t previous = _prefs->allow_read_only;
-      _prefs->allow_read_only = strcmp(value, "on") == 0 ? 1 : 0;
+      _prefs->allow_read_only = parsed;
       if (savePrefsNow()) strcpy(reply, "OK");
       else {
         _prefs->allow_read_only = previous;
@@ -558,12 +555,12 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       strcpy(reply, "OK");
     }
   } else if (memcmp(config, "powersaving ", 12) == 0) {
-    const char* value = &config[12];
-    if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+    uint8_t parsed = 0;
+    if (!meshcore::remote_admin::parseOnOff(&config[12], parsed)) {
       strcpy(reply, "Error: use on or off");
     } else {
       uint8_t previous = _prefs->powersaving_enabled;
-      _prefs->powersaving_enabled = strcmp(value, "on") == 0 ? 1 : 0;
+      _prefs->powersaving_enabled = parsed;
       if (savePrefsNow()) {
         strcpy(reply, "OK");
       } else {
@@ -584,11 +581,7 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
   } else if (memcmp(config, "guest.password ", 15) == 0) {
     const char* value = &config[15];
     size_t len = strlen(value);
-    bool valid = len > 0 && len < sizeof(_prefs->guest_password);
-    for (size_t i = 0; valid && i < len; ++i) {
-      unsigned char ch = (unsigned char)value[i];
-      if (ch < 33 || ch > 126) valid = false;
-    }
+    bool valid = meshcore::remote_admin::isValidPassword(value, sizeof(_prefs->guest_password));
     if (!valid) {
       strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
     } else {
@@ -798,7 +791,7 @@ void CommonCLI::handleGetCmd(uint32_t sender_timestamp, char* command, char* rep
     sprintf(reply, "> %d", ((uint32_t) _prefs->advert_interval) * 2);
   } else if (memcmp(config, "guest.password", 14) == 0) {
     // Never disclose credential material through remote administration.
-    strcpy(reply, _prefs->guest_password[0] ? "> configured" : "> not set");
+    sprintf(reply, "> %s", meshcore::remote_admin::credentialState(_prefs->guest_password));
   } else if (sender_timestamp == 0 && memcmp(config, "prv.key", 7) == 0) {  // from serial command line only
     uint8_t prv_key[PRV_KEY_SIZE];
     int len = _callbacks->getSelfId().writeTo(prv_key, PRV_KEY_SIZE);
