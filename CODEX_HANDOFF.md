@@ -170,3 +170,13 @@ The custom USB configuration menu has been removed. USB serial configuration now
 - Repeater `get guest.password` now returns only configured-state, never the password.
 - These are source changes, not yet validated. Check the exact latest branch head's PR Build Check; earlier intermediate runs may be cancelled and older passing runs do not validate this head.
 - Add native tests for remote command validation, credential redaction and Room/Reapter role isolation before treating the interface as complete. Confirm official app command routing and real remote command behavior during the operator lab, after the vanilla baseline gate. Do not flash or transmit RF without explicit user approval.
+
+
+## Remote-admin security update — 2026-12-15
+
+- Repeater administrator password setter no longer echoes the new password. It validates 1–15 printable non-space ASCII characters, saves via the normal callback, rolls back on save failure, and returns only status text.
+- Repeater guest password setter has matching validation and rollback; getter reports configured-state only.
+- Repeater read-only guest setting validates exact `on` / `off` tokens and rolls back on save failure.
+- Remote power-saving get/set is now in CommonCLI with exact token validation and save rollback.
+- Remote radio-profile mutation remains disabled; fixed profile is 910.525 MHz / SF7 / 62.5 kHz / CR5.
+- Final exact-head CI is pending; do not flash until it passes and artifact/checksum validation is complete.
