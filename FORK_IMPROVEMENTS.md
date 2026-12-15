@@ -703,3 +703,11 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Added `status` / `get status`, reporting Room service/settings readiness, whether admin and guest passwords are configured, and read-only guest mode. It never returns password values.
 - Updated the remote-admin guide to document the isolation and correct the remaining power-saving gap. Remote power-saving get/set is still not implemented; the existing local CLI toggle is not equivalent to authenticated remote get/set.
 - Exact-head CI for this change is pending; no build or runtime validation is claimed yet. No device was flashed and no RF test was run.
+
+
+## 2026-12-15 — Extend authenticated remote-admin surface
+
+- Added Repeater `get powersaving` and `set powersaving on|off` to CommonCLI. The setter accepts exact tokens only, persists through the existing NodePrefs callback, and restores the previous in-memory value if persistence fails.
+- Changed Repeater `get guest.password` to report only `configured` / `not set`; credential values are no longer returned in CLI replies.
+- Documented the new commands and credential-redaction behavior in `docs/REMOTE_ADMIN_CONFIGURATION.md`.
+- Exact-head firmware/native CI is still required. No physical device operation or RF test has occurred.
