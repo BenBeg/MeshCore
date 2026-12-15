@@ -1,0 +1,55 @@
+# SenseCAP P1-Pro remote administration
+
+This document records the remote configuration surface for the combined Repeater + Room Server firmware. It uses the existing MeshCore remote administrator command path; it does not add a new BLE service or require an official-app modification.
+
+## Access model
+
+1. Connect the official MeshCore app to a ThinkNode M5 running Companion firmware over BLE.
+2. Use the app's existing remote administration flow to reach the P1-Pro over LoRa.
+3. Authenticate separately against the P1-Pro Repeater identity and the Room Server identity. The two identities have independent administrator credentials and ACLs.
+4. Commands are sent through the authenticated role's existing CLI handler. Do not route Room settings through the Repeater preferences object.
+
+BLE is only the phone-to-M5 link. The P1-Pro is administered remotely over LoRa.
+
+## Repeater settings
+
+The existing CommonCLI remote `get`/`set` commands expose these settings (among other standard Repeater options):
+
+| Setting | Read | Write | Notes |
+|---|---|---|---|
+| Node name | `get name` | `set name <name>` | Existing name validation |
+| Forwarding | `get repeat` | `set repeat on|off` | |
+| Local advert interval | `get advert.interval` | `set advert.interval <minutes>` | Remote setter enforces 60–240 minutes, or 0 |
+| Flood advert interval | `get flood.advert.interval` | `set flood.advert.interval <hours>` | 0 or 3–168 hours |
+| Power saving | Not currently exposed | Not currently exposed | Must be added to CommonCLI with validation, persistence and board/runtime behavior parity |
+| Latitude / longitude | `get lat`, `get lon` | `set lat <value>`, `set lon <value>` | |
+| Flood limits | `get flood.max`, `get flood.max.unscoped`, `get flood.max.advert` | Corresponding `set` commands | Existing limits |
+| Loop detection | `get loop.detect` | `set loop.detect off|minimal|moderate|strict` | |
+| Owner information | `get owner.info` | `set owner.info <text>` | Use `|` for line breaks |
+| Radio parameters | `get freq` etc. | Frequency change is local-serial-only | Do not expose remote frequency changes in this deployment; preserve the selected 910.525 MHz / SF7 / 62.5 kHz / CR5 profile |
+| Repeater administrator password | Existing `password <new-password>` command | Existing command | Must remain private; never echo or return the secret in remote replies |
+
+The exact set of commands supported by the current upstream CommonCLI remains authoritative. Do not duplicate or fork its implementation unnecessarily.
+
+## Room Server settings
+
+Authenticate to the separate Room Server identity before using Room commands.
+
+| Setting | Read | Write |
+|---|---|---|
+| Room administrator password | Never reveal; report configured state only | `password <new-password>` |
+| Room guest password | `get guest.password` reports configured / not set only | `set guest.password <password>`; use `none` to clear |
+| Password-free read-only guest access | `get allow.read.only` | `set allow.read.only on|off` |
+| Room ACL | Existing role-specific `setperm <pubkey> <permissions>` | Same command |
+
+Room credentials and ACLs must remain independent of Repeater credentials and ACLs. Failed persistence must roll back live settings. Never return passwords in a remote response.
+
+## Required follow-up implementation
+
+- Add remote `get powersaving` and `set powersaving on|off` to CommonCLI. Validate exact tokens, persist through the existing preference serializer, and ensure runtime behavior matches the existing USB menu.
+- Add a concise Room status command that reports service readiness and whether admin/guest credentials are configured, without exposing secrets.
+- Audit the role-specific command dispatch so Room-admin commands cannot accidentally mutate Repeater preferences or identity.
+- Keep radio frequency/profile, identity rekeying, filesystem erase/format, raw diagnostic controls and USB-only provisioning operations unavailable remotely.
+- Add native tests for parsing, validation, persistence rollback and role isolation.
+- Update the operator guide with exact steps in the official app's existing remote-admin interface.
+- Keep the pull request draft/open. Do not flash hardware or perform RF tests as part of this change.
