@@ -306,7 +306,7 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
         char previous[sizeof(_prefs->password)];
         memcpy(previous, _prefs->password, sizeof(previous));
         memset(_prefs->password, 0, sizeof(_prefs->password));
-        memcpy(_prefs->password, value, len);
+        memcpy(_prefs->password, value, strlen(value));
         if (savePrefsNow()) {
           strcpy(reply, "Administrator password saved");
         } else {
@@ -586,7 +586,7 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       char previous[sizeof(_prefs->guest_password)];
       memcpy(previous, _prefs->guest_password, sizeof(previous));
       memset(_prefs->guest_password, 0, sizeof(_prefs->guest_password));
-      memcpy(_prefs->guest_password, value, len);
+      memcpy(_prefs->guest_password, value, strlen(value));
       if (savePrefsNow()) strcpy(reply, "OK");
       else {
         memcpy(_prefs->guest_password, previous, sizeof(previous));
