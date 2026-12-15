@@ -161,3 +161,12 @@ The custom USB configuration menu has been removed. USB serial configuration now
 - Commit `f465fa4616937b3289cd8f0030f6525dcc630288` removes that fallback, returns `Unknown Room command` for unsupported Room commands, and adds a secret-redacting `status` / `get status` response.
 - Commit `082fe5bc291cb05d0668fbeabdd8595b165ea9ab` updates the remote-admin guide. Remote power-saving read/write via authenticated `get`/`set` remains unimplemented and must not be described as available.
 - CI for the new exact head must pass before firmware artifacts can be considered. Continue with explicit command-surface tests and remaining safe Repeater settings; do not flash, transmit RF, merge, or mark PR ready.
+
+
+## Remote-admin continuation — 2026-12-15 (latest)
+
+- Room admin CLI no longer falls through to the Repeater-bound CommonCLI. Unknown Room commands fail closed. `status` / `get status` reports Room service/settings readiness, credential configured-state and read-only guest mode without secrets.
+- Repeater CommonCLI now supports authenticated `get powersaving` and `set powersaving on|off`. Setter validates exact tokens and rolls back the in-memory value if the existing preference save callback fails.
+- Repeater `get guest.password` now returns only configured-state, never the password.
+- These are source changes, not yet validated. Check the exact latest branch head's PR Build Check; earlier intermediate runs may be cancelled and older passing runs do not validate this head.
+- Add native tests for remote command validation, credential redaction and Room/Reapter role isolation before treating the interface as complete. Confirm official app command routing and real remote command behavior during the operator lab, after the vanilla baseline gate. Do not flash or transmit RF without explicit user approval.
