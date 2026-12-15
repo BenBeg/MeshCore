@@ -531,6 +531,20 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       savePrefs();
       strcpy(reply, "OK");
     }
+  } else if (memcmp(config, "powersaving ", 12) == 0) {
+    const char* value = &config[12];
+    if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+      strcpy(reply, "Error: use on or off");
+    } else {
+      uint8_t previous = _prefs->powersaving_enabled;
+      _prefs->powersaving_enabled = strcmp(value, "on") == 0 ? 1 : 0;
+      if (savePrefsNow()) {
+        strcpy(reply, "OK");
+      } else {
+        _prefs->powersaving_enabled = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
+    }
   } else if (memcmp(config, "advert.interval ", 16) == 0) {
     int mins = _atoi(&config[16]);
     if ((mins > 0 && mins < MIN_LOCAL_ADVERT_INTERVAL) || (mins > 240)) {
@@ -735,6 +749,8 @@ void CommonCLI::handleGetCmd(uint32_t sender_timestamp, char* command, char* rep
     sprintf(reply, "> %s", _prefs->allow_read_only ? "on" : "off");
   } else if (memcmp(config, "flood.advert.interval", 21) == 0) {
     sprintf(reply, "> %d", ((uint32_t) _prefs->flood_advert_interval));
+  } else if (memcmp(config, "powersaving", 11) == 0 && config[11] == 0) {
+    sprintf(reply, "> %s", _prefs->powersaving_enabled ? "on" : "off");
   } else if (memcmp(config, "advert.interval", 15) == 0) {
     sprintf(reply, "> %d", ((uint32_t) _prefs->advert_interval) * 2);
   } else if (memcmp(config, "guest.password", 14) == 0) {
