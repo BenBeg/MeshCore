@@ -53,3 +53,10 @@ Room credentials and ACLs must remain independent of Repeater credentials and AC
 - Add native tests for parsing, validation, persistence rollback and role isolation.
 - Update the operator guide with exact steps in the official app's existing remote-admin interface.
 - Keep the pull request draft/open. Do not flash hardware or perform RF tests as part of this change.
+
+
+## USB serial configuration
+
+The custom interactive USB configuration menu has been removed. USB serial configuration now follows the upstream MeshCore CLI behavior; no separate `menu`, staged settings editor, or USB-only Repeater/Room configuration workflow is provided. USB-only diagnostics remain separate and are not remotely dispatched.
+
+Remote administration is the intended configuration path. The Room command handler and its routing into the authenticated Room identity must be verified and completed before the Room settings listed above can be considered available through the official apps.
