@@ -296,11 +296,28 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
         strcpy(reply, "Error, invalid params");
       }
     } else if (memcmp(command, "password ", 9) == 0) {
-      // change admin password
-      StrHelper::strncpy(_prefs->password, &command[9], sizeof(_prefs->password));
-      savePrefs();
-      sprintf(reply, "password now: ");
-      StrHelper::strncpy(&reply[14], _prefs->password, 160-15);   // echo back just to let admin know for sure!!
+      // Change the administrator password without ever returning credential material.
+      const char* value = &command[9];
+      size_t len = strlen(value);
+      bool valid = len > 0 && len < sizeof(_prefs->password);
+      for (size_t i = 0; valid && i < len; ++i) {
+        unsigned char ch = (unsigned char)value[i];
+        if (ch < 33 || ch > 126) valid = false;
+      }
+      if (!valid) {
+        strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
+      } else {
+        char previous[sizeof(_prefs->password)];
+        memcpy(previous, _prefs->password, sizeof(previous));
+        memset(_prefs->password, 0, sizeof(_prefs->password));
+        memcpy(_prefs->password, value, len);
+        if (savePrefsNow()) {
+          strcpy(reply, "Administrator password saved");
+        } else {
+          memcpy(_prefs->password, previous, sizeof(previous));
+          strcpy(reply, "Error: could not save preferences; previous password retained");
+        }
+      }
     } else if (memcmp(command, "clear stats", 11) == 0) {
       _callbacks->clearStats();
       strcpy(reply, "(OK - stats reset)");
@@ -518,9 +535,18 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
   const char* config = &command[4];
 
   if (memcmp(config, "allow.read.only ", 16) == 0) {
-    _prefs->allow_read_only = memcmp(&config[16], "on", 2) == 0;
-    savePrefs();
-    strcpy(reply, "OK");
+    const char* value = &config[16];
+    if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
+      strcpy(reply, "Error: use on or off");
+    } else {
+      uint8_t previous = _prefs->allow_read_only;
+      _prefs->allow_read_only = strcmp(value, "on") == 0 ? 1 : 0;
+      if (savePrefsNow()) strcpy(reply, "OK");
+      else {
+        _prefs->allow_read_only = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
+    }
   } else if (memcmp(config, "flood.advert.interval ", 22) == 0) {
     int hours = _atoi(&config[22]);
     if ((hours > 0 && hours < 3) || (hours > 168)) {
@@ -556,9 +582,26 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       strcpy(reply, "OK");
     }
   } else if (memcmp(config, "guest.password ", 15) == 0) {
-    StrHelper::strncpy(_prefs->guest_password, &config[15], sizeof(_prefs->guest_password));
-    savePrefs();
-    strcpy(reply, "OK");
+    const char* value = &config[15];
+    size_t len = strlen(value);
+    bool valid = len > 0 && len < sizeof(_prefs->guest_password);
+    for (size_t i = 0; valid && i < len; ++i) {
+      unsigned char ch = (unsigned char)value[i];
+      if (ch < 33 || ch > 126) valid = false;
+    }
+    if (!valid) {
+      strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
+    } else {
+      char previous[sizeof(_prefs->guest_password)];
+      memcpy(previous, _prefs->guest_password, sizeof(previous));
+      memset(_prefs->guest_password, 0, sizeof(_prefs->guest_password));
+      memcpy(_prefs->guest_password, value, len);
+      if (savePrefsNow()) strcpy(reply, "OK");
+      else {
+        memcpy(_prefs->guest_password, previous, sizeof(previous));
+        strcpy(reply, "Error: could not save preferences; previous password retained");
+      }
+    }
   } else if (memcmp(config, "prv.key ", 8) == 0) {
     uint8_t prv_key[PRV_KEY_SIZE];
     bool success = mesh::Utils::fromHex(prv_key, PRV_KEY_SIZE, &config[8]);
