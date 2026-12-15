@@ -46,11 +46,10 @@ Room credentials and ACLs must remain independent of Repeater credentials and AC
 
 ## Required follow-up implementation
 
-- Add automated command-surface tests for Room isolation, status redaction, power-saving token validation and persistence rollback.
+- The pure remote-admin helper tests cover exact `on|off` parsing, printable-password validation and credential-state redaction. End-to-end handler isolation and persistence rollback still require CI and code-path review.
 - Continue auditing role-specific dispatch and test that Room-admin commands cannot mutate Repeater preferences or identity.
 - Keep radio frequency/profile, identity rekeying, filesystem erase/format, raw diagnostic controls and USB-only provisioning operations unavailable remotely.
-- Add native tests for parsing, validation, persistence rollback and role isolation.
-- Update the operator guide with exact steps in the official app's existing remote-admin interface.
+- Confirm exact official-app navigation and command routing during the operator lab; do not claim app-level validation from source inspection alone.
 - Keep the pull request draft/open. Do not flash hardware or perform RF tests as part of this change.
 
 
@@ -58,7 +57,7 @@ Room credentials and ACLs must remain independent of Repeater credentials and AC
 
 The custom interactive USB configuration menu has been removed. USB serial configuration now follows the upstream MeshCore CLI behavior; no separate `menu`, staged settings editor, or USB-only Repeater/Room configuration workflow is provided. USB-only diagnostics remain separate and are not remotely dispatched.
 
-Remote administration is the intended configuration path. The Room command handler and its routing into the authenticated Room identity must be verified and completed before the Room settings listed above can be considered available through the official apps.
+Remote administration is the intended configuration path. Source routing now handles Room-admin CLI commands separately from Repeater CommonCLI; official-app navigation and end-to-end over-the-air command behavior still require operator lab confirmation.
 
 
 ## Repeater credential and power-saving behavior
