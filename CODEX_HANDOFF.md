@@ -152,3 +152,12 @@ The list below was completed for the prior head; the current continuation supers
 ## Configuration interface direction (2026-12-15)
 
 The custom USB configuration menu has been removed. USB serial configuration now uses the upstream MeshCore CLI behavior; USB-only diagnostics remain separate. Do not reintroduce a local configuration menu. The next configuration work should extend the existing authenticated Repeater and Room remote-admin command paths for use through the official MeshCore apps.
+
+
+## Remote-admin implementation update — 2026-12-15
+
+- Branch head before current changes was `11972fe8ae81ec7dc8099d584a1cf32178c92f78`; exact-head PR Build Check run #430 (ID 49475030589) was queued/in progress when inspected.
+- Audited `MyMesh::handleRoomCommand`: it previously fell through to `_cli.handleCommand`, whose CommonCLI instance is bound to Repeater `NodePrefs`, Repeater ACL and Repeater identity. This was an identity/role isolation defect.
+- Commit `f465fa4616937b3289cd8f0030f6525dcc630288` removes that fallback, returns `Unknown Room command` for unsupported Room commands, and adds a secret-redacting `status` / `get status` response.
+- Commit `082fe5bc291cb05d0668fbeabdd8595b165ea9ab` updates the remote-admin guide. Remote power-saving read/write via authenticated `get`/`set` remains unimplemented and must not be described as available.
+- CI for the new exact head must pass before firmware artifacts can be considered. Continue with explicit command-surface tests and remaining safe Repeater settings; do not flash, transmit RF, merge, or mark PR ready.
