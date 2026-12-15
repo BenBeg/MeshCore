@@ -694,3 +694,12 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Updated `CODEX_HANDOFF.md` to prevent the removed menu from being reintroduced as a requirement.
 - No radio profile, Repeater/Room protocol, identity, storage format, or physical-device state was changed. No device was flashed and no RF test was run.
 - Next: finish auditing the authenticated Repeater and Room remote command surfaces, expose the remaining safe settings through their existing CLI handlers, add role-isolation tests, and validate with CI before producing another firmware artifact.
+
+
+## 2026-12-15 — Isolate Room remote administration
+
+- Audited the authenticated Room CLI path and found an unsafe fallback: unknown Room commands were passed to the Repeater-bound CommonCLI instance. This could let a Room-admin session address Repeater preferences through the wrong identity context.
+- Removed that fallback. Room-admin commands now remain within the explicit Room command surface; unsupported commands return `Unknown Room command`.
+- Added `status` / `get status`, reporting Room service/settings readiness, whether admin and guest passwords are configured, and read-only guest mode. It never returns password values.
+- Updated the remote-admin guide to document the isolation and correct the remaining power-saving gap. Remote power-saving get/set is still not implemented; the existing local CLI toggle is not equivalent to authenticated remote get/set.
+- Exact-head CI for this change is pending; no build or runtime validation is claimed yet. No device was flashed and no RF test was run.
