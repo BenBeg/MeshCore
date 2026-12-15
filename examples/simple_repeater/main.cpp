@@ -263,7 +263,7 @@ void loop() {
 #if defined(RESOURCE_AUDIT)
   static unsigned long next_resource_report = 10000;
 #endif
-  // Handle the standard Serial CLI.
+  // Handle the upstream standard Serial CLI; no custom configuration UI.
   int len = strlen(command);
   // `command` must stay NUL-terminated within its bounds. If it ever isn't,
   // strlen() above can return >= sizeof(command) and the loop below would then
