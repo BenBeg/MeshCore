@@ -1449,6 +1449,15 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
     strcpy(reply, room_prefs.allow_read_only ? "> on" : "> off");
     return;
   }
+  if (strcmp(command, "get status") == 0 || strcmp(command, "status") == 0) {
+    snprintf(reply, 160, "Room: %s; settings: %s; admin password: %s; guest password: %s; read-only guest: %s",
+      room_service_enabled ? "ready" : "disabled",
+      room_prefs_ready ? "ready" : "unavailable",
+      room_prefs.admin_password[0] ? "configured" : "not set",
+      room_prefs.guest_password[0] ? "configured" : "not set",
+      room_prefs.allow_read_only ? "on" : "off");
+    return;
+  }
   if (strncmp(command, "setperm ", 8) == 0) {
     char* hex = command + 8;
     char* sp = strchr(hex, ' ');
@@ -1463,7 +1472,11 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
     } else strcpy(reply, "Err - invalid params");
     return;
   }
-  _cli.handleCommand(timestamp, command, reply);
+  // Room identity commands must never fall through to the Repeater CommonCLI:
+  // that CLI is bound to the Repeater preferences, identity and ACL.
+  // Keep the Room command surface explicit and fail closed for unknown commands.
+  (void)timestamp;
+  strcpy(reply, "Unknown Room command");
 }
 
 bool MyMesh::processRoomPostQueue() {
