@@ -42,10 +42,10 @@ Do not change without evidence and consultation.
 - Separate Room identity/storage/ACL from Repeater identity/ACL.
 - Room filesystem uses ROOM_EXTRA_FS.
 - Blank-only mount/format guard; never silently replace an invalid existing identity or format programmed storage.
-- USB-C on-device configuration menu; no phone-app rewrite.
+- Keep the upstream USB serial CLI; do not maintain a custom USB configuration menu. Remote administration through the official MeshCore apps is the configuration target; no phone-app rewrite.
 - Adjustable local advertisement interval down to 60 minutes for lab.
 - Live debug mode.
-- Simple menu flow; avoid requiring users to type 'edit'.
+- No custom USB menu. Use the existing MeshCore remote-admin command pattern for configuration.
 - Password characters visible while typing.
 - Keep implementation simple. User rejected unnecessary transactional/two-slot NodePrefs complexity; do not reintroduce it.
 - No destructive power-loss testing.
@@ -147,3 +147,8 @@ The list below was completed for the prior head; the current continuation supers
 - Make small reviewable commits on feature/sensecap-repeater-room; never work directly on default branch.
 - After changes, run narrow tests, full native suite and applicable firmware matrix.
 - Report exact commit SHAs, CI run IDs, artifact links, hashes and limitations.
+
+
+## Configuration interface direction (2026-12-15)
+
+The custom USB configuration menu has been removed. USB serial configuration now uses the upstream MeshCore CLI behavior; USB-only diagnostics remain separate. Do not reintroduce a local configuration menu. The next configuration work should extend the existing authenticated Repeater and Room remote-admin command paths for use through the official MeshCore apps.
