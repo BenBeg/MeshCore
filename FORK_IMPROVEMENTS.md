@@ -711,3 +711,12 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Changed Repeater `get guest.password` to report only `configured` / `not set`; credential values are no longer returned in CLI replies.
 - Documented the new commands and credential-redaction behavior in `docs/REMOTE_ADMIN_CONFIGURATION.md`.
 - Exact-head firmware/native CI is still required. No physical device operation or RF test has occurred.
+
+
+## 2026-12-15 — Harden Repeater credential operations
+
+- Repeater administrator password changes now validate 1–15 printable non-space ASCII characters, persist through the existing callback, roll back on save failure, and return only a status message. The old behavior echoed the new password; that leak is removed.
+- Repeater guest-password updates now use the same validation and rollback behavior. The getter reports configured-state only.
+- Repeater `set allow.read.only on|off` now validates exact tokens and restores the prior value if persistence fails.
+- Remote radio-profile reads/writes remain intentionally unavailable; the fixed lab profile is not remotely mutable.
+- CI for the final combined source/documentation head is pending. No physical device or RF test has occurred.
