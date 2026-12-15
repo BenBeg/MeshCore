@@ -684,3 +684,13 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Final exact-head PR Build Check [run #418](https://github.com/BenBeg/MeshCore/actions/runs/49221702268) passed on `0f4c36611fb3ee526ad992405ae9cb94893f775d`, all **21/21 jobs**. The commit changes only the handoff/readiness documentation; the firmware/test source was already validated by run #417.
 - Run #418 logs confirm 153 general native, 16 real-crypto, 8 KISS and 2 Python parser tests passed. Resource logs reproduce stock 365,396 B, Room-only 361,028 B, production combined 401,960 B, and diagnostic audit 405,416 B with the sections recorded above. Exact artifact archive digests are listed in `docs/THREE_DEVICE_LAB_PROTOCOL.md`.
 - The PR description was refreshed with this exact-head verification and remains open/draft. No flash, RF test, merge or ready-for-review transition occurred.
+
+
+## 2026-12-15 — Remove custom USB configuration menu; remote-admin-first direction
+
+- Removed `MyMesh::handleUsbMenuCommand()`, its menu state/config staging declarations, `UsbMenuCore.h`, and the dedicated USB menu unit test.
+- Restored the physical serial dispatch to the standard upstream MeshCore CLI, with the existing USB-only diagnostic handler retained as a separate path. No custom `menu` command or staged Repeater/Room settings editor remains.
+- Removed the obsolete USB configuration operator guide and clarified the remote-admin specification: remote Repeater and Room administration through the official apps is the intended configuration interface. The USB serial port remains useful for the standard CLI and diagnostics.
+- Updated `CODEX_HANDOFF.md` to prevent the removed menu from being reintroduced as a requirement.
+- No radio profile, Repeater/Room protocol, identity, storage format, or physical-device state was changed. No device was flashed and no RF test was run.
+- Next: finish auditing the authenticated Repeater and Room remote command surfaces, expose the remaining safe settings through their existing CLI handlers, add role-isolation tests, and validate with CI before producing another firmware artifact.
