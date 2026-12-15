@@ -720,3 +720,11 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - Repeater `set allow.read.only on|off` now validates exact tokens and restores the prior value if persistence fails.
 - Remote radio-profile reads/writes remain intentionally unavailable; the fixed lab profile is not remotely mutable.
 - CI for the final combined source/documentation head is pending. No physical device or RF test has occurred.
+
+
+## 2026-12-15 — Remote-admin helper tests
+
+- Added `src/helpers/RemoteAdminCore.h` with exact `on|off` parsing, printable non-space password validation and credential configured-state formatting.
+- CommonCLI now uses the tested helpers for power-saving and read-only guest mode parsing, password validation and guest-password redaction.
+- Added native GoogleTest coverage for exact token parsing, password bounds/character rules and non-disclosing credential state.
+- Tests cover the shared helper layer; full Room handler identity isolation and save-failure rollback still require CI/code-path validation and the later device lab.
