@@ -299,7 +299,6 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
     } else if (memcmp(command, "password ", 9) == 0) {
       // Change the administrator password without ever returning credential material.
       const char* value = &command[9];
-      size_t len = strlen(value);
       bool valid = meshcore::remote_admin::isValidPassword(value, sizeof(_prefs->password));
       if (!valid) {
         strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
@@ -580,7 +579,6 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
     }
   } else if (memcmp(config, "guest.password ", 15) == 0) {
     const char* value = &config[15];
-    size_t len = strlen(value);
     bool valid = meshcore::remote_admin::isValidPassword(value, sizeof(_prefs->guest_password));
     if (!valid) {
       strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
