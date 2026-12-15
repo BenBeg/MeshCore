@@ -180,3 +180,11 @@ The custom USB configuration menu has been removed. USB serial configuration now
 - Remote power-saving get/set is now in CommonCLI with exact token validation and save rollback.
 - Remote radio-profile mutation remains disabled; fixed profile is 910.525 MHz / SF7 / 62.5 kHz / CR5.
 - Final exact-head CI is pending; do not flash until it passes and artifact/checksum validation is complete.
+
+
+## Remote-admin helper test update — 2026-12-15
+
+- Added `src/helpers/RemoteAdminCore.h`: exact `on|off` parser, printable non-space password validator and credential configured-state helper.
+- Added native tests in `test/test_remote_admin_core/` for exact tokens, password boundaries/characters and non-disclosing credential status.
+- CommonCLI uses these helpers for power-saving/read-only settings and credential validation/redaction.
+- These tests do not substitute for end-to-end Room/Reapter role-isolation tests or physical remote-admin confirmation. Await exact-head CI before claiming software validation.
