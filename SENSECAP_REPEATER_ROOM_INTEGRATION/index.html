@@ -613,17 +613,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#remaining-verification" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Remaining verification
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -1283,17 +1272,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#remaining-verification" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Remaining verification
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -1540,12 +1518,6 @@ Base: upstream-compatible MeshCore <code>main</code></p>
 </tbody>
 </table>
 <p>This is the stock baseline only. The combined fork and instrumented resource-audit image did not complete on that run because the shared USB Room settings compile error stopped those builds. Do not infer combined firmware headroom from this baseline; the current branch still needs a successful combined build and matching ELF/BIN report.</p>
-<h2 id="remaining-verification">Remaining verification</h2>
-<ul>
-<li>Confirm official Android/iOS clients can retain both identities from one physical device and validate Room discovery/login/post synchronization over the air.</li>
-<li>Execute the physical storage-recovery, reboot/persistence, and simultaneous Repeater/Room traffic scenarios in <a href="../THREE_DEVICE_LAB_PROTOCOL/">THREE_DEVICE_LAB_PROTOCOL.md</a> and <a href="../ROOM_STORAGE_FAILURE_INJECTION/">ROOM_STORAGE_FAILURE_INJECTION.md</a> only when explicitly authorized.</li>
-<li>Verify the P1-Pro original-firmware backup and M5 BLE Companion image before any P1-Pro flash. Do not flash hardware, transmit RF, perform physical power-interruption tests, or merge PR #1 without explicit user approval.</li>
-</ul>
 
 
 
