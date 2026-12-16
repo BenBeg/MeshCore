@@ -614,6 +614,7 @@ void MyMesh::sendFloodReply(mesh::Packet* packet, unsigned long delay_millis, ui
   }
 }
 
+#if defined(ROOM_EXTRA_FS)
 bool MyMesh::sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis, uint8_t path_hash_size, uint8_t priority) {
   TransportKey req_scope;
   bool is_wildcard = recv_pkt_region != NULL && recv_pkt_region->isWildcard();
@@ -631,6 +632,7 @@ bool MyMesh::sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis
   }
   return false;
 }
+#endif
 
 bool MyMesh::allowPacketForward(const mesh::Packet *packet) {
   if (_prefs.disable_fwd) return false;
