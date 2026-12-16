@@ -176,6 +176,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   ClientACL  acl;
 #if defined(ROOM_EXTRA_FS)
   ClientACL room_acl;
+  ReplyEchoGuard _room_reply_echo;
   mesh::LocalIdentity room_id;
 #endif
   ReplyEchoGuard _reply_echo;

@@ -329,7 +329,7 @@ bool ClientACL::saveAtomic(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
   uint8_t record[ACL_RECORD_SIZE];
   for (int i = 0; i < num_clients; i++) {
     ClientInfo* client = &clients[i];
-    if (client->permissions == 0 || (filter && !filter(client))) continue;
+    if (client->permissions == 0 || client->shared_login || (filter && !filter(client))) continue;
     encodeACLRecord(record, *client);
     payload_hash = atomicSlotHashUpdate(payload_hash, record, sizeof(record));
     count++;
@@ -351,7 +351,7 @@ bool ClientACL::saveAtomic(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
     [&](uint16_t, uint8_t (&out)[ACL_RECORD_SIZE]) {
       while (client_index < num_clients) {
         ClientInfo* client = &clients[client_index++];
-        if (client->permissions == 0 || (filter && !filter(client))) continue;
+        if (client->permissions == 0 || client->shared_login || (filter && !filter(client))) continue;
         encodeACLRecord(out, *client);
         return true;
       }

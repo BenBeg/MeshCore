@@ -1441,20 +1441,24 @@ void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
     else if (room_prefs.allow_read_only) perm = PERM_ACL_GUEST;
     else return;
 
-    client = room_acl.putClient(sender, 0);
+    bool is_guest = (perm == PERM_ACL_GUEST);
+    client = room_acl.putClient(sender, 0, is_guest);
     if (!client || timestamp <= client->last_timestamp) return;
     client->last_timestamp = timestamp;
     client->extra.room.sync_since = sync_since;
     client->extra.room.pending_ack = 0;
     client->extra.room.push_failures = 0;
-    client->last_activity = getRTCClock()->getCurrentTime();
-    client->permissions = (client->permissions & ~0x03) | perm;
+    if (!is_guest || client->permissions == 0 || client->shared_login) {
+      client->permissions = (client->permissions & ~0x03) | perm;
+      client->shared_login = is_guest;
+    }
     memcpy(client->shared_secret, secret, PUB_KEY_SIZE);
-    room_dirty_contacts_expiry = futureMillis(100);
+    if (!is_guest) room_dirty_contacts_expiry = futureMillis(100);
   }
+  client->last_activity = getRTCClock()->getCurrentTime();
   if (packet->isRouteFlood() && client->out_path_len != OUT_PATH_UNKNOWN) {
     client->out_path_len = OUT_PATH_UNKNOWN;
-    room_dirty_contacts_expiry = futureMillis(5000);
+    if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(5000);
   }
 
   uint32_t now = getRTCClock()->getCurrentTimeUnique();
@@ -1849,6 +1853,16 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     uint32_t timestamp; memcpy(&timestamp, data, 4);
     uint8_t flags = data[4] >> 2;
     if (flags != TXT_TYPE_PLAIN && flags != TXT_TYPE_CLI_DATA && flags != TXT_TYPE_CLI_COMMAND) return;
+    if (!mesh::isValidUtf8TextAndPadding(&data[5], len - 5)) {
+      MESH_DEBUG_PRINTLN("onRoomPeerDataRecv: invalid text payload! (id prefix: %02X:%02X)",
+                         client->id.pub_key[0], client->id.pub_key[1]);
+      _err_flags |= ERR_EVENT_DIAG1;
+      return;
+    }
+    if (_room_reply_echo.matches(data, 5 + strnlen((const char *)&data[5], len - 5))) {
+      MESH_DEBUG_PRINTLN("onRoomPeerDataRecv: text is our own CLI reply");
+      return;
+    }
     if (!meshcore::remote_admin::isRemoteCommandTimestampValid(timestamp) ||
         timestamp < client->last_timestamp) return;
     bool retry = timestamp == client->last_timestamp;
@@ -1874,7 +1888,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     }
 
     client->last_timestamp = timestamp;
-    room_dirty_contacts_expiry = futureMillis(100);
+    if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(100);
     uint32_t now = getRTCClock()->getCurrentTimeUnique();
     client->last_activity = now;
     client->extra.room.push_failures = 0;
@@ -1915,6 +1929,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     if (text_len > 0) {
       if (now == timestamp) now++;
       memcpy(temp, &now, 4);
+      _room_reply_echo.note(temp, 5 + text_len);
       auto reply = createDatagram(room_id, PAYLOAD_TYPE_TXT_MSG, client->id, secret, temp, 5 + text_len);
       if (reply) {
         if (client->out_path_len == OUT_PATH_UNKNOWN)
@@ -1924,9 +1939,9 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     }
   } else if (type == PAYLOAD_TYPE_REQ && len >= 5) {
     uint32_t timestamp; memcpy(&timestamp, data, 4);
-    if (timestamp < client->last_timestamp) return;
-    client->last_timestamp = timestamp;
-    room_dirty_contacts_expiry = futureMillis(100);
+    if (timestamp < client->last_req_timestamp) return;
+    client->last_req_timestamp = timestamp;
+    if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(100);
     client->last_activity = getRTCClock()->getCurrentTime();
     client->extra.room.push_failures = 0;
     room_next_push = futureMillis(100);
@@ -1936,7 +1951,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
       else memcpy(&data[5], &since, 4);
       if (since && since != client->extra.room.sync_since) {
         client->extra.room.sync_since = since;
-        room_dirty_contacts_expiry = futureMillis(100);
+        if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(100);
       }
       client->extra.room.pending_ack = 0;
       if (client->out_path_len != OUT_PATH_UNKNOWN) {
