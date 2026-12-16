@@ -2,22 +2,26 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `feature/sync-upstream-main` (Upstream `v1.19.0` / `0ec90837` integration — [PR #4](https://github.com/BenBeg/MeshCore/pull/4) against `BenBeg/MeshCore:main`)
+Branch: `main` (synced with upstream `v1.19.0` / `0ec90837`; [PR #4](https://github.com/BenBeg/MeshCore/pull/4) merged)
 PR #1: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
 PR #2: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/2) (`432d3605c3609e3c7244e72ca35faafdeb17202f`)
 PR #3: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/3) (`d71e1763481a2d6af6bb23000044dec204cb1cf5`)
-PR #4: [open against `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/4) (`feature/sync-upstream-main`)
+PR #4: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/4) (`48689609f2ba9faf4b469d3f1f9c427acdc4ac76`)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
 ## Current checkpoint
 
-- **Upstream Sync (`feature/sync-upstream-main`, commit `4d524792`):**
+- **Multi-device `v1.19.0` Release Published (`main`, merge `48689609`):**
+  - Tag `repeater-v1.19.0-room-all-devices` built cleanly in [Build Repeater Firmwares #10](https://github.com/BenBeg/MeshCore/actions/runs/49845060171) (**109/109 jobs passed, `0` failed**, including `create-release`) and is published at [All Repeater Devices - Combined Repeater + Room Server v1.19.0](https://github.com/BenBeg/MeshCore/releases/tag/repeater-v1.19.0-room-all-devices) with **207 firmware assets** and full install/usage instructions for community testers.
+  - Post-merge `main` workflows passed: [PR Build Check #502](https://github.com/BenBeg/MeshCore/actions/runs/49844965309), [Run Unit Tests #262](https://github.com/BenBeg/MeshCore/actions/runs/49844965399), and [Build and deploy Docs site #10](https://github.com/BenBeg/MeshCore/actions/runs/49844965221).
+- **Upstream Sync & Room Hardening (`PR #4`, commits `4d524792` .. `083db6e1`):**
   - Merged `meshcore-dev/MeshCore:main` (`0ec90837`, `v1.19.0` + post-`v1.19.0` upstream commits; 690 commits ahead of old merge base `75b04ef0`) into the fork cleanly while preserving all combined Repeater + Room Server features, cross-platform storage hardening, pure helpers, and expanded unit tests.
-  - Propagated `-D ROOM_EXTRA_FS=1` across all newly added upstream `_repeater` targets (`12` additional repeater environments across `9` variant files), while keeping `wio-e5-mini_repeater` and `LilyGo_T3_STM32_repeater*` repeater-only due to 224–256 KiB flash constraints (with Room Server state/handlers cleanly gated under `#if defined(ROOM_EXTRA_FS)`).
-  - **[PR Build Check #496](https://github.com/BenBeg/MeshCore/actions/runs/49826443870) (`full_matrix=true`, commit `4d524792`):** **26/26 jobs passed (`0` failed)**, including `LilyGo_T3_STM32_repeater`, `LilyGo_T3_STM32_repeater_ina219`, `wio-e5-mini_repeater`, `SenseCap_Solar_repeater`, resource audits, and `Native unit tests` (`test_stack_usage_report.py` **2/2**, `pio test -e native` **162/162**, `pio test -e native_crypto` **16/16**, `pio test -e native_kiss_modem` **43/43**).
-  - **[PR Build Check #497](https://github.com/BenBeg/MeshCore/actions/runs/49826466763):** **5/5 jobs passed**; **[Run Unit Tests #258](https://github.com/BenBeg/MeshCore/actions/runs/49826466958):** passed.
-  - **[Build Repeater Firmwares #9](https://github.com/BenBeg/MeshCore/actions/runs/49826450116) (`workflow_dispatch`, commit `4d524792`):** **108/108 build and matrix jobs passed (`0` failed; `create-release` skipped as expected on non-tag dispatch)** across the full multi-device repeater matrix.
+  - Propagated `-D ROOM_EXTRA_FS=1` across all newly added upstream `_repeater` targets (`12` additional repeater environments across `9` variant files), while keeping `wio-e5-mini_repeater`, `LilyGo_T3_STM32_repeater`, and `LilyGo_T3_STM32_repeater_ina219` repeater-only due to `224–256 KiB` flash constraints (documented in `README.md` and `docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md`, with Room Server state/handlers cleanly gated under `#if defined(ROOM_EXTRA_FS)`).
+  - Hardened Room-path security (`083db6e1`): added `client->shared_login` skip in `ClientACL::saveAtomic`, added `_room_reply_echo` (`ReplyEchoGuard`) + `isValidUtf8TextAndPadding` + separate `last_req_timestamp` tracking in `MyMesh::onRoomPeerDataRecv`, kept Room read-only guests RAM-only via `shared_login`, and added `ReplyEchoGuard` tests in `test/test_room_auth_core/test_room_auth_core.cpp`.
+  - **[PR Build Check #500](https://github.com/BenBeg/MeshCore/actions/runs/49842386918) (`full_matrix=true`, commit `083db6e1`):** **26/26 jobs passed (`0` failed)**, including `LilyGo_T3_STM32_repeater`, `LilyGo_T3_STM32_repeater_ina219`, `wio-e5-mini_repeater`, `SenseCap_Solar_repeater`, resource audits, and `Native unit tests` (`test_stack_usage_report.py` **2/2**, `pio test -e native` **164/164**, `pio test -e native_crypto` **16/16**, `pio test -e native_kiss_modem` **43/43**).
+  - **[PR Build Check #501](https://github.com/BenBeg/MeshCore/actions/runs/49842414621):** **5/5 jobs passed**; **[Run Unit Tests #261](https://github.com/BenBeg/MeshCore/actions/runs/49842414596):** **207/207 succeeded**.
+  - **[Build Repeater Firmwares #9](https://github.com/BenBeg/MeshCore/actions/runs/49826450116) (`workflow_dispatch`, commit `4d524792`):** **108/108 build and matrix jobs passed (`0` failed; `create-release` skipped as expected on non-tag dispatch)**.
 - **Phase 2 (`feature/all-devices-repeater-room`, commit `8924ca38`) — Cross-platform Repeater + Room Server verified:**
   - Generalized `examples/simple_repeater/main.cpp` and `MyMesh.cpp` to support `ROOM_EXTRA_FS=1` on `nRF52840` (`SafeRoomExtraFS`, `0xD4000–0xED000`) and on `ESP32`, `RP2040`, and `STM32` (non-colliding `/room_*` files on the board filesystem with safe `formatSharedRoomFiles()` for `room.format confirm`).
   - Enabled `ROOM_EXTRA_FS=1` across 155 repeater environments (`87` variant files, including `nrf52840_s140_v6_extrafs.ld` / `v7_extrafs.ld` for nRF52840 boards).
@@ -72,7 +76,7 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. **Ready for PR #4 review/merge:** Await user approval before merging [PR #4](https://github.com/BenBeg/MeshCore/pull/4) into `BenBeg/MeshCore:main`.
+1. **Ready for community testing:** Share [All Repeater Devices - Combined Repeater + Room Server v1.19.0](https://github.com/BenBeg/MeshCore/releases/tag/repeater-v1.19.0-room-all-devices) (`207` firmware assets) with community collaborators across `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
 
 ## Key project documents
 
