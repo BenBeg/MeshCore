@@ -190,9 +190,3 @@ The upstream stock SenseCAP Solar Repeater build from the pinned-baseline job in
 | Configured ELF `.heap` section | 200,644 bytes |
 
 This is the stock baseline only. The combined fork and instrumented resource-audit image did not complete on that run because the shared USB Room settings compile error stopped those builds. Do not infer combined firmware headroom from this baseline; the current branch still needs a successful combined build and matching ELF/BIN report.
-
-## Remaining verification
-
-- Confirm official Android/iOS clients can retain both identities from one physical device and validate Room discovery/login/post synchronization over the air.
-- Execute the physical storage-recovery, reboot/persistence, and simultaneous Repeater/Room traffic scenarios in [THREE_DEVICE_LAB_PROTOCOL.md](./THREE_DEVICE_LAB_PROTOCOL.md) and [ROOM_STORAGE_FAILURE_INJECTION.md](./ROOM_STORAGE_FAILURE_INJECTION.md) only when explicitly authorized.
-- Verify the P1-Pro original-firmware backup and M5 BLE Companion image before any P1-Pro flash. Do not flash hardware, transmit RF, perform physical power-interruption tests, or merge PR #1 without explicit user approval.
