@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef MESHCORE_USE_REAL_CRYPTO
+// Continue past test/mocks so Utils.cpp gets the actual Crypto library.
+#include_next <AES.h>
+#else
 #include <stdint.h>
 #include <stddef.h>
 
@@ -11,3 +15,5 @@ public:
   void encryptBlock(uint8_t* output, const uint8_t* input) {}
   void decryptBlock(uint8_t* output, const uint8_t* input) {}
 };
+
+#endif

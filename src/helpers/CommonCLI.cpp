@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "CommonCLI.h"
+#include "helpers/RemoteAdminCore.h"
 #include "TxtDataHelpers.h"
 #include "AdvertDataHelpers.h"
 #include "TxtDataHelpers.h"
@@ -27,7 +28,17 @@ static bool isValidName(const char *n) {
   return true;
 }
 
+static File openPrefsRead(FILESYSTEM* fs, const char* path) {
+#if defined(RP2040_PLATFORM)
+  return fs->open(path, "r");
+#else
+  return fs->open(path);
+#endif
+}
+
 void CommonCLI::loadPrefs(FILESYSTEM* fs) {
+  if (!fs) return;
+
   if (fs->exists("/prefs.json")) {
 #if defined(RP2040_PLATFORM)
     File file = fs->open("/prefs.json", "r");
@@ -35,112 +46,132 @@ void CommonCLI::loadPrefs(FILESYSTEM* fs) {
     File file = fs->open("/prefs.json");
 #endif
     if (file) {
-      _prefs->loadSerial(file);   // new Serial prefs
+      _prefs->loadSerial(file);
       file.close();
     }
   } else if (fs->exists("/com_prefs")) {
-    loadPrefsInt(fs, "/com_prefs");
-    if (savePrefs(fs)) {  // save to new Serial prefs
-  //    fs->remove("/com_prefs");  // remove old
+    NodePrefs legacy;
+    if (loadPrefsInt(fs, "/com_prefs", legacy)) {
+      _prefs->copyValuesFrom(legacy);
+      (void)savePrefs(fs);  // migrate the legacy binary file to the normal JSON file
     }
   }
 }
 
-void CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename) {  // Legacy prefs loader
-#if defined(RP2040_PLATFORM)
-  File file = fs->open(filename, "r");
-#else
-  File file = fs->open(filename);
-#endif
-  if (file) {
-    uint8_t pad[8];
-
-    file.read((uint8_t *)&_prefs->airtime_factor, sizeof(_prefs->airtime_factor));    // 0
-    file.read((uint8_t *)&_prefs->node_name, sizeof(_prefs->node_name));              // 4
-    file.read(pad, 4);                                                                // 36
-    file.read((uint8_t *)&_prefs->node_lat, sizeof(_prefs->node_lat));                // 40
-    file.read((uint8_t *)&_prefs->node_lon, sizeof(_prefs->node_lon));                // 48
-    file.read((uint8_t *)&_prefs->password[0], sizeof(_prefs->password));             // 56
-    file.read((uint8_t *)&_prefs->freq, sizeof(_prefs->freq));                        // 72
-    file.read((uint8_t *)&_prefs->tx_power_dbm, sizeof(_prefs->tx_power_dbm));        // 76
-    file.read((uint8_t *)&_prefs->disable_fwd, sizeof(_prefs->disable_fwd));          // 77
-    file.read((uint8_t *)&_prefs->advert_interval, sizeof(_prefs->advert_interval));  // 78
-    file.read(pad, 1);                                                                // 79 : 1 byte unused (was rx_boosted_gain in v1.14.1, moved to end for upgrade compat)
-    file.read((uint8_t *)&_prefs->rx_delay_base, sizeof(_prefs->rx_delay_base));      // 80
-    file.read((uint8_t *)&_prefs->tx_delay_factor, sizeof(_prefs->tx_delay_factor));  // 84
-    file.read((uint8_t *)&_prefs->guest_password[0], sizeof(_prefs->guest_password)); // 88
-    file.read((uint8_t *)&_prefs->direct_tx_delay_factor, sizeof(_prefs->direct_tx_delay_factor)); // 104
-    file.read(pad, 4); // 108 : 4 bytes unused
-    file.read((uint8_t *)&_prefs->sf, sizeof(_prefs->sf));                                         // 112
-    file.read((uint8_t *)&_prefs->cr, sizeof(_prefs->cr));                                         // 113
-    file.read((uint8_t *)&_prefs->allow_read_only, sizeof(_prefs->allow_read_only));               // 114
-    file.read((uint8_t *)&_prefs->multi_acks, sizeof(_prefs->multi_acks));                         // 115
-    file.read((uint8_t *)&_prefs->bw, sizeof(_prefs->bw));                                         // 116
-    file.read((uint8_t *)&_prefs->agc_reset_interval, sizeof(_prefs->agc_reset_interval));         // 120
-    file.read((uint8_t *)&_prefs->path_hash_mode, sizeof(_prefs->path_hash_mode));                 // 121
-    file.read((uint8_t *)&_prefs->loop_detect, sizeof(_prefs->loop_detect));                       // 122
-    file.read(pad, 1);                                                                             // 123
-    file.read((uint8_t *)&_prefs->flood_max, sizeof(_prefs->flood_max));                           // 124
-    file.read((uint8_t *)&_prefs->flood_advert_interval, sizeof(_prefs->flood_advert_interval));   // 125
-    file.read((uint8_t *)&_prefs->interference_threshold, sizeof(_prefs->interference_threshold)); // 126
-    file.read((uint8_t *)&_prefs->bridge_enabled, sizeof(_prefs->bridge_enabled));                 // 127
-    file.read((uint8_t *)&_prefs->bridge_delay, sizeof(_prefs->bridge_delay));                     // 128
-    file.read((uint8_t *)&_prefs->bridge_pkt_src, sizeof(_prefs->bridge_pkt_src));                 // 130
-    file.read((uint8_t *)&_prefs->bridge_baud, sizeof(_prefs->bridge_baud));                       // 131
-    file.read((uint8_t *)&_prefs->bridge_channel, sizeof(_prefs->bridge_channel));                 // 135
-    file.read((uint8_t *)&_prefs->bridge_secret, sizeof(_prefs->bridge_secret));                   // 136
-    file.read((uint8_t *)&_prefs->powersaving_enabled, sizeof(_prefs->powersaving_enabled));       // 152
-    file.read(pad, 3);                                                                             // 153
-    file.read((uint8_t *)&_prefs->gps_enabled, sizeof(_prefs->gps_enabled));                       // 156
-    file.read((uint8_t *)&_prefs->gps_interval, sizeof(_prefs->gps_interval));                     // 157
-    file.read((uint8_t *)&_prefs->advert_loc_policy, sizeof (_prefs->advert_loc_policy));          // 161
-    file.read((uint8_t *)&_prefs->discovery_mod_timestamp, sizeof(_prefs->discovery_mod_timestamp)); // 162
-    file.read((uint8_t *)&_prefs->adc_multiplier, sizeof(_prefs->adc_multiplier));                 // 166
-    file.read((uint8_t *)_prefs->owner_info, sizeof(_prefs->owner_info));                          // 170
-    file.read((uint8_t *)&_prefs->rx_boosted_gain, sizeof(_prefs->rx_boosted_gain));               // 290
-    file.read((uint8_t *)&_prefs->flood_max_unscoped, sizeof(_prefs->flood_max_unscoped));         // 291
-    file.read((uint8_t *)&_prefs->flood_max_advert, sizeof(_prefs->flood_max_advert));             // 292
-    file.read((uint8_t *)&_prefs->radio_fem_rxgain, sizeof(_prefs->radio_fem_rxgain));             // 293
-    file.read((uint8_t *)&_prefs->cad_enabled, sizeof(_prefs->cad_enabled));                       // 294
-    // next: 295
-
-    // sanitise bad pref values
-    _prefs->rx_delay_base = constrain(_prefs->rx_delay_base, 0, 20.0f);
-    _prefs->tx_delay_factor = constrain(_prefs->tx_delay_factor, 0, 2.0f);
-    _prefs->direct_tx_delay_factor = constrain(_prefs->direct_tx_delay_factor, 0, 2.0f);
-    _prefs->airtime_factor = constrain(_prefs->airtime_factor, 0, 9.0f);
-    _prefs->freq = constrain(_prefs->freq, 150.0f, 2500.0f);
-    _prefs->bw = constrain(_prefs->bw, 7.8f, 500.0f);
-    _prefs->sf = constrain(_prefs->sf, 5, 12);
-    _prefs->cr = constrain(_prefs->cr, 5, 8);
-    _prefs->tx_power_dbm = constrain(_prefs->tx_power_dbm, -9, 30);
-    _prefs->multi_acks = constrain(_prefs->multi_acks, 0, 1);
-    _prefs->adc_multiplier = constrain(_prefs->adc_multiplier, 0.0f, 10.0f);
-    _prefs->path_hash_mode = constrain(_prefs->path_hash_mode, 0, 2);   // NOTE: mode 3 reserved for future
-
-    // sanitise bad bridge pref values
-    _prefs->bridge_enabled = constrain(_prefs->bridge_enabled, 0, 1);
-    _prefs->bridge_delay = constrain(_prefs->bridge_delay, 0, 10000);
-    _prefs->bridge_pkt_src = constrain(_prefs->bridge_pkt_src, 0, 1);
-    _prefs->bridge_baud = constrain(_prefs->bridge_baud, 9600, BRIDGE_MAX_BAUD);
-    _prefs->bridge_channel = constrain(_prefs->bridge_channel, 0, 14);
-
-    _prefs->powersaving_enabled = constrain(_prefs->powersaving_enabled, 0, 1);
-
-    _prefs->gps_enabled = constrain(_prefs->gps_enabled, 0, 1);
-    _prefs->advert_loc_policy = constrain(_prefs->advert_loc_policy, 0, 2);
-
-    // sanitise settings
-    _prefs->rx_boosted_gain = constrain(_prefs->rx_boosted_gain, 0, 1); // boolean
-    _prefs->radio_fem_rxgain = constrain(_prefs->radio_fem_rxgain, 0, 1); // boolean
-    _prefs->radio_fem_txgain = constrain(_prefs->radio_fem_txgain, 0, 1); // boolean
-    _prefs->cad_enabled = constrain(_prefs->cad_enabled, 0, 1); // boolean
-
+bool CommonCLI::loadPrefsInt(FILESYSTEM* fs, const char* filename, NodePrefs& target) {
+  File file = openPrefsRead(fs, filename);
+  if (!file) return false;
+  if (file.size() < 295) {
     file.close();
+    return false;
   }
+
+  uint8_t pad[8];
+  bool ok = true;
+  auto readExact = [&](void* dest, size_t len) {
+    if (!ok) return false;
+    size_t total = 0;
+    while (total < len) {
+      int count = file.read((uint8_t*)dest + total, len - total);
+      if (count <= 0) {
+        ok = false;
+        return false;
+      }
+      total += (size_t)count;
+    }
+    return true;
+  };
+
+  // Legacy binary layout (295 bytes). Read into a staged NodePrefs object and
+  // reject any short read before publishing or migrating the old file.
+  readExact(&target.airtime_factor, sizeof(target.airtime_factor));       // 0
+  readExact(target.node_name, sizeof(target.node_name));                  // 4
+  readExact(pad, 4);                                                       // 36
+  readExact(&target.node_lat, sizeof(target.node_lat));                   // 40
+  readExact(&target.node_lon, sizeof(target.node_lon));                   // 48
+  readExact(target.password, sizeof(target.password));                    // 56
+  readExact(&target.freq, sizeof(target.freq));                           // 72
+  readExact(&target.tx_power_dbm, sizeof(target.tx_power_dbm));            // 76
+  readExact(&target.disable_fwd, sizeof(target.disable_fwd));             // 77
+  readExact(&target.advert_interval, sizeof(target.advert_interval));     // 78
+  readExact(pad, 1);                                                       // 79
+  readExact(&target.rx_delay_base, sizeof(target.rx_delay_base));         // 80
+  readExact(&target.tx_delay_factor, sizeof(target.tx_delay_factor));     // 84
+  readExact(target.guest_password, sizeof(target.guest_password));        // 88
+  readExact(&target.direct_tx_delay_factor, sizeof(target.direct_tx_delay_factor)); // 104
+  readExact(pad, 4);                                                       // 108
+  readExact(&target.sf, sizeof(target.sf));                               // 112
+  readExact(&target.cr, sizeof(target.cr));                               // 113
+  readExact(&target.allow_read_only, sizeof(target.allow_read_only));     // 114
+  readExact(&target.multi_acks, sizeof(target.multi_acks));               // 115
+  readExact(&target.bw, sizeof(target.bw));                               // 116
+  readExact(&target.agc_reset_interval, sizeof(target.agc_reset_interval)); // 120
+  readExact(&target.path_hash_mode, sizeof(target.path_hash_mode));       // 121
+  readExact(&target.loop_detect, sizeof(target.loop_detect));             // 122
+  readExact(pad, 1);                                                       // 123
+  readExact(&target.flood_max, sizeof(target.flood_max));                 // 124
+  readExact(&target.flood_advert_interval, sizeof(target.flood_advert_interval)); // 125
+  readExact(&target.interference_threshold, sizeof(target.interference_threshold)); // 126
+  readExact(&target.bridge_enabled, sizeof(target.bridge_enabled));       // 127
+  readExact(&target.bridge_delay, sizeof(target.bridge_delay));           // 128
+  readExact(&target.bridge_pkt_src, sizeof(target.bridge_pkt_src));       // 130
+  readExact(&target.bridge_baud, sizeof(target.bridge_baud));             // 131
+  readExact(&target.bridge_channel, sizeof(target.bridge_channel));       // 135
+  readExact(target.bridge_secret, sizeof(target.bridge_secret));          // 136
+  readExact(&target.powersaving_enabled, sizeof(target.powersaving_enabled)); // 152
+  readExact(pad, 3);                                                       // 153
+  readExact(&target.gps_enabled, sizeof(target.gps_enabled));             // 156
+  readExact(&target.gps_interval, sizeof(target.gps_interval));           // 157
+  readExact(&target.advert_loc_policy, sizeof(target.advert_loc_policy)); // 161
+  readExact(&target.discovery_mod_timestamp, sizeof(target.discovery_mod_timestamp)); // 162
+  readExact(&target.adc_multiplier, sizeof(target.adc_multiplier));       // 166
+  readExact(target.owner_info, sizeof(target.owner_info));                // 170
+  readExact(&target.rx_boosted_gain, sizeof(target.rx_boosted_gain));     // 290
+  readExact(&target.flood_max_unscoped, sizeof(target.flood_max_unscoped)); // 291
+  readExact(&target.flood_max_advert, sizeof(target.flood_max_advert));   // 292
+  readExact(&target.radio_fem_rxgain, sizeof(target.radio_fem_rxgain));   // 293
+  readExact(&target.cad_enabled, sizeof(target.cad_enabled));             // 294
+  file.close();
+  if (!ok) return false;
+
+  // Enforce termination for fixed-width legacy string fields before exposing
+  // them to CLI formatting or C-string comparisons.
+  target.node_name[sizeof(target.node_name) - 1] = 0;
+  target.password[sizeof(target.password) - 1] = 0;
+  target.guest_password[sizeof(target.guest_password) - 1] = 0;
+  target.bridge_secret[sizeof(target.bridge_secret) - 1] = 0;
+  target.owner_info[sizeof(target.owner_info) - 1] = 0;
+
+  // Sanitize legacy values only after the complete record has been read.
+  target.rx_delay_base = constrain(target.rx_delay_base, 0, 20.0f);
+  target.tx_delay_factor = constrain(target.tx_delay_factor, 0, 2.0f);
+  target.direct_tx_delay_factor = constrain(target.direct_tx_delay_factor, 0, 2.0f);
+  target.airtime_factor = constrain(target.airtime_factor, 0, 9.0f);
+  target.freq = constrain(target.freq, 150.0f, 2500.0f);
+  target.bw = constrain(target.bw, 7.8f, 500.0f);
+  target.sf = constrain(target.sf, 5, 12);
+  target.cr = constrain(target.cr, 5, 8);
+  target.tx_power_dbm = constrain(target.tx_power_dbm, -9, 30);
+  target.multi_acks = constrain(target.multi_acks, 0, 1);
+  target.adc_multiplier = constrain(target.adc_multiplier, 0.0f, 10.0f);
+  target.path_hash_mode = constrain(target.path_hash_mode, 0, 2);
+  target.bridge_enabled = constrain(target.bridge_enabled, 0, 1);
+  target.bridge_delay = constrain(target.bridge_delay, 0, 10000);
+  target.bridge_pkt_src = constrain(target.bridge_pkt_src, 0, 1);
+  target.bridge_baud = constrain(target.bridge_baud, 9600, BRIDGE_MAX_BAUD);
+  target.bridge_channel = constrain(target.bridge_channel, 0, 14);
+  target.powersaving_enabled = constrain(target.powersaving_enabled, 0, 1);
+  target.gps_enabled = constrain(target.gps_enabled, 0, 1);
+  target.advert_loc_policy = constrain(target.advert_loc_policy, 0, 2);
+  target.rx_boosted_gain = constrain(target.rx_boosted_gain, 0, 1);
+  target.radio_fem_rxgain = constrain(target.radio_fem_rxgain, 0, 1);
+  target.radio_fem_txgain = constrain(target.radio_fem_txgain, 0, 1);
+  target.cad_enabled = constrain(target.cad_enabled, 0, 1);
+  return true;
 }
 
 bool CommonCLI::savePrefs(FILESYSTEM* fs) {
+  if (!fs) return false;
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   fs->remove("/prefs.json");
   File file = fs->open("/prefs.json", FILE_O_WRITE);
@@ -149,22 +180,23 @@ bool CommonCLI::savePrefs(FILESYSTEM* fs) {
 #else
   File file = fs->open("/prefs.json", "w", true);
 #endif
-  if (file) {
-    bool success = _prefs->saveSerial(file);
-    file.close();
-    return success;
-  }
-  return false;
+  if (!file) return false;
+
+  bool success = _prefs->saveSerial(file);
+  file.close();
+  return success;
 }
 
 #define MIN_LOCAL_ADVERT_INTERVAL   60
 
-void CommonCLI::savePrefs() {
-  if (_prefs->advert_interval * 2 < MIN_LOCAL_ADVERT_INTERVAL) {
-    _prefs->advert_interval = 0;  // turn it off, now that device has been manually configured
-  }
-  _callbacks->savePrefs();
+bool CommonCLI::savePrefsNow() {
+  if (!_callbacks->savePrefs()) return false;
   _prefs->clearDirty();
+  return true;
+}
+
+void CommonCLI::savePrefs() {
+  (void)savePrefsNow();
 }
 
 uint8_t CommonCLI::buildAdvertData(uint8_t node_type, uint8_t* app_data) {
@@ -181,6 +213,10 @@ uint8_t CommonCLI::buildAdvertData(uint8_t node_type, uint8_t* app_data) {
 }
 
 void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* reply) {
+    if (sender_timestamp != 0 && meshcore::remote_admin::isLocalConsoleOnlyCommand(command)) {
+      strcpy(reply, "Error: command is available only through local USB serial");
+      return;
+    }
     if (_prefs->getRadioPrefs()->handleCommand(command, sender_timestamp, reply)) {   // is a radio CLI command?
       if (_prefs->getRadioPrefs()->isDirty()) { savePrefs(); }
       return;
@@ -265,11 +301,23 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
         strcpy(reply, "Error, invalid params");
       }
     } else if (memcmp(command, "password ", 9) == 0) {
-      // change admin password
-      StrHelper::strncpy(_prefs->password, &command[9], sizeof(_prefs->password));
-      savePrefs();
-      sprintf(reply, "password now: ");
-      StrHelper::strncpy(&reply[14], _prefs->password, 160-15);   // echo back just to let admin know for sure!!
+      // Change the administrator password without ever returning credential material.
+      const char* value = &command[9];
+      bool valid = meshcore::remote_admin::isValidPassword(value, sizeof(_prefs->password));
+      if (!valid) {
+        strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
+      } else {
+        char previous[sizeof(_prefs->password)];
+        memcpy(previous, _prefs->password, sizeof(previous));
+        memset(_prefs->password, 0, sizeof(_prefs->password));
+        memcpy(_prefs->password, value, strlen(value));
+        if (savePrefsNow()) {
+          strcpy(reply, "Administrator password saved");
+        } else {
+          memcpy(_prefs->password, previous, sizeof(previous));
+          strcpy(reply, "Error: could not save preferences; previous password retained");
+        }
+      }
     } else if (memcmp(command, "clear stats", 11) == 0) {
       _callbacks->clearStats();
       strcpy(reply, "(OK - stats reset)");
@@ -436,29 +484,40 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
         strcpy(reply, "Can't find GPS");
       }
 #endif
-    } else if (memcmp(command, "powersaving on", 14) == 0) {
+    } else if (strcmp(command, "powersaving") == 0) {
+      strcpy(reply, _prefs->powersaving_enabled ? "on" : "off");
+    } else if (strncmp(command, "powersaving ", 12) == 0) {
+      uint8_t parsed = 0;
+      if (!meshcore::remote_admin::parseOnOff(&command[12], parsed)) {
+        strcpy(reply, "Error: use on or off");
+      } else if (parsed) {
+#if defined(NRF52_PLATFORM) || (defined(ESP32) && !defined(WITH_BRIDGE))
+        uint8_t previous = _prefs->powersaving_enabled;
+        _prefs->powersaving_enabled = 1;
+        if (savePrefsNow()) {
 #if defined(NRF52_PLATFORM)
-      _prefs->powersaving_enabled = 1;
-      savePrefs();
-      strcpy(reply, "on - Immediate effect");
-#elif defined(ESP32) && !defined(WITH_BRIDGE)
-      _prefs->powersaving_enabled = 1;
-      savePrefs();
-      strcpy(reply, "on - After 2 minutes");
-#elif defined(WITH_BRIDGE)
-      strcpy(reply, "Bridge not supported");
+          strcpy(reply, "on - Immediate effect");
 #else
-      strcpy(reply, "Board not supported");
+          strcpy(reply, "on - After 2 minutes");
 #endif
-    } else if (memcmp(command, "powersaving off", 15) == 0) {
-      _prefs->powersaving_enabled = 0;
-      savePrefs();
-      strcpy(reply, "off");
-    } else if (memcmp(command, "powersaving", 11) == 0) {
-      if (_prefs->powersaving_enabled) {
-        strcpy(reply, "on");
+        } else {
+          _prefs->powersaving_enabled = previous;
+          strcpy(reply, "Error: could not save preferences; previous value retained");
+        }
+#elif defined(WITH_BRIDGE)
+        strcpy(reply, "Bridge not supported");
+#else
+        strcpy(reply, "Board not supported");
+#endif
       } else {
-        strcpy(reply, "off");
+        uint8_t previous = _prefs->powersaving_enabled;
+        _prefs->powersaving_enabled = 0;
+        if (savePrefsNow()) {
+          strcpy(reply, "off");
+        } else {
+          _prefs->powersaving_enabled = previous;
+          strcpy(reply, "Error: could not save preferences; previous value retained");
+        }
       }
     } else if (memcmp(command, "log start", 9) == 0) {
       _callbacks->setLoggingOn(true);
@@ -487,33 +546,80 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
   const char* config = &command[4];
 
   if (memcmp(config, "allow.read.only ", 16) == 0) {
-    _prefs->allow_read_only = memcmp(&config[16], "on", 2) == 0;
-    savePrefs();
-    strcpy(reply, "OK");
+    uint8_t parsed = 0;
+    if (!meshcore::remote_admin::parseOnOff(&config[16], parsed)) {
+      strcpy(reply, "Error: use on or off");
+    } else {
+      uint8_t previous = _prefs->allow_read_only;
+      _prefs->allow_read_only = parsed;
+      if (savePrefsNow()) strcpy(reply, "OK");
+      else {
+        _prefs->allow_read_only = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
+    }
   } else if (memcmp(config, "flood.advert.interval ", 22) == 0) {
-    int hours = _atoi(&config[22]);
-    if ((hours > 0 && hours < 3) || (hours > 168)) {
+    uint32_t hours = 0;
+    if (!meshcore::remote_admin::parseUint32Strict(&config[22], hours) ||
+        (hours > 0 && hours < 3) || (hours > 168)) {
       strcpy(reply, "Error: interval range is 3-168 hours");
     } else {
+      uint8_t previous = _prefs->flood_advert_interval;
       _prefs->flood_advert_interval = (uint8_t)(hours);
-      _callbacks->updateFloodAdvertTimer();
-      savePrefs();
-      strcpy(reply, "OK");
+      if (savePrefsNow()) {
+        _callbacks->updateFloodAdvertTimer();
+        strcpy(reply, "OK");
+      } else {
+        _prefs->flood_advert_interval = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
+    }
+  } else if (memcmp(config, "powersaving ", 12) == 0) {
+    uint8_t parsed = 0;
+    if (!meshcore::remote_admin::parseOnOff(&config[12], parsed)) {
+      strcpy(reply, "Error: use on or off");
+    } else {
+      uint8_t previous = _prefs->powersaving_enabled;
+      _prefs->powersaving_enabled = parsed;
+      if (savePrefsNow()) {
+        strcpy(reply, "OK");
+      } else {
+        _prefs->powersaving_enabled = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
     }
   } else if (memcmp(config, "advert.interval ", 16) == 0) {
-    int mins = _atoi(&config[16]);
-    if ((mins > 0 && mins < MIN_LOCAL_ADVERT_INTERVAL) || (mins > 240)) {
+    uint32_t mins = 0;
+    if (!meshcore::remote_admin::parseUint32Strict(&config[16], mins) ||
+        (mins > 0 && mins < MIN_LOCAL_ADVERT_INTERVAL) || (mins > 240)) {
       sprintf(reply, "Error: interval range is %d-240 minutes", MIN_LOCAL_ADVERT_INTERVAL);
     } else {
+      uint8_t previous = _prefs->advert_interval;
       _prefs->advert_interval = (uint8_t)(mins / 2);
-      _callbacks->updateAdvertTimer();
-      savePrefs();
-      strcpy(reply, "OK");
+      if (savePrefsNow()) {
+        _callbacks->updateAdvertTimer();
+        strcpy(reply, "OK");
+      } else {
+        _prefs->advert_interval = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
     }
   } else if (memcmp(config, "guest.password ", 15) == 0) {
-    StrHelper::strncpy(_prefs->guest_password, &config[15], sizeof(_prefs->guest_password));
-    savePrefs();
-    strcpy(reply, "OK");
+    const char* value = &config[15];
+    bool valid = meshcore::remote_admin::isValidPassword(value, sizeof(_prefs->guest_password));
+    if (!valid) {
+      strcpy(reply, "Error: password must be 1-15 printable non-space ASCII characters");
+    } else {
+      char previous[sizeof(_prefs->guest_password)];
+      memcpy(previous, _prefs->guest_password, sizeof(previous));
+      memset(_prefs->guest_password, 0, sizeof(_prefs->guest_password));
+      memcpy(_prefs->guest_password, value, strlen(value));
+      if (savePrefsNow()) strcpy(reply, "OK");
+      else {
+        memcpy(_prefs->guest_password, previous, sizeof(previous));
+        strcpy(reply, "Error: could not save preferences; previous password retained");
+      }
+    }
   } else if (memcmp(config, "prv.key ", 8) == 0) {
     uint8_t prv_key[PRV_KEY_SIZE];
     bool success = mesh::Utils::fromHex(prv_key, PRV_KEY_SIZE, &config[8]);
@@ -536,9 +642,19 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       strcpy(reply, "Error, bad chars");
     }
   } else if (memcmp(config, "repeat ", 7) == 0) {
-    _prefs->disable_fwd = memcmp(&config[7], "off", 3) == 0;
-    savePrefs();
-    strcpy(reply, _prefs->disable_fwd ? "OK - repeat is now OFF" : "OK - repeat is now ON");
+    uint8_t parsed = 0;
+    if (!meshcore::remote_admin::parseOnOff(&config[7], parsed)) {
+      strcpy(reply, "Error: use on or off");
+    } else {
+      uint8_t previous = _prefs->disable_fwd;
+      _prefs->disable_fwd = parsed ? 0 : 1;
+      if (savePrefsNow()) {
+        strcpy(reply, _prefs->disable_fwd ? "OK - repeat is now OFF" : "OK - repeat is now ON");
+      } else {
+        _prefs->disable_fwd = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
+    }
   } else if (memcmp(config, "lat ", 4) == 0) {
     _prefs->node_lat = atof(&config[4]);
     savePrefs();
@@ -704,10 +820,13 @@ void CommonCLI::handleGetCmd(uint32_t sender_timestamp, char* command, char* rep
     sprintf(reply, "> %s", _prefs->allow_read_only ? "on" : "off");
   } else if (memcmp(config, "flood.advert.interval", 21) == 0) {
     sprintf(reply, "> %d", ((uint32_t) _prefs->flood_advert_interval));
+  } else if (memcmp(config, "powersaving", 11) == 0 && config[11] == 0) {
+    sprintf(reply, "> %s", _prefs->powersaving_enabled ? "on" : "off");
   } else if (memcmp(config, "advert.interval", 15) == 0) {
     sprintf(reply, "> %d", ((uint32_t) _prefs->advert_interval) * 2);
   } else if (memcmp(config, "guest.password", 14) == 0) {
-    sprintf(reply, "> %s", _prefs->guest_password);
+    // Never disclose credential material through remote administration.
+    sprintf(reply, "> %s", meshcore::remote_admin::credentialState(_prefs->guest_password));
   } else if (sender_timestamp == 0 && memcmp(config, "prv.key", 7) == 0) {  // from serial command line only
     uint8_t prv_key[PRV_KEY_SIZE];
     int len = _callbacks->getSelfId().writeTo(prv_key, PRV_KEY_SIZE);

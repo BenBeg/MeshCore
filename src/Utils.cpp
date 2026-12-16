@@ -1,4 +1,10 @@
 #include "Utils.h"
+
+// The dedicated native_crypto environment exercises the production
+// primitives. Other host suites retain the lightweight test mocks.
+#if defined(MESHCORE_NATIVE_REAL_CRYPTO)
+#define MESHCORE_USE_REAL_CRYPTO
+#endif
 #include <AES.h>
 #include <SHA256.h>
 
