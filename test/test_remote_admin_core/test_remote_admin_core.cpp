@@ -99,6 +99,11 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("get radio"), RoomCliCommand::SafeCommonReadOrOp);
   EXPECT_EQ(classifyRoomCliCommand("ver"), RoomCliCommand::SafeCommonReadOrOp);
   EXPECT_EQ(classifyRoomCliCommand("clock sync"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("time 1765840000"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("set lat 45.5"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("set lon -73.5"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("set advert.interval 60"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("set flood.advert.interval 24"), RoomCliCommand::SafeCommonReadOrOp);
   EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::SafeCommonReadOrOp);
 
   // Repeater-only mutators, secrets, or malformed commands must fail closed as Unknown.
@@ -111,7 +116,6 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("set name Node"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("set repeat off"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("set powersaving on"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set advert.interval 60"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("erase"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("room.format confirm"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("diag status"), RoomCliCommand::Unknown);

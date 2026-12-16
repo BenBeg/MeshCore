@@ -131,6 +131,15 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
   for (size_t i = 0; i < sizeof(safe_exact) / sizeof(safe_exact[0]); ++i) {
     if (strcmp(command, safe_exact[i]) == 0) return RoomCliCommand::SafeCommonReadOrOp;
   }
+  static const char* const safe_prefixes[] = {
+    "clock sync ", "time ", "set lat ", "set lon ",
+    "set advert.interval ", "set flood.advert.interval "
+  };
+  for (size_t i = 0; i < sizeof(safe_prefixes) / sizeof(safe_prefixes[0]); ++i) {
+    if (strncmp(command, safe_prefixes[i], strlen(safe_prefixes[i])) == 0) {
+      return RoomCliCommand::SafeCommonReadOrOp;
+    }
+  }
   return RoomCliCommand::Unknown;
 }
 
