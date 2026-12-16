@@ -434,20 +434,7 @@ Before any flash:
   - `C:\Dev\MeshCoreBackups\M5-A_20261214_230903\full-flash.bin` (4,194,304 B, SHA-256 `E67F322D2D288812FE74B4615CF9491AF51E8EF5D7BA2A0A4E571938E8C568F0`) + `meshtastic-config.yaml` (1,442 B).
   - `C:\Dev\MeshCoreBackups\M5-B_20261214_231609\full-flash.bin` (4,194,304 B, SHA-256 `97C2A60E89A4C921495D3133F477B589FCB1D6B7EFCEB564234716ADBDF289CD`) + `meshtastic-config.yaml` (1,466 B).
 
-### Physical status and next operator gate
-
-No physical or RF test result has been confirmed. User-reported M5 flash/boot progress is not independent verification of the target variant (`ThinkNode_M5_companion_radio_ble` vs USB-only companion). Confirm BLE discovery on both M5s using the vanilla BLE companion target before proceeding.
-
-Before any P1-Pro flash, verify the P1-Pro original-firmware recovery backup and the exact-head `BUILD-INFO.txt` target/payload SHA-256 from the latest CI run. Preserve the existing Repeater identity and programmed storage; never erase or format storage as a routine upgrade step.
-
-**Required ExtraFS initialization on previously flashed P1-Pro units:** when upgrading a device that previously ran Meshtastic or stock MeshCore Repeater, `0xD4000–0xED000` contains non-`0xFF` data, so `SafeRoomExtraFS` will fail closed (`WARNING: Room ExtraFS unavailable; Repeater will run without Room service`) while keeping the Repeater running. After flashing the combined firmware, connect over local USB serial (115200 8-N-1) and run `room.format confirm` followed by `reboot` to format **only** `RoomExtraFS` (`0xD4000–0xED000`) while preserving `InternalFS` (`_main.id`, `/prefs.json`, `/s_contacts`).
-
-After first combined boot with Room active, authenticate separately to both Repeater and Room identities and set distinct administrator/guest passwords. Keep the selected radio preset fixed at **910.525 MHz, 62.5 kHz, SF7, CR5** across devices and phases.
-
-Codex must not flash devices or transmit RF. Do not conduct physical power-interruption testing. Stop immediately on the recovery, identity, storage, power, or radio-profile conditions in Section 11.
-
-
-## 9. Windows one-click log collection
+## 13. Windows one-click log collection
 
 Use the companion utility in `tools/MeshCoreLabCapture/`. The GitHub Actions workflow publishes a self-contained Windows x64 executable as the artifact `MeshCoreLabCapture-win-x64`.
 
