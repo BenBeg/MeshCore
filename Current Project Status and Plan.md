@@ -2,18 +2,22 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `feature/sync-upstream-main` (Upstream `v1.19.0` / `0ec90837` integration PR against `main`)
+Branch: `feature/sync-upstream-main` (Upstream `v1.19.0` / `0ec90837` integration — [PR #4](https://github.com/BenBeg/MeshCore/pull/4) against `BenBeg/MeshCore:main`)
 PR #1: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
 PR #2: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/2) (`432d3605c3609e3c7244e72ca35faafdeb17202f`)
 PR #3: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/3) (`d71e1763481a2d6af6bb23000044dec204cb1cf5`)
+PR #4: [open against `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/4) (`feature/sync-upstream-main`)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
 ## Current checkpoint
 
-- **Upstream Sync (`feature/sync-upstream-main`):**
+- **Upstream Sync (`feature/sync-upstream-main`, commit `4d524792`):**
   - Merged `meshcore-dev/MeshCore:main` (`0ec90837`, `v1.19.0` + post-`v1.19.0` upstream commits; 690 commits ahead of old merge base `75b04ef0`) into the fork cleanly while preserving all combined Repeater + Room Server features, cross-platform storage hardening, pure helpers, and expanded unit tests.
-  - Propagated `-D ROOM_EXTRA_FS=1` across all newly added upstream `_repeater` targets (`12` additional repeater environments across `9` variant files).
+  - Propagated `-D ROOM_EXTRA_FS=1` across all newly added upstream `_repeater` targets (`12` additional repeater environments across `9` variant files), while keeping `wio-e5-mini_repeater` and `LilyGo_T3_STM32_repeater*` repeater-only due to 224–256 KiB flash constraints (with Room Server state/handlers cleanly gated under `#if defined(ROOM_EXTRA_FS)`).
+  - **[PR Build Check #496](https://github.com/BenBeg/MeshCore/actions/runs/49826443870) (`full_matrix=true`, commit `4d524792`):** **26/26 jobs passed (`0` failed)**, including `LilyGo_T3_STM32_repeater`, `LilyGo_T3_STM32_repeater_ina219`, `wio-e5-mini_repeater`, `SenseCap_Solar_repeater`, resource audits, and `Native unit tests` (`test_stack_usage_report.py` **2/2**, `pio test -e native` **162/162**, `pio test -e native_crypto` **16/16**, `pio test -e native_kiss_modem` **43/43**).
+  - **[PR Build Check #497](https://github.com/BenBeg/MeshCore/actions/runs/49826466763):** **5/5 jobs passed**; **[Run Unit Tests #258](https://github.com/BenBeg/MeshCore/actions/runs/49826466958):** passed.
+  - **[Build Repeater Firmwares #9](https://github.com/BenBeg/MeshCore/actions/runs/49826450116) (`workflow_dispatch`, commit `4d524792`):** **108/108 build and matrix jobs passed (`0` failed; `create-release` skipped as expected on non-tag dispatch)** across the full multi-device repeater matrix.
 - **Phase 2 (`feature/all-devices-repeater-room`, commit `8924ca38`) — Cross-platform Repeater + Room Server verified:**
   - Generalized `examples/simple_repeater/main.cpp` and `MyMesh.cpp` to support `ROOM_EXTRA_FS=1` on `nRF52840` (`SafeRoomExtraFS`, `0xD4000–0xED000`) and on `ESP32`, `RP2040`, and `STM32` (non-colliding `/room_*` files on the board filesystem with safe `formatSharedRoomFiles()` for `room.format confirm`).
   - Enabled `ROOM_EXTRA_FS=1` across 155 repeater environments (`87` variant files, including `nrf52840_s140_v6_extrafs.ld` / `v7_extrafs.ld` for nRF52840 boards).
@@ -68,8 +72,7 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. Verify full CI regression matrix (`PR Build Check`) and all-device Repeater builds (`Build Repeater Firmwares`) on `feature/sync-upstream-main`.
-2. Await user approval before merging the upstream sync PR into `BenBeg/MeshCore:main`.
+1. **Ready for PR #4 review/merge:** Await user approval before merging [PR #4](https://github.com/BenBeg/MeshCore/pull/4) into `BenBeg/MeshCore:main`.
 
 ## Key project documents
 
