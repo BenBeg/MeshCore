@@ -110,6 +110,7 @@ jobs:
             echo
             sha256sum m5-standard-artifact/*.bin m5-standard-artifact/*.elf
           } > m5-standard-artifact/BUILD-INFO.txt
+          cat m5-standard-artifact/BUILD-INFO.txt
 
       - name: Upload standard M5 companion firmware artifact
         if: matrix.environment == 'ThinkNode_M5_companion_radio_ble'
@@ -147,6 +148,7 @@ jobs:
             echo
             sha256sum m5-diagnostic-artifact/*.bin m5-diagnostic-artifact/*.elf
           } > m5-diagnostic-artifact/BUILD-INFO.txt
+          cat m5-diagnostic-artifact/BUILD-INFO.txt
 
       - name: Upload M5 diagnostic firmware artifact
         if: matrix.environment == 'ThinkNode_M5_companion_radio_ble_debug'
@@ -201,6 +203,7 @@ jobs:
             echo
             sha256sum m5-vanilla-artifact/*.bin m5-vanilla-artifact/*.elf
           } > m5-vanilla-artifact/BUILD-INFO.txt
+          cat m5-vanilla-artifact/BUILD-INFO.txt
 
       - name: Upload vanilla M5 companion firmware artifact
         uses: actions/upload-artifact@v4
@@ -290,6 +293,7 @@ jobs:
             echo
             sha256sum stock-p1-artifact/firmware.bin stock-p1-artifact/firmware.elf stock-p1-artifact/firmware.zip stock-p1-artifact/firmware.uf2
           } > stock-p1-artifact/BUILD-INFO.txt
+          cat stock-p1-artifact/BUILD-INFO.txt
 
       - name: Upload vanilla SenseCAP firmware artifact
         uses: actions/upload-artifact@v4
@@ -403,6 +407,7 @@ jobs:
             echo
             sha256sum combined-p1-artifact/firmware.bin combined-p1-artifact/firmware.elf combined-p1-artifact/firmware.zip combined-p1-artifact/firmware.uf2
           } > combined-p1-artifact/BUILD-INFO.txt
+          cat combined-p1-artifact/BUILD-INFO.txt
 
       - name: Upload combined SenseCAP firmware artifact
         uses: actions/upload-artifact@v4

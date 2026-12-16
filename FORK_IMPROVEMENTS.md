@@ -728,3 +728,13 @@ Windows build passed in Actions run [#48717836134](https://github.com/BenBeg/Mes
 - CommonCLI now uses the tested helpers for power-saving and read-only guest mode parsing, password validation and guest-password redaction.
 - Added native GoogleTest coverage for exact token parsing, password bounds/character rules and non-disclosing credential state.
 - Tests cover the shared helper layer; full Room handler identity isolation and save-failure rollback still require CI/code-path validation and the later device lab.
+
+
+## 2026-12-15 — Remote-admin matrix audit, dispatch hardening, and first-boot docs
+
+- Completed the full Repeater (`CommonCLI` + `CommonRadioPrefs` + `MyMesh`) and Room (`handleRoomCommand` + `onRoomPeerDataRecv`) remote-admin command/settings matrix in `docs/REMOTE_ADMIN_CONFIGURATION.md`.
+- Hardened `CommonCLI`: `powersaving [on|off]`, `set repeat on|off`, `set advert.interval`, and `set flood.advert.interval` now enforce exact `on`/`off` or strict unsigned integer validation (`parseUint32Strict`), persist via `savePrefsNow()`, and restore prior in-memory values if saving fails.
+- Hardened `RemoteAdminCore.h` and `MyMesh.cpp`: `isLocalConsoleOnlyCommand` skips leading spaces and enforces a word boundary on `room.post`; `stripCompanionPrefix` handles optional `XX|` prefixes consistently across Repeater and Room CLI handlers; `classifyRoomCliCommand` isolates Room commands so Repeater/unsupported commands fail closed as `Unknown Room command`; `handleRoomCommand` enforces strict `0–255` `setperm` parsing and `157`-byte status bounds; `onRoomPeerDataRecv` + `processRoomPostQueue` route equal-timestamp `TXT_TYPE_PLAIN` retries through retained-journal matching so a timestamp previously used by login/CLI cannot trigger a false ACK without a committed post.
+- Expanded `test_remote_admin_core` to 8 passing unit tests covering strict integer parsing, companion-prefix reflection, `room.post` word boundary, leading-space guard handling, and Room command isolation.
+- Documented source-verified first-boot, upgrade, fail-closed storage recovery, and mandatory Room credential separation in `docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md`, and added `BUILD-INFO.txt` stdout echo to `.github/workflows/pr-build-check.yml`.
+- Fresh exact-head CI is required after pushing these changes. No hardware has been flashed and no RF test has occurred.
