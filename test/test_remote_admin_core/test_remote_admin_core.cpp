@@ -91,9 +91,20 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("get status"), RoomCliCommand::GetStatus);
   EXPECT_EQ(classifyRoomCliCommand("status"), RoomCliCommand::GetStatus);
   EXPECT_EQ(classifyRoomCliCommand("setperm aabbccdd 3"), RoomCliCommand::SetPerm);
+  EXPECT_EQ(classifyRoomCliCommand("get public.key"), RoomCliCommand::GetPublicKey);
+  EXPECT_EQ(classifyRoomCliCommand("get role"), RoomCliCommand::GetRole);
+  EXPECT_EQ(classifyRoomCliCommand("get name"), RoomCliCommand::GetName);
+  EXPECT_EQ(classifyRoomCliCommand("advert"), RoomCliCommand::Advert);
+  EXPECT_EQ(classifyRoomCliCommand("advert.zerohop"), RoomCliCommand::AdvertZeroHop);
+  EXPECT_EQ(classifyRoomCliCommand("get radio"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("ver"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("clock sync"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::SafeCommonReadOrOp);
 
-  // Repeater-only or malformed commands must fail closed as Unknown.
+  // Repeater-only mutators, secrets, or malformed commands must fail closed as Unknown.
   EXPECT_EQ(classifyRoomCliCommand("room.postage"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("get prv.key"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("get acl"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("set radio 910.525,62.5,7,5"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("set freq 910.525"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("set prv.key 0123"), RoomCliCommand::Unknown);
@@ -102,7 +113,7 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("set powersaving on"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("set advert.interval 60"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("erase"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("room.format confirm"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand("diag status"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand(""), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand(NULL), RoomCliCommand::Unknown);

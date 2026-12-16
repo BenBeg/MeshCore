@@ -16,7 +16,13 @@ enum class RoomCliCommand : uint8_t {
   GetGuestPassword,
   GetAllowReadOnly,
   GetStatus,
-  SetPerm
+  SetPerm,
+  GetPublicKey,
+  GetRole,
+  GetName,
+  Advert,
+  AdvertZeroHop,
+  SafeCommonReadOrOp
 };
 
 inline const char* skipLeadingSpaces(const char* value) {
@@ -106,6 +112,25 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
   if (strcmp(command, "get allow.read.only") == 0) return RoomCliCommand::GetAllowReadOnly;
   if (strcmp(command, "get status") == 0 || strcmp(command, "status") == 0) return RoomCliCommand::GetStatus;
   if (strncmp(command, "setperm ", 8) == 0) return RoomCliCommand::SetPerm;
+  if (strcmp(command, "get public.key") == 0) return RoomCliCommand::GetPublicKey;
+  if (strcmp(command, "get role") == 0) return RoomCliCommand::GetRole;
+  if (strcmp(command, "get name") == 0) return RoomCliCommand::GetName;
+  if (strcmp(command, "advert") == 0) return RoomCliCommand::Advert;
+  if (strcmp(command, "advert.zerohop") == 0) return RoomCliCommand::AdvertZeroHop;
+
+  static const char* const safe_exact[] = {
+    "ver", "board", "power", "clock", "clock sync", "reboot",
+    "get radio", "get freq", "get tx", "get af", "get dutycycle",
+    "get int.thresh", "get cad", "get radio.rxgain", "get rxdelay",
+    "get agc.reset.interval", "get path.hash.mode", "get multi.acks",
+    "get txdelay", "get direct.txdelay",
+    "get lat", "get lon", "get owner.info", "get advert.interval",
+    "get flood.advert.interval", "get repeat", "get loop.detect",
+    "get powersaving", "get bootloader.ver"
+  };
+  for (size_t i = 0; i < sizeof(safe_exact) / sizeof(safe_exact[0]); ++i) {
+    if (strcmp(command, safe_exact[i]) == 0) return RoomCliCommand::SafeCommonReadOrOp;
+  }
   return RoomCliCommand::Unknown;
 }
 

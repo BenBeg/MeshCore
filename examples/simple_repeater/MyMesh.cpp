@@ -1438,9 +1438,7 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
         room_prefs.allow_read_only = parsed;
       }
       if (saveRoomSettings()) {
-        if (kind == RoomCliCommand::SetAdminPassword) strcpy(reply, "Room administrator password saved");
-        else if (kind == RoomCliCommand::SetGuestPassword) strcpy(reply, "Room guest password saved");
-        else strcpy(reply, "Room read-only guest access saved");
+        strcpy(reply, "OK");
       } else {
         room_prefs.copyValuesFrom(previous);
         strcpy(reply, "ERR Room settings save failed; previous values retained");
@@ -1480,6 +1478,27 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       } else strcpy(reply, "Err - invalid params");
       return;
     }
+    case RoomCliCommand::GetPublicKey:
+      strcpy(reply, "> ");
+      mesh::Utils::toHex(&reply[2], room_id.pub_key, PUB_KEY_SIZE);
+      return;
+    case RoomCliCommand::GetRole:
+      strcpy(reply, "> room_server");
+      return;
+    case RoomCliCommand::GetName:
+      snprintf(reply, 157, "> %s Room", _prefs.node_name);
+      return;
+    case RoomCliCommand::Advert:
+      sendRoomSelfAdvertisement(1500, true);
+      strcpy(reply, "OK - Advert sent");
+      return;
+    case RoomCliCommand::AdvertZeroHop:
+      sendRoomSelfAdvertisement(1500, false);
+      strcpy(reply, "OK - zerohop advert sent");
+      return;
+    case RoomCliCommand::SafeCommonReadOrOp:
+      _cli.handleCommand(timestamp, command, reply);
+      return;
     case RoomCliCommand::Unknown:
     default:
       // Room identity commands must never fall through to the Repeater CommonCLI:

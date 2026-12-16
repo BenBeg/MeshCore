@@ -82,15 +82,19 @@ Authenticated remote access requires `client->isAdmin()` on `/room_contacts` and
 
 | Command | Remote Admin | Local USB | Validation & Persistence | Secrets in Reply | Notes |
 |---|---|---|---|---|---|
-| `password <new>` | Write | N/A | 1–15 printable non-space ASCII (`roomPasswordIsValid`); `saveRoomSettings()` (`.tmp` verify + `.bak` + final verify), rolls back `room_prefs` on failure | Never | Changes Room admin password only |
-| `set guest.password <pw\|none>` | Write | N/A | `none` clears; otherwise 1–15 printable non-space ASCII; `saveRoomSettings()` with rollback | Never | Changes Room guest password only; unset password never matches empty login |
+| `password <new>` | Write | Write (if local) | 1–15 printable non-space ASCII (`roomPasswordIsValid`); `saveRoomSettings()` (`.tmp` verify + `.bak` + final verify), rolls back `room_prefs` on failure; replies `OK` | Never | Changes Room admin password only |
+| `set guest.password <pw\|none>` | Write | N/A | `none` clears; otherwise 1–15 printable non-space ASCII; `saveRoomSettings()` with rollback; replies `OK` | Never | Changes Room guest password only; unset password never matches empty login |
 | `get guest.password` | Read | N/A | Reports `> configured` or `> not set` (`credentialState`) | Redacted | Never reveals Room guest password |
-| `set allow.read.only on\|off` | Write | N/A | Exact `on` / `off` (`parseOnOff`); `saveRoomSettings()` with rollback | None | Controls unauthenticated read-only Room login (`PERM_ACL_GUEST`) |
+| `set allow.read.only on\|off` | Write | N/A | Exact `on` / `off` (`parseOnOff`); `saveRoomSettings()` with rollback; replies `OK` | None | Controls unauthenticated read-only Room login (`PERM_ACL_GUEST`) |
 | `get allow.read.only` | Read | N/A | Reports `> on` or `> off` | None | |
 | `get status` / `status` | Read | N/A | Reports Room ready/disabled, settings ready/unavailable, admin/guest `configured`\|`not set`, read-only `on`\|`off` | Redacted | Safe summary |
+| `get name`, `get public.key`, `get role` | Read | N/A | Returns `> <node_name> Room`, Room hex public key, `> room_server` | Public only | Supports app Refresh |
+| `get radio`, `get freq`, `get tx`, `get af`, `get dutycycle`, `get int.thresh`, `get cad`, `get radio.rxgain`, `get rxdelay`, `get agc.reset.interval`, `get path.hash.mode`, `get multi.acks`, `get txdelay`, `get direct.txdelay`, `get lat`, `get lon`, `get owner.info`, `get advert.interval`, `get flood.advert.interval`, `get repeat`, `get loop.detect`, `get powersaving`, `get bootloader.ver`, `ver`, `board`, `power`, `clock` | Read | N/A | Read-only queries delegated to `CommonCLI` | None | Supports app Remote Management Refresh without mutating Repeater state |
+| `advert`, `advert.zerohop` | Op | N/A | Sends Room flood / zero-hop advert via `sendRoomSelfAdvertisement` | None | Room identity only |
+| `clock sync`, `reboot` | Op | N/A | Syncs shared RTC / reboots device | None | Authenticated Room Admin only |
 | `setperm <hex> <perms>` | Write | N/A | Hex pubkey + strict uint `0–255` (`parseUint32Strict`); updates `room_acl` (`room_dirty_contacts_expiry`) | None | Separate from Repeater ACL |
 | `room.post <msg>` | Write (Admin) | Via Repeater CLI | Word-boundary checked (`room.post` + space); queued into `room_pending_posts`, committed & verified in `roomLoop()` | None | Non-admin read/write clients post via `TXT_TYPE_PLAIN` |
-| Any other command (incl. `set radio`, `set freq`, `set prv.key`, `set name`, `erase`, `reboot`, `diag`) | **Rejected** | N/A | Fails closed with `Unknown Room command` (`RoomCliCommand::Unknown`) | None | Never falls through to Repeater `CommonCLI` |
+| Any other command (incl. all `set ...` Repeater mutators, `tempradio`, `get prv.key`, `get acl`, `erase`, `room.format`, `diag`) | **Rejected** | N/A | Fails closed with `Unknown Room command` (`RoomCliCommand::Unknown`) | None | Never falls through to Repeater `CommonCLI` |
 
 ### Room binary requests & plain post durability
 - `PAYLOAD_TYPE_REQ` (`handleRoomRequest`): `0x01` stats, `0x03` telemetry (external sensor mask zeroed for `PERM_ACL_GUEST`), `0x05` admin-only access list (`sender->isAdmin()`), `0x02` direct keep-alive/sync (`sync_since` update).
