@@ -2,9 +2,9 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `main` (Phase 2 merged via PR #2)
+Branch: `feature/multi-device-hardening-tests` (Phase 2.5 hardening & test expansion ahead of `main`)
 PR #1: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
-PR #2: [all-device Repeater + Room Server](https://github.com/BenBeg/MeshCore/pull/2)
+PR #2: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/2) (`432d3605c3609e3c7244e72ca35faafdeb17202f`)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
@@ -15,7 +15,13 @@ PR #2: [all-device Repeater + Room Server](https://github.com/BenBeg/MeshCore/pu
   - Enabled `ROOM_EXTRA_FS=1` across 155 repeater environments (`87` variant files, including `nrf52840_s140_v6_extrafs.ld` / `v7_extrafs.ld` for nRF52840 boards).
   - **[PR Build Check #482](https://github.com/BenBeg/MeshCore/actions/runs/49789678189):** **21/21 jobs passed** (all native/Python unit tests + `ESP32`, `ESP32-C6`, `RP2040`, `STM32`, and `nRF52840` matrix builds).
   - **[Build Repeater Firmwares #4](https://github.com/BenBeg/MeshCore/actions/runs/49789681761):** **100/100 jobs passed** (`99/99` Repeater device targets + matrix generator, **0 failures**).
-- **Published SenseCAP P1-Pro Release:** [sensecap-p1-pro-repeater-room-v1.18.0](https://github.com/BenBeg/MeshCore/releases/tag/sensecap-p1-pro-repeater-room-v1.18.0) on `main`.
+- **Multi-device release published (`main`):**
+  - Tag `repeater-v1.18.0-room-all-devices` built cleanly in [Build Repeater Firmwares #5](https://github.com/BenBeg/MeshCore/actions/runs/49798011770) (`success`) and is published at [All Repeater Devices — Combined Repeater + Room Server v1.18.0](https://github.com/BenBeg/MeshCore/releases/tag/repeater-v1.18.0-room-all-devices) with **193 firmware assets**.
+- **Phase 2.5 hardening (`feature/multi-device-hardening-tests`):**
+  - Fixed shared-FS `room.format confirm` cleanup list (`kSharedRoomStorageFiles` / `clearSharedRoomFiles()` in `RoomFsMountCore.h` matching exact production `/room_prefs.*`, `/room_contacts*`, `/room_posts.a`/`.b` files) and guarded `MyMesh::formatFileSystem()` on STM32 (`_room_fs != _fs`).
+  - Extracted pure-logic `src/helpers/ClockFloorCore.h` (`isValidRecord`, `computeRestoredEpoch` with `UINT32_MAX` saturation, `shouldPersistFloor`) and `RemoteAdminCore.h` interval validators (`parseLocalAdvertIntervalMinutes`, `parseFloodAdvertIntervalHours`).
+  - Added boundary, error-handling, and business-logic tests (`test_clock_floor_core`, `test_room_fs_mount_core`, and expanded `test_remote_admin_core`).
+  - Updated `README.md` and `docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md` with clear per-platform instructions for testers outside SenseCAP P1-Pro.
 - **Test audit verified:** All active tests in [PR Build Check #470](https://github.com/BenBeg/MeshCore/actions/runs/49734170062) (`0ec24f66`) are genuine and passing (`test_stack_usage_report.py` **2/2**, `native` **150/150**, `native_crypto` **16/16**, `native_kiss_modem` **8/8**; only upstream `test_companion_node_prefs` is `#if 0` disabled upstream).
 - **One-shot all-device firmware builds dispatched on `main` (for extended testing):**
   - [Build Repeater Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736066671)
@@ -58,8 +64,8 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. Merge PR #2 into `BenBeg/MeshCore:main` and tag `repeater-v1.18.0-room-all-devices` so `Build Repeater Firmwares` generates the multi-device GitHub Release with all 99 Repeater firmware packages attached.
-2. Monitor extended community testing feedback across `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
+1. Await user direction for opening and merging the Phase 2.5 hardening PR (`feature/multi-device-hardening-tests` -> `BenBeg/MeshCore:main`) and refreshing multi-device release binaries if desired.
+2. Monitor extended community hardware testing across non-SenseCAP `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
 
 ## Key project documents
 

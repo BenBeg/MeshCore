@@ -14,10 +14,17 @@ TEST(RemoteAdminCore, ParsesOnlyExactOnOffTokens) {
 }
 
 TEST(RemoteAdminCore, ValidatesPasswordStorageAndPrintableAscii) {
-  EXPECT_TRUE(meshcore::remote_admin::isValidPassword("a", 16));
+  EXPECT_TRUE(meshcore::remote_admin::isValidPassword("!", 16));
+  EXPECT_TRUE(meshcore::remote_admin::isValidPassword("~", 16));
   EXPECT_TRUE(meshcore::remote_admin::isValidPassword("123456789012345", 16));
+  EXPECT_FALSE(meshcore::remote_admin::isValidPassword("a", 0));
+  EXPECT_FALSE(meshcore::remote_admin::isValidPassword("a", 1));
   EXPECT_FALSE(meshcore::remote_admin::isValidPassword("", 16));
   EXPECT_FALSE(meshcore::remote_admin::isValidPassword("1234567890123456", 16));
+  EXPECT_FALSE(meshcore::remote_admin::isValidPassword(" ", 16));
+  EXPECT_FALSE(meshcore::remote_admin::isValidPassword("\x1F", 16));
+  EXPECT_FALSE(meshcore::remote_admin::isValidPassword("\x7F", 16));
+  EXPECT_FALSE(meshcore::remote_admin::isValidPassword("\x80", 16));
   EXPECT_FALSE(meshcore::remote_admin::isValidPassword("has space", 16));
   EXPECT_FALSE(meshcore::remote_admin::isValidPassword("tab\tvalue", 16));
   EXPECT_FALSE(meshcore::remote_admin::isValidPassword("line\nfeed", 16));
@@ -53,12 +60,57 @@ TEST(RemoteAdminCore, ParsesStrictUnsignedIntegers) {
   EXPECT_EQ(value, 0U);
   EXPECT_TRUE(meshcore::remote_admin::parseUint32Strict("120", value));
   EXPECT_EQ(value, 120U);
+  EXPECT_TRUE(meshcore::remote_admin::parseUint32Strict("4294967295", value));
+  EXPECT_EQ(value, 4294967295U);
   EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("", value));
   EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("-5", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("+42", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict(" 42", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("42 ", value));
   EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("60abc", value));
   EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("abc", value));
   EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("4294967296", value));
   EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict(NULL, value));
+}
+
+TEST(RemoteAdminCore, ValidatesAdvertIntervalBoundaries) {
+  uint8_t half_mins = 99;
+  EXPECT_TRUE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("0", half_mins));
+  EXPECT_EQ(half_mins, 0U);
+  EXPECT_TRUE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("60", half_mins));
+  EXPECT_EQ(half_mins, 30U);
+  EXPECT_TRUE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("61", half_mins));
+  EXPECT_EQ(half_mins, 30U);
+  EXPECT_TRUE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("240", half_mins));
+  EXPECT_EQ(half_mins, 120U);
+
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("1", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("59", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("241", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("4294967295", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("4294967296", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("-1", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("60m", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes("", half_mins));
+  EXPECT_FALSE(meshcore::remote_admin::parseLocalAdvertIntervalMinutes(NULL, half_mins));
+
+  uint8_t hours = 99;
+  EXPECT_TRUE(meshcore::remote_admin::parseFloodAdvertIntervalHours("0", hours));
+  EXPECT_EQ(hours, 0U);
+  EXPECT_TRUE(meshcore::remote_admin::parseFloodAdvertIntervalHours("3", hours));
+  EXPECT_EQ(hours, 3U);
+  EXPECT_TRUE(meshcore::remote_admin::parseFloodAdvertIntervalHours("168", hours));
+  EXPECT_EQ(hours, 168U);
+
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("1", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("2", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("169", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("256", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("4294967295", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("-1", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("24h", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours("", hours));
+  EXPECT_FALSE(meshcore::remote_admin::parseFloodAdvertIntervalHours(NULL, hours));
 }
 
 TEST(RemoteAdminCore, StripsAndReflectsCompanionPrefix) {
@@ -134,10 +186,19 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
 }
 
 TEST(RemoteAdminCore, ValidatesNodeNameBoundsAndForbiddenChars) {
+  EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("A", 32));
   EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("BP1 Room", 32));
+  EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("1234567890123456789012345678901", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("A", 0));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("A", 1));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("", 32));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad[Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad]Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad\\Name", 32));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad:Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad,Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad?Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad*Name", 32));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("12345678901234567890123456789012", 32));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName(NULL, 32));
 }

@@ -65,6 +65,22 @@ inline bool parseUint32Strict(const char* value, uint32_t& result) {
   return true;
 }
 
+inline bool parseLocalAdvertIntervalMinutes(const char* value, uint8_t& encoded_half_mins) {
+  uint32_t mins = 0;
+  if (!parseUint32Strict(value, mins)) return false;
+  if ((mins > 0 && mins < 60U) || mins > 240U) return false;
+  encoded_half_mins = static_cast<uint8_t>(mins / 2U);
+  return true;
+}
+
+inline bool parseFloodAdvertIntervalHours(const char* value, uint8_t& hours_out) {
+  uint32_t hours = 0;
+  if (!parseUint32Strict(value, hours)) return false;
+  if ((hours > 0 && hours < 3U) || hours > 168U) return false;
+  hours_out = static_cast<uint8_t>(hours);
+  return true;
+}
+
 inline bool isValidPassword(const char* value, size_t capacity) {
   if (!value || capacity < 2) return false;
   size_t length = strlen(value);

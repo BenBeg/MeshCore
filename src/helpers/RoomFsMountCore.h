@@ -39,3 +39,27 @@ bool identitySaveAndVerify(const Identity& candidate, Identity& verified,
   verified = readback;
   return true;
 }
+
+// Exact production Room files created on shared filesystems (ESP32, RP2040, STM32).
+// Clearing only these files preserves Repeater identity, prefs, contacts, and regions.
+static const char* const kSharedRoomStorageFiles[] = {
+  "/room_prefs.json",
+  "/room_prefs.bak",
+  "/room_prefs.tmp",
+  "/room_contacts",
+  "/room_contacts.0",
+  "/room_contacts.1",
+  "/room_posts.a",
+  "/room_posts.b"
+};
+
+template <typename ExistsFn, typename RemoveFn>
+bool clearSharedRoomFiles(ExistsFn exists_fn, RemoveFn remove_fn) {
+  for (size_t i = 0; i < sizeof(kSharedRoomStorageFiles) / sizeof(kSharedRoomStorageFiles[0]); ++i) {
+    const char* path = kSharedRoomStorageFiles[i];
+    if (exists_fn(path) && !remove_fn(path)) {
+      return false;
+    }
+  }
+  return true;
+}
