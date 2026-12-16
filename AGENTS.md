@@ -1,4 +1,4 @@
-# Repository instructions for Codex
+# Repository instructions for Coding Agent (CODEX, Antigravity etc.)
 
 Before making changes, read `Current Project Status and Plan.md` in full. It contains the project mission, current state, hardware context, user authorization boundaries, test plan and required next actions.
 
