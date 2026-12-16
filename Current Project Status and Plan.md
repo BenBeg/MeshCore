@@ -2,14 +2,18 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `feature/multi-device-hardening-tests` (Phase 2.5 hardening & test expansion ahead of `main`)
+Branch: `feature/sync-upstream-main` (Upstream `v1.19.0` / `0ec90837` integration PR against `main`)
 PR #1: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
 PR #2: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/2) (`432d3605c3609e3c7244e72ca35faafdeb17202f`)
+PR #3: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/3) (`d71e1763481a2d6af6bb23000044dec204cb1cf5`)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
 ## Current checkpoint
 
+- **Upstream Sync (`feature/sync-upstream-main`):**
+  - Merged `meshcore-dev/MeshCore:main` (`0ec90837`, `v1.19.0` + post-`v1.19.0` upstream commits; 690 commits ahead of old merge base `75b04ef0`) into the fork cleanly while preserving all combined Repeater + Room Server features, cross-platform storage hardening, pure helpers, and expanded unit tests.
+  - Propagated `-D ROOM_EXTRA_FS=1` across all newly added upstream `_repeater` targets (`12` additional repeater environments across `9` variant files).
 - **Phase 2 (`feature/all-devices-repeater-room`, commit `8924ca38`) — Cross-platform Repeater + Room Server verified:**
   - Generalized `examples/simple_repeater/main.cpp` and `MyMesh.cpp` to support `ROOM_EXTRA_FS=1` on `nRF52840` (`SafeRoomExtraFS`, `0xD4000–0xED000`) and on `ESP32`, `RP2040`, and `STM32` (non-colliding `/room_*` files on the board filesystem with safe `formatSharedRoomFiles()` for `room.format confirm`).
   - Enabled `ROOM_EXTRA_FS=1` across 155 repeater environments (`87` variant files, including `nrf52840_s140_v6_extrafs.ld` / `v7_extrafs.ld` for nRF52840 boards).
@@ -64,8 +68,8 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. Await user direction for opening and merging the Phase 2.5 hardening PR (`feature/multi-device-hardening-tests` -> `BenBeg/MeshCore:main`) and refreshing multi-device release binaries if desired.
-2. Monitor extended community hardware testing across non-SenseCAP `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
+1. Verify full CI regression matrix (`PR Build Check`) and all-device Repeater builds (`Build Repeater Firmwares`) on `feature/sync-upstream-main`.
+2. Await user approval before merging the upstream sync PR into `BenBeg/MeshCore:main`.
 
 ## Key project documents
 

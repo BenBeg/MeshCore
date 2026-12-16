@@ -155,7 +155,7 @@ bool ClientACL::save(FILESYSTEM* fs, bool (*filter)(ClientInfo*)) {
   bool success = true;
   for (int i = 0; i < num_clients; i++) {
     auto c = &clients[i];
-    if (c->permissions == 0 || (filter && !filter(c))) continue;    // skip deleted entries, or by filter function
+    if (c->permissions == 0 || c->shared_login || (filter && !filter(c))) continue;    // skip deleted/transient entries, or by filter function
 
     success = (file.write(c->id.pub_key, 32) == 32);
     success = success && (file.write((uint8_t *) &c->permissions, 1) == 1);
@@ -416,22 +416,33 @@ ClientInfo* ClientACL::getClient(const uint8_t* pubkey, int key_len) {
   return NULL;  // not found
 }
 
-ClientInfo* ClientACL::putClient(const mesh::Identity& id, uint8_t init_perms) {
+ClientInfo* ClientACL::putClient(const mesh::Identity& id, uint8_t init_perms, bool shared_login) {
+  uint32_t min_time = 0xFFFFFFFF, min_unsaved_time = 0xFFFFFFFF;
+  ClientInfo* oldest = NULL;
+  ClientInfo* oldest_unsaved = NULL;
   for (int i = 0; i < num_clients; i++) {
     if (id.matches(clients[i].id)) return &clients[i];  // already known
+    if (clients[i].isAdmin()) continue;
+    if ((clients[i].permissions == 0 || clients[i].shared_login) && clients[i].last_activity < min_unsaved_time) {
+      oldest_unsaved = &clients[i];
+      min_unsaved_time = oldest_unsaved->last_activity;
+    }
+    if (clients[i].last_activity < min_time) {
+      oldest = &clients[i];
+      min_time = oldest->last_activity;
+    }
   }
 
   ClientInfo* c;
   if (num_clients < MAX_CLIENTS) {
     c = &clients[num_clients++];
   } else {
-    int oldest_idx = clientACLFindEvictionCandidate(clients, num_clients,
-        PERM_ACL_ROLE_MASK, PERM_ACL_ADMIN);
-    if (oldest_idx < 0) return NULL;  // Never evict an administrator.
-    c = &clients[oldest_idx];
+    c = oldest_unsaved ? oldest_unsaved : (shared_login ? NULL : oldest);  // evict unsaved entries first, shared logins never evict saved ones
+    if (c == NULL) return NULL; // every entry is an admin (or saved), so don't evict
   }
   memset(c, 0, sizeof(*c));
   c->permissions = init_perms;
+  c->shared_login = shared_login;
   c->id = id;
   c->out_path_len = OUT_PATH_UNKNOWN;
   return c;
@@ -457,6 +468,7 @@ bool ClientACL::applyPermissions(const mesh::LocalIdentity& self_id, const uint8
     if (!c) return false;
 
     c->permissions = perms;  // update their permissions
+    c->shared_login = false;
     self_id.calcSharedSecret(c->shared_secret, pubkey);
   }
   return true;
