@@ -1,6 +1,6 @@
 # SenseCAP Solar Repeater + Room Server Integration
 
-> **Current status & CI checkpoint:** see [CODEX_HANDOFF.md](../CODEX_HANDOFF.md) for the live branch head, PR #1 status, and latest CI run summary. Hardware flashing and physical RF testing remain separate operator-run gates.
+> **Current status & CI checkpoint:** see [Current Project Status and Plan.md](../Current%20Project%20Status%20and%20Plan.md) for the live branch head, PR #1 status, and latest CI run summary. Hardware flashing and physical RF testing remain separate operator-run gates.
 
 
 **Bench protocol:** see [Three-Device Lab Protocol](./THREE_DEVICE_LAB_PROTOCOL.md) for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.

@@ -1,6 +1,6 @@
 # Repository instructions for Codex
 
-Before making changes, read CODEX_HANDOFF.md in full. It contains the project mission, current state, hardware context, user authorization boundaries, test plan and required next actions.
+Before making changes, read `Current Project Status and Plan.md` in full. It contains the project mission, current state, hardware context, user authorization boundaries, test plan and required next actions.
 
 Also read FORK_IMPROVEMENTS.md, docs/THREE_DEVICE_LAB_PROTOCOL.md and .github/workflows/pr-build-check.yml before planning work.
 
