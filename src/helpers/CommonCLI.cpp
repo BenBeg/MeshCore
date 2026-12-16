@@ -484,29 +484,40 @@ void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* re
         strcpy(reply, "Can't find GPS");
       }
 #endif
-    } else if (memcmp(command, "powersaving on", 14) == 0) {
+    } else if (strcmp(command, "powersaving") == 0) {
+      strcpy(reply, _prefs->powersaving_enabled ? "on" : "off");
+    } else if (strncmp(command, "powersaving ", 12) == 0) {
+      uint8_t parsed = 0;
+      if (!meshcore::remote_admin::parseOnOff(&command[12], parsed)) {
+        strcpy(reply, "Error: use on or off");
+      } else if (parsed) {
+#if defined(NRF52_PLATFORM) || (defined(ESP32) && !defined(WITH_BRIDGE))
+        uint8_t previous = _prefs->powersaving_enabled;
+        _prefs->powersaving_enabled = 1;
+        if (savePrefsNow()) {
 #if defined(NRF52_PLATFORM)
-      _prefs->powersaving_enabled = 1;
-      savePrefs();
-      strcpy(reply, "on - Immediate effect");
-#elif defined(ESP32) && !defined(WITH_BRIDGE)
-      _prefs->powersaving_enabled = 1;
-      savePrefs();
-      strcpy(reply, "on - After 2 minutes");
-#elif defined(WITH_BRIDGE)
-      strcpy(reply, "Bridge not supported");
+          strcpy(reply, "on - Immediate effect");
 #else
-      strcpy(reply, "Board not supported");
+          strcpy(reply, "on - After 2 minutes");
 #endif
-    } else if (memcmp(command, "powersaving off", 15) == 0) {
-      _prefs->powersaving_enabled = 0;
-      savePrefs();
-      strcpy(reply, "off");
-    } else if (memcmp(command, "powersaving", 11) == 0) {
-      if (_prefs->powersaving_enabled) {
-        strcpy(reply, "on");
+        } else {
+          _prefs->powersaving_enabled = previous;
+          strcpy(reply, "Error: could not save preferences; previous value retained");
+        }
+#elif defined(WITH_BRIDGE)
+        strcpy(reply, "Bridge not supported");
+#else
+        strcpy(reply, "Board not supported");
+#endif
       } else {
-        strcpy(reply, "off");
+        uint8_t previous = _prefs->powersaving_enabled;
+        _prefs->powersaving_enabled = 0;
+        if (savePrefsNow()) {
+          strcpy(reply, "off");
+        } else {
+          _prefs->powersaving_enabled = previous;
+          strcpy(reply, "Error: could not save preferences; previous value retained");
+        }
       }
     } else if (memcmp(command, "log start", 9) == 0) {
       _callbacks->setLoggingOn(true);
@@ -548,14 +559,20 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       }
     }
   } else if (memcmp(config, "flood.advert.interval ", 22) == 0) {
-    int hours = _atoi(&config[22]);
-    if ((hours > 0 && hours < 3) || (hours > 168)) {
+    uint32_t hours = 0;
+    if (!meshcore::remote_admin::parseUint32Strict(&config[22], hours) ||
+        (hours > 0 && hours < 3) || (hours > 168)) {
       strcpy(reply, "Error: interval range is 3-168 hours");
     } else {
+      uint8_t previous = _prefs->flood_advert_interval;
       _prefs->flood_advert_interval = (uint8_t)(hours);
-      _callbacks->updateFloodAdvertTimer();
-      savePrefs();
-      strcpy(reply, "OK");
+      if (savePrefsNow()) {
+        _callbacks->updateFloodAdvertTimer();
+        strcpy(reply, "OK");
+      } else {
+        _prefs->flood_advert_interval = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
     }
   } else if (memcmp(config, "powersaving ", 12) == 0) {
     uint8_t parsed = 0;
@@ -572,14 +589,20 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       }
     }
   } else if (memcmp(config, "advert.interval ", 16) == 0) {
-    int mins = _atoi(&config[16]);
-    if ((mins > 0 && mins < MIN_LOCAL_ADVERT_INTERVAL) || (mins > 240)) {
+    uint32_t mins = 0;
+    if (!meshcore::remote_admin::parseUint32Strict(&config[16], mins) ||
+        (mins > 0 && mins < MIN_LOCAL_ADVERT_INTERVAL) || (mins > 240)) {
       sprintf(reply, "Error: interval range is %d-240 minutes", MIN_LOCAL_ADVERT_INTERVAL);
     } else {
+      uint8_t previous = _prefs->advert_interval;
       _prefs->advert_interval = (uint8_t)(mins / 2);
-      _callbacks->updateAdvertTimer();
-      savePrefs();
-      strcpy(reply, "OK");
+      if (savePrefsNow()) {
+        _callbacks->updateAdvertTimer();
+        strcpy(reply, "OK");
+      } else {
+        _prefs->advert_interval = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
     }
   } else if (memcmp(config, "guest.password ", 15) == 0) {
     const char* value = &config[15];
@@ -619,9 +642,19 @@ void CommonCLI::handleSetCmd(uint32_t sender_timestamp, char* command, char* rep
       strcpy(reply, "Error, bad chars");
     }
   } else if (memcmp(config, "repeat ", 7) == 0) {
-    _prefs->disable_fwd = memcmp(&config[7], "off", 3) == 0;
-    savePrefs();
-    strcpy(reply, _prefs->disable_fwd ? "OK - repeat is now OFF" : "OK - repeat is now ON");
+    uint8_t parsed = 0;
+    if (!meshcore::remote_admin::parseOnOff(&config[7], parsed)) {
+      strcpy(reply, "Error: use on or off");
+    } else {
+      uint8_t previous = _prefs->disable_fwd;
+      _prefs->disable_fwd = parsed ? 0 : 1;
+      if (savePrefsNow()) {
+        strcpy(reply, _prefs->disable_fwd ? "OK - repeat is now OFF" : "OK - repeat is now ON");
+      } else {
+        _prefs->disable_fwd = previous;
+        strcpy(reply, "Error: could not save preferences; previous value retained");
+      }
+    }
   } else if (memcmp(config, "lat ", 4) == 0) {
     _prefs->node_lat = atof(&config[4]);
     savePrefs();

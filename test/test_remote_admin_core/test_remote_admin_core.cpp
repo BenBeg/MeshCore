@@ -31,14 +31,78 @@ TEST(RemoteAdminCore, RejectsZeroRemoteCommandTimestamp) {
 
 TEST(RemoteAdminCore, KeepsRadioProfileAndIdentityKeyCommandsLocal) {
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set radio 910.525,62.5,7,5"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("  set radio 910.525,62.5,7,5"));
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("tempradio 910.525 62.5 7 5 10"));
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set freq 910.525"));
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set prv.key 0123456789abcdef"));
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.post local diagnostic"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.post"));
+  EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.postage"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("get radio"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set tx 20"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set radiox 910.525"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand(NULL));
+}
+
+TEST(RemoteAdminCore, ParsesStrictUnsignedIntegers) {
+  uint32_t value = 999;
+  EXPECT_TRUE(meshcore::remote_admin::parseUint32Strict("0", value));
+  EXPECT_EQ(value, 0U);
+  EXPECT_TRUE(meshcore::remote_admin::parseUint32Strict("120", value));
+  EXPECT_EQ(value, 120U);
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("-5", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("60abc", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("abc", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict("4294967296", value));
+  EXPECT_FALSE(meshcore::remote_admin::parseUint32Strict(NULL, value));
+}
+
+TEST(RemoteAdminCore, StripsAndReflectsCompanionPrefix) {
+  char cmd_buf[] = "01|get status";
+  char reply_buf[32] = {};
+  char* cmd = cmd_buf;
+  char* reply = reply_buf;
+  EXPECT_TRUE(meshcore::remote_admin::stripCompanionPrefix(cmd, reply));
+  EXPECT_STREQ(cmd, "get status");
+  EXPECT_EQ(reply - reply_buf, 3);
+  EXPECT_EQ(memcmp(reply_buf, "01|", 3), 0);
+
+  char short_buf[] = "01|a";
+  cmd = short_buf;
+  reply = reply_buf;
+  EXPECT_FALSE(meshcore::remote_admin::stripCompanionPrefix(cmd, reply));
+  EXPECT_EQ(cmd, short_buf);
+}
+
+TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
+  using meshcore::remote_admin::RoomCliCommand;
+  using meshcore::remote_admin::classifyRoomCliCommand;
+
+  EXPECT_EQ(classifyRoomCliCommand("room.post hello"), RoomCliCommand::RoomPost);
+  EXPECT_EQ(classifyRoomCliCommand("  password secret"), RoomCliCommand::SetAdminPassword);
+  EXPECT_EQ(classifyRoomCliCommand("set guest.password none"), RoomCliCommand::SetGuestPassword);
+  EXPECT_EQ(classifyRoomCliCommand("set allow.read.only on"), RoomCliCommand::SetAllowReadOnly);
+  EXPECT_EQ(classifyRoomCliCommand("get guest.password"), RoomCliCommand::GetGuestPassword);
+  EXPECT_EQ(classifyRoomCliCommand("get allow.read.only"), RoomCliCommand::GetAllowReadOnly);
+  EXPECT_EQ(classifyRoomCliCommand("get status"), RoomCliCommand::GetStatus);
+  EXPECT_EQ(classifyRoomCliCommand("status"), RoomCliCommand::GetStatus);
+  EXPECT_EQ(classifyRoomCliCommand("setperm aabbccdd 3"), RoomCliCommand::SetPerm);
+
+  // Repeater-only or malformed commands must fail closed as Unknown.
+  EXPECT_EQ(classifyRoomCliCommand("room.postage"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set radio 910.525,62.5,7,5"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set freq 910.525"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set prv.key 0123"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set name Node"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set repeat off"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set powersaving on"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("set advert.interval 60"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("erase"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand("diag status"), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand(""), RoomCliCommand::Unknown);
+  EXPECT_EQ(classifyRoomCliCommand(NULL), RoomCliCommand::Unknown);
 }
 
 TEST(RemoteAdminCore, CredentialStateNeverReturnsCredentialMaterial) {

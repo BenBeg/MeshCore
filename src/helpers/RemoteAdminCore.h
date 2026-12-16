@@ -7,6 +7,24 @@
 namespace meshcore {
 namespace remote_admin {
 
+enum class RoomCliCommand : uint8_t {
+  Unknown = 0,
+  RoomPost,
+  SetAdminPassword,
+  SetGuestPassword,
+  SetAllowReadOnly,
+  GetGuestPassword,
+  GetAllowReadOnly,
+  GetStatus,
+  SetPerm
+};
+
+inline const char* skipLeadingSpaces(const char* value) {
+  if (!value) return NULL;
+  while (*value == ' ') ++value;
+  return value;
+}
+
 inline bool parseOnOff(const char* value, uint8_t& result) {
   if (!value) return false;
   if (strcmp(value, "on") == 0) {
@@ -18,6 +36,20 @@ inline bool parseOnOff(const char* value, uint8_t& result) {
     return true;
   }
   return false;
+}
+
+inline bool parseUint32Strict(const char* value, uint32_t& result) {
+  if (!value || value[0] == '\0') return false;
+  uint32_t acc = 0;
+  for (size_t i = 0; value[i] != '\0'; ++i) {
+    const unsigned char ch = static_cast<unsigned char>(value[i]);
+    if (ch < '0' || ch > '9') return false;
+    const uint32_t digit = static_cast<uint32_t>(ch - '0');
+    if (acc > (0xFFFFFFFFUL - digit) / 10UL) return false;
+    acc = acc * 10UL + digit;
+  }
+  result = acc;
+  return true;
 }
 
 inline bool isValidPassword(const char* value, size_t capacity) {
@@ -36,14 +68,42 @@ inline bool isRemoteCommandTimestampValid(uint32_t timestamp) {
 }
 
 inline bool isLocalConsoleOnlyCommand(const char* command) {
+  command = skipLeadingSpaces(command);
   if (!command) return false;
   static const char* const prefixes[] = {
-    "tempradio ", "set radio ", "set freq ", "set prv.key ", "room.post"
+    "tempradio ", "set radio ", "set freq ", "set prv.key "
   };
   for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); ++i) {
     if (strncmp(command, prefixes[i], strlen(prefixes[i])) == 0) return true;
   }
+  return strncmp(command, "room.post", 9) == 0 && (command[9] == '\0' || command[9] == ' ');
+}
+
+inline bool stripCompanionPrefix(char*& command, char*& reply) {
+  if (!command || !reply) return false;
+  if (strlen(command) > 4 && command[2] == '|') {
+    memcpy(reply, command, 3);
+    reply += 3;
+    command += 3;
+    return true;
+  }
   return false;
+}
+
+inline RoomCliCommand classifyRoomCliCommand(const char* command) {
+  command = skipLeadingSpaces(command);
+  if (!command || command[0] == '\0') return RoomCliCommand::Unknown;
+  if (strncmp(command, "room.post", 9) == 0 && (command[9] == '\0' || command[9] == ' ')) {
+    return RoomCliCommand::RoomPost;
+  }
+  if (strncmp(command, "password ", 9) == 0) return RoomCliCommand::SetAdminPassword;
+  if (strncmp(command, "set guest.password ", 19) == 0) return RoomCliCommand::SetGuestPassword;
+  if (strncmp(command, "set allow.read.only ", 20) == 0) return RoomCliCommand::SetAllowReadOnly;
+  if (strcmp(command, "get guest.password") == 0) return RoomCliCommand::GetGuestPassword;
+  if (strcmp(command, "get allow.read.only") == 0) return RoomCliCommand::GetAllowReadOnly;
+  if (strcmp(command, "get status") == 0 || strcmp(command, "status") == 0) return RoomCliCommand::GetStatus;
+  if (strncmp(command, "setperm ", 8) == 0) return RoomCliCommand::SetPerm;
+  return RoomCliCommand::Unknown;
 }
 
 inline const char* credentialState(const char* value) {

@@ -1389,95 +1389,106 @@ int MyMesh::handleRoomRequest(ClientInfo* sender, uint32_t timestamp,
 
 void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
   while (*command == ' ') command++;
-  if (strncmp(command, "room.post", 9) == 0) {
-    char* msg = command + 9;
-    while (*msg == ' ') msg++;
-    if (!*msg) {
-      strcpy(reply, "ERR empty message");
-    } else {
-      size_t text_len = strlen(msg);
-      if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
-      if (room_pending_posts.push(room_id.pub_key, getRTCClock()->getCurrentTimeUnique(),
-            0, 1, 1, msg, text_len) == ROOM_POST_QUEUE_REJECTED) {
-        strcpy(reply, "ERR Room post queue full");
+  meshcore::remote_admin::stripCompanionPrefix(command, reply);
+  while (*command == ' ') command++;
+
+  using meshcore::remote_admin::RoomCliCommand;
+  const RoomCliCommand kind = meshcore::remote_admin::classifyRoomCliCommand(command);
+  switch (kind) {
+    case RoomCliCommand::RoomPost: {
+      char* msg = command + 9;
+      while (*msg == ' ') msg++;
+      if (!*msg) {
+        strcpy(reply, "ERR empty message");
       } else {
-        strcpy(reply, "Queued");
+        size_t text_len = strlen(msg);
+        if (text_len > ROOM_MAX_POST_TEXT_LEN) text_len = ROOM_MAX_POST_TEXT_LEN;
+        if (room_pending_posts.push(room_id.pub_key, getRTCClock()->getCurrentTimeUnique(),
+              0, 1, 1, msg, text_len) == ROOM_POST_QUEUE_REJECTED) {
+          strcpy(reply, "ERR Room post queue full");
+        } else {
+          strcpy(reply, "Queued");
+        }
       }
+      return;
     }
-    return;
-  }
-  if (strncmp(command, "password ", 9) == 0 ||
-      strncmp(command, "set guest.password ", 19) == 0 ||
-      strncmp(command, "set allow.read.only ", 20) == 0) {
-    RoomServerPrefs previous;
-    previous.copyValuesFrom(room_prefs);
-    if (strncmp(command, "password ", 9) == 0 ||
-        strncmp(command, "set guest.password ", 19) == 0) {
-      bool is_admin_password = strncmp(command, "password ", 9) == 0;
-      const char* value = command + (is_admin_password ? 9 : 19);
-      size_t value_len = strlen(value);
-      bool clear_guest = !is_admin_password && roomGuestPasswordShouldClear(value);
-      if (!clear_guest && !roomPasswordIsValid(value)) {
-        strcpy(reply, "ERR password must be 1-15 printable non-space ASCII characters");
+    case RoomCliCommand::SetAdminPassword:
+    case RoomCliCommand::SetGuestPassword:
+    case RoomCliCommand::SetAllowReadOnly: {
+      RoomServerPrefs previous;
+      previous.copyValuesFrom(room_prefs);
+      if (kind == RoomCliCommand::SetAdminPassword || kind == RoomCliCommand::SetGuestPassword) {
+        const bool is_admin_password = (kind == RoomCliCommand::SetAdminPassword);
+        const char* value = command + (is_admin_password ? 9 : 19);
+        size_t value_len = strlen(value);
+        bool clear_guest = !is_admin_password && roomGuestPasswordShouldClear(value);
+        if (!clear_guest && !roomPasswordIsValid(value)) {
+          strcpy(reply, "ERR password must be 1-15 printable non-space ASCII characters");
+          return;
+        }
+        char* target = is_admin_password ? room_prefs.admin_password : room_prefs.guest_password;
+        memset(target, 0, 16);
+        if (!clear_guest) memcpy(target, value, value_len);
+      } else {
+        uint8_t parsed = 0;
+        if (!meshcore::remote_admin::parseOnOff(command + 20, parsed)) {
+          strcpy(reply, "ERR use on or off");
+          return;
+        }
+        room_prefs.allow_read_only = parsed;
+      }
+      if (saveRoomSettings()) {
+        if (kind == RoomCliCommand::SetAdminPassword) strcpy(reply, "Room administrator password saved");
+        else if (kind == RoomCliCommand::SetGuestPassword) strcpy(reply, "Room guest password saved");
+        else strcpy(reply, "Room read-only guest access saved");
+      } else {
+        room_prefs.copyValuesFrom(previous);
+        strcpy(reply, "ERR Room settings save failed; previous values retained");
+      }
+      return;
+    }
+    case RoomCliCommand::GetGuestPassword:
+      sprintf(reply, "> %s", meshcore::remote_admin::credentialState(room_prefs.guest_password));
+      return;
+    case RoomCliCommand::GetAllowReadOnly:
+      strcpy(reply, room_prefs.allow_read_only ? "> on" : "> off");
+      return;
+    case RoomCliCommand::GetStatus:
+      snprintf(reply, 157, "Room: %s; settings: %s; admin password: %s; guest password: %s; read-only guest: %s",
+        room_service_enabled ? "ready" : "disabled",
+        room_prefs_ready ? "ready" : "unavailable",
+        meshcore::remote_admin::credentialState(room_prefs.admin_password),
+        meshcore::remote_admin::credentialState(room_prefs.guest_password),
+        room_prefs.allow_read_only ? "on" : "off");
+      return;
+    case RoomCliCommand::SetPerm: {
+      char* hex = command + 8;
+      char* sp = strchr(hex, ' ');
+      if (!sp) { strcpy(reply, "Err - bad params"); return; }
+      *sp++ = 0;
+      uint8_t pubkey[PUB_KEY_SIZE];
+      int n = min((int)strlen(hex), PUB_KEY_SIZE * 2);
+      if (!mesh::Utils::fromHex(pubkey, n / 2, hex)) { strcpy(reply, "Err - bad pubkey"); return; }
+      uint32_t perms = 0;
+      if (!meshcore::remote_admin::parseUint32Strict(sp, perms) || perms > 255) {
+        strcpy(reply, "Err - invalid params");
         return;
       }
-      char* target = is_admin_password ? room_prefs.admin_password : room_prefs.guest_password;
-      memset(target, 0, 16);
-      if (!clear_guest) memcpy(target, value, value_len);
-    } else {
-      const char* value = command + 20;
-      if (strcmp(value, "on") != 0 && strcmp(value, "off") != 0) {
-        strcpy(reply, "ERR use on or off");
-        return;
-      }
-      room_prefs.allow_read_only = strcmp(value, "on") == 0 ? 1 : 0;
+      if (room_acl.applyPermissions(room_id, pubkey, n / 2, static_cast<uint8_t>(perms))) {
+        room_dirty_contacts_expiry = futureMillis(5000);
+        strcpy(reply, "OK");
+      } else strcpy(reply, "Err - invalid params");
+      return;
     }
-    if (saveRoomSettings()) {
-      if (strncmp(command, "password ", 9) == 0) strcpy(reply, "Room administrator password saved");
-      else if (strncmp(command, "set guest.password ", 19) == 0) strcpy(reply, "Room guest password saved");
-      else strcpy(reply, "Room read-only guest access saved");
-    } else {
-      room_prefs.copyValuesFrom(previous);
-      strcpy(reply, "ERR Room settings save failed; previous values retained");
-    }
-    return;
+    case RoomCliCommand::Unknown:
+    default:
+      // Room identity commands must never fall through to the Repeater CommonCLI:
+      // that CLI is bound to the Repeater preferences, identity and ACL.
+      // Keep the Room command surface explicit and fail closed for unknown commands.
+      (void)timestamp;
+      strcpy(reply, "Unknown Room command");
+      return;
   }
-  if (strcmp(command, "get guest.password") == 0) {
-    strcpy(reply, room_prefs.guest_password[0] ? "> configured" : "> not set");
-    return;
-  }
-  if (strcmp(command, "get allow.read.only") == 0) {
-    strcpy(reply, room_prefs.allow_read_only ? "> on" : "> off");
-    return;
-  }
-  if (strcmp(command, "get status") == 0 || strcmp(command, "status") == 0) {
-    snprintf(reply, 160, "Room: %s; settings: %s; admin password: %s; guest password: %s; read-only guest: %s",
-      room_service_enabled ? "ready" : "disabled",
-      room_prefs_ready ? "ready" : "unavailable",
-      room_prefs.admin_password[0] ? "configured" : "not set",
-      room_prefs.guest_password[0] ? "configured" : "not set",
-      room_prefs.allow_read_only ? "on" : "off");
-    return;
-  }
-  if (strncmp(command, "setperm ", 8) == 0) {
-    char* hex = command + 8;
-    char* sp = strchr(hex, ' ');
-    if (!sp) { strcpy(reply, "Err - bad params"); return; }
-    *sp++ = 0;
-    uint8_t pubkey[PUB_KEY_SIZE];
-    int n = min((int)strlen(hex), PUB_KEY_SIZE * 2);
-    if (!mesh::Utils::fromHex(pubkey, n / 2, hex)) { strcpy(reply, "Err - bad pubkey"); return; }
-    if (room_acl.applyPermissions(room_id, pubkey, n / 2, atoi(sp))) {
-      room_dirty_contacts_expiry = futureMillis(5000);
-      strcpy(reply, "OK");
-    } else strcpy(reply, "Err - invalid params");
-    return;
-  }
-  // Room identity commands must never fall through to the Repeater CommonCLI:
-  // that CLI is bound to the Repeater preferences, identity and ACL.
-  // Keep the Room command surface explicit and fail closed for unknown commands.
-  (void)timestamp;
-  strcpy(reply, "Unknown Room command");
 }
 
 bool MyMesh::processRoomPostQueue() {
@@ -1558,6 +1569,11 @@ bool MyMesh::processRoomPostQueue() {
     // Persist the replay guard with the Room ACL. The save is deferred to a
     // later idle storage pass, never performed in this receive/commit pass.
     room_dirty_contacts_expiry = futureMillis(100);
+  } else if (committed_match <= 0) {
+    // Do not acknowledge an equal-timestamp post unless it matches a committed post.
+    room_pending_posts.discardFront();
+    room_storage_retry_at = 0;
+    return true;
   }
 
   room_storage_retry_at = 0;
@@ -1601,7 +1617,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     // Packet are temporary and must not escape this callback. The queue is
     // drained from roomLoop(), after Dispatcher has scheduled forwarding/TX.
     if (flags == TXT_TYPE_PLAIN &&
-        (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST && !retry) {
+        (client->permissions & PERM_ACL_ROLE_MASK) != PERM_ACL_GUEST) {
       uint32_t ack_hash;
       mesh::Utils::sha256((uint8_t*)&ack_hash, 4, data,
                           5 + strlen((char*)&data[5]), client->id.pub_key, PUB_KEY_SIZE);
@@ -2553,11 +2569,7 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
 
   while (*command == ' ') command++; // skip leading spaces
 
-  if (strlen(command) > 4 && command[2] == '|') { // optional prefix (for companion radio CLI)
-    memcpy(reply, command, 3);                    // reflect the prefix back
-    reply += 3;
-    command += 3;
-  }
+  meshcore::remote_admin::stripCompanionPrefix(command, reply);
 
   // handle ACL related commands
   if (memcmp(command, "setperm ", 8) == 0) {   // format:  setperm {pubkey-hex} {permissions-int8}
