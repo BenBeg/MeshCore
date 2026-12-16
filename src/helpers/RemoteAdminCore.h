@@ -76,7 +76,10 @@ inline bool isLocalConsoleOnlyCommand(const char* command) {
   for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); ++i) {
     if (strncmp(command, prefixes[i], strlen(prefixes[i])) == 0) return true;
   }
-  return strncmp(command, "room.post", 9) == 0 && (command[9] == '\0' || command[9] == ' ');
+  if (strncmp(command, "room.post", 9) == 0 && (command[9] == '\0' || command[9] == ' ')) {
+    return true;
+  }
+  return strncmp(command, "room.format", 11) == 0 && (command[11] == '\0' || command[11] == ' ');
 }
 
 inline bool stripCompanionPrefix(char*& command, char*& reply) {

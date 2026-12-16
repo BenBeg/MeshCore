@@ -2606,7 +2606,21 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     }
     reply[0] = 0;
 #if defined(ROOM_EXTRA_FS)
-  } else if (strncmp(command, "room.post", 9) == 0) {
+  } else if (strncmp(command, "room.format", 11) == 0 && (command[11] == 0 || command[11] == ' ')) {
+    if (meshcore::remote_admin::isRemoteCommandTimestampValid(sender_timestamp)) {
+      strcpy(reply, "Error: command is available only through local USB serial");
+    } else if (strcmp(command, "room.format confirm") != 0) {
+      strcpy(reply, "Usage: room.format confirm (formats Room ExtraFS only; reboot required)");
+    } else if (!room_format_callback) {
+      strcpy(reply, "ERR Room ExtraFS formatter unavailable");
+    } else if (room_format_callback()) {
+      room_service_enabled = false;
+      room_prefs_ready = false;
+      strcpy(reply, "OK - Room ExtraFS formatted; reboot to enable Room service");
+    } else {
+      strcpy(reply, "ERR Room ExtraFS format failed");
+    }
+  } else if (strncmp(command, "room.post", 9) == 0 && (command[9] == 0 || command[9] == ' ')) {
     if (meshcore::remote_admin::isRemoteCommandTimestampValid(sender_timestamp)) {
       strcpy(reply, "ERR use Room Server identity");
     } else if (!room_service_enabled) {

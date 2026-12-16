@@ -227,6 +227,9 @@ void setup() {
   sensors.begin();
 
 #if defined(ROOM_EXTRA_FS)
+  the_mesh.setRoomFormatCallback([]() -> bool {
+    return RoomExtraFS.formatRegion();
+  });
   FILESYSTEM* room_fs = NULL;
   if (room_identity_ready && RoomExtraFS.begin()) {
     room_fs = &RoomExtraFS;

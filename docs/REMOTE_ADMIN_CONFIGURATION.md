@@ -69,6 +69,7 @@ Authenticated remote access requires `client->isAdmin()` on `/s_contacts` and `s
 | `advert`, `advert.zerohop`, `discover.neighbors`, `neighbors`, `neighbor.remove`, `clock`, `clock sync`, `time`, `region ...`, `gps ...`, `sensor ...`, `clear stats`, `log start/stop/erase` | Allowed | Allowed | Upstream `CommonCLI` behavior | Standard Repeater operations |
 | `reboot`, `clkreboot`, `poweroff`, `shutdown`, `start ota` | Allowed | Allowed | Upstream `CommonCLI` power/OTA actions | Use with care over RF |
 | `room.post ...` | **Rejected** | Allowed (local queue) | Blocked remotely on Repeater identity (`ERR use Room Server identity`) | Must target Room identity remotely |
+| `room.format confirm` | **Rejected** | Write | `sender_timestamp == 0` and exact `confirm` token required; `isLocalConsoleOnlyCommand` blocks remotely | Formats **only** `RoomExtraFS` (`0xD4000–0xED000`); preserves `InternalFS` (`_main.id`, `/prefs.json`); reboot required |
 | `erase` | **Rejected** | Write | `sender_timestamp == 0` required | Formats `InternalFS` (+ `RoomExtraFS` if enabled) |
 | `log`, `stats-packets`, `stats-radio`, `stats-core` | **Rejected** | Read | `sender_timestamp == 0` required | Local serial telemetry/log dump |
 | `diag <on\|off\|level\|filter\|status\|history\|clear>` | **Rejected** | Read / Write | Dispatched in `main.cpp` before `handleCommand`; never network-dispatched | USB serial diagnostics only |

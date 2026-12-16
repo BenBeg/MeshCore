@@ -38,6 +38,9 @@ TEST(RemoteAdminCore, KeepsRadioProfileAndIdentityKeyCommandsLocal) {
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.post local diagnostic"));
   EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.post"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.postage"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.format"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.format confirm"));
+  EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.formatter"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("get radio"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set tx 20"));
   EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set radiox 910.525"));

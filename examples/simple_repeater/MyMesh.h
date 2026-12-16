@@ -138,6 +138,9 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   FILESYSTEM* _fs;
   FILESYSTEM* _room_fs;
   bool room_service_enabled;
+#if defined(ROOM_EXTRA_FS)
+  bool (*room_format_callback)() = nullptr;
+#endif
   uint32_t last_millis;
   uint64_t uptime_millis;
   unsigned long next_local_advert, next_flood_advert;
@@ -290,6 +293,9 @@ public:
   void setRoomIdentity(const mesh::LocalIdentity& id) { room_id = id; }
   mesh::LocalIdentity& getRoomIdentity() { return room_id; }
   bool isRoomServiceEnabled() const { return room_service_enabled; }
+#if defined(ROOM_EXTRA_FS)
+  void setRoomFormatCallback(bool (*fn)()) { room_format_callback = fn; }
+#endif
   void setDiagnosticLive(bool enabled) { diagnostic_live = enabled; }
   bool isDiagnosticLive() const { return diagnostic_live; }
   void setDiagnosticLevel(uint8_t level) { if (level <= DIAG_LEVEL_TRACE) diagnostic_filter.minimum_level = level; }
