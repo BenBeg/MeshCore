@@ -1,6 +1,6 @@
 # Three-Device Repeater + Room Server Lab Protocol
 
-**Current status (2026-12-16):** physical three-device lab validation passed on commit `06029b88360003094b5ad09f08074ef4c4758e5f` in [PR Build Check #469](https://github.com/BenBeg/MeshCore/actions/runs/49731877097) (**21/21 jobs**), with `SenseCAP-P1-Pro-combined-repeater-room` downloaded and SHA-256 verified in `C:\Dev\artifacts\ci-49731877097\`. Both ThinkNode M5 units ran unmodified `ThinkNode_M5_companion_radio_ble` (with local Meshtastic backups verified in `M5-A_20261214_230903` and `M5-B_20261214_231609`), and all Repeater + Room Server functional, storage, clock-persistence, and guardrail checks passed on **910.525 MHz, 62.5 kHz, SF7, CR5**. See [Current Project Status and Plan.md](../Current%20Project%20Status%20and%20Plan.md) for the single current project checkpoint.
+**Current status (2026-12-16):** physical three-device lab validation passed on commit `06029b88360003094b5ad09f08074ef4c4758e5f` in [PR Build Check #469](https://github.com/BenBeg/MeshCore/actions/runs/49731877097) (**21/21 jobs**), with `SenseCAP-P1-Pro-combined-repeater-room` downloaded and SHA-256 verified against `BUILD-INFO.txt`. Both ThinkNode M5 units ran unmodified `ThinkNode_M5_companion_radio_ble` (with offline Meshtastic backups verified locally before conversion), and all Repeater + Room Server functional, storage, clock-persistence, and guardrail checks passed on **910.525 MHz, 62.5 kHz, SF7, CR5**. See [Current Project Status and Plan.md](../Current%20Project%20Status%20and%20Plan.md) for the single current project checkpoint.
 
 Target: Seeed SenseCAP P1-Pro / SenseCAP Solar combined Repeater + Room Server.
 Control devices: two ThinkNode M5 units.
@@ -422,7 +422,7 @@ Before any flash:
 
 ### Verified software checkpoint
 
-- Exact-head CI: [PR Build Check #460](https://github.com/BenBeg/MeshCore/actions/runs/49709057964) passed **21/21 jobs** on `f01eecd1883d122747901595f7f01d4c2e81a2bb`: 17 firmware targets, native tests, stock and fork SenseCAP resource audits, vanilla M5 companion, and host benchmarks. All 8 artifacts were downloaded to `C:\Dev\artifacts\ci-49709057964\` and every firmware payload SHA-256 was verified locally against `BUILD-INFO.txt`:
+- Exact-head CI: [PR Build Check #460](https://github.com/BenBeg/MeshCore/actions/runs/49709057964) passed **21/21 jobs** on `f01eecd1883d122747901595f7f01d4c2e81a2bb`: 17 firmware targets, native tests, stock and fork SenseCAP resource audits, vanilla M5 companion, and host benchmarks. All 8 artifacts were downloaded locally and every firmware payload SHA-256 was verified against `BUILD-INFO.txt`:
   - `SenseCAP-P1-Pro-combined-repeater-room` ([16959536141](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16959536141)): `firmware.bin` 397,816 B (`91e45dde541d7ebcc77c49633845b0d7180d7a62564e2ecdf2735633eaead1c4`), `firmware.uf2` 795,648 B (`92e0f3ccf89e7ffc594a2564a3e811e3aaca991a9f2d7ee56c4dc23681c33be9`).
   - `SenseCAP-P1-Pro-vanilla-repeater` ([16959002389](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16959002389), pinned upstream `75b04ef0`): `firmware.bin` 365,396 B (`3c92d957dc3c71cbab6561d8d3c82c20a9efa54d6a9f5b0fd49c4e4c092c4168`), `firmware.uf2` 731,136 B (`ac04138a5fb2433947055f3ecce16250a499d58470d6bc4677dc0fe3e73158e3`).
   - `ThinkNode-M5-vanilla-companion` ([16958382846](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16958382846), pinned upstream `75b04ef0`): `firmware-merged.bin` 1,299,216 B (`22bab0b29fc54ed22c914add32c7e7e840ec7b5e92855b06d68e1dfb73e2531c`).
@@ -430,9 +430,7 @@ Before any flash:
   - `ThinkNode-M5-diagnostic-companion` ([16958991009](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16958991009)): `firmware-merged.bin` 1,310,640 B (`46f2f662f19b84ca291ecd9a3639c179e3167f5c52b76960fc37e8c3be9173ab`).
   - Reports & benchmarks: `sensecap-fork-resource-reports` (`16957904371`), `sensecap-stock-repeater-resource-report` (`16959271539`), `MeshCore-host-benchmarks` (`16957763589`).
 - Combined production SenseCAP ELF/BIN (`#460`): RAM `.data+.bss` **48,532 / 235,520 B** (`.bss` 46,668 B, `.heap` reserve 186,988 B), BIN **397,816 / 708,608 B**. Diagnostic: RAM **49,164 / 235,520 B**, BIN **401,256 / 708,608 B**.
-- Local M5 backup verification (file presence, sizes, and SHA-256 manifests only; YAML/bin contents not read):
-  - `C:\Dev\MeshCoreBackups\M5-A_20261214_230903\full-flash.bin` (4,194,304 B, SHA-256 `E67F322D2D288812FE74B4615CF9491AF51E8EF5D7BA2A0A4E571938E8C568F0`) + `meshtastic-config.yaml` (1,442 B).
-  - `C:\Dev\MeshCoreBackups\M5-B_20261214_231609\full-flash.bin` (4,194,304 B, SHA-256 `97C2A60E89A4C921495D3133F477B589FCB1D6B7EFCEB564234716ADBDF289CD`) + `meshtastic-config.yaml` (1,466 B).
+- Offline M5 backup verification: both M5 full-flash backups and Meshtastic YAML exports were verified locally offline without committing backup files or device-specific hashes to the repository.
 
 ## 13. Windows one-click log collection
 

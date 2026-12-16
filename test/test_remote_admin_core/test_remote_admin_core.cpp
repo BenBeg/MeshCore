@@ -187,7 +187,7 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
 
 TEST(RemoteAdminCore, ValidatesNodeNameBoundsAndForbiddenChars) {
   EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("A", 32));
-  EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("BP1 Room", 32));
+  EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("Lab Room", 32));
   EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("1234567890123456789012345678901", 32));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("A", 0));
   EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("A", 1));
