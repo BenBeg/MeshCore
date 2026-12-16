@@ -1,4 +1,5 @@
 #include "MyMesh.h"
+#include "helpers/ClockFloorCore.h"
 #include "helpers/RoomSequence.h"
 #include "helpers/RoomAuthCore.h"
 #include "helpers/RemoteAdminCore.h"
@@ -1534,15 +1535,14 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       sprintf(reply, "> %d", ((uint32_t)room_prefs.advert_interval) * 2);
       return;
     case RoomCliCommand::SetAdvertInterval: {
-      uint32_t mins = 0;
-      if (!meshcore::remote_admin::parseUint32Strict(command + 20, mins) ||
-          (mins > 0 && mins < 60) || mins > 240) {
+      uint8_t encoded_half_mins = 0;
+      if (!meshcore::remote_admin::parseLocalAdvertIntervalMinutes(command + 20, encoded_half_mins)) {
         strcpy(reply, "Error: interval range is 60-240 minutes");
         return;
       }
       RoomServerPrefs previous;
       previous.copyValuesFrom(room_prefs);
-      room_prefs.advert_interval = (uint8_t)(mins / 2);
+      room_prefs.advert_interval = encoded_half_mins;
       if (saveRoomSettings()) {
         updateRoomAdvertTimer();
         strcpy(reply, "OK");
@@ -1556,15 +1556,14 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       sprintf(reply, "> %d", (uint32_t)room_prefs.flood_advert_interval);
       return;
     case RoomCliCommand::SetFloodAdvertInterval: {
-      uint32_t hours = 0;
-      if (!meshcore::remote_admin::parseUint32Strict(command + 26, hours) ||
-          (hours > 0 && hours < 3) || hours > 168) {
+      uint8_t hours = 0;
+      if (!meshcore::remote_admin::parseFloodAdvertIntervalHours(command + 26, hours)) {
         strcpy(reply, "Error: interval range is 3-168 hours");
         return;
       }
       RoomServerPrefs previous;
       previous.copyValuesFrom(room_prefs);
-      room_prefs.flood_advert_interval = (uint8_t)hours;
+      room_prefs.flood_advert_interval = hours;
       if (saveRoomSettings()) {
         updateRoomFloodAdvertTimer();
         strcpy(reply, "OK");
@@ -2286,18 +2285,8 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   memset(default_scope.key, 0, sizeof(default_scope.key));
 }
 
-namespace {
-struct PersistedClockFloor {
-  uint32_t magic;
-  uint32_t epoch;
-  uint32_t inv_epoch;
-};
-constexpr uint32_t CLOCK_FLOOR_MAGIC = 0x4D434C4BU;
-constexpr uint32_t VOLATILE_RTC_DEFAULT_EPOCH = 1715770351U;
-}  // namespace
-
 void MyMesh::restoreClockFloor() {
-  uint32_t floor_epoch = _prefs.discovery_mod_timestamp;
+  uint32_t persisted_epoch = 0;
   if (_fs && _fs->exists("/clock_floor")) {
 #if defined(RP2040_PLATFORM)
     File f = _fs->open("/clock_floor", "r");
@@ -2305,39 +2294,43 @@ void MyMesh::restoreClockFloor() {
     File f = _fs->open("/clock_floor");
 #endif
     if (f) {
-      PersistedClockFloor record = {};
+      meshcore::clock_floor::PersistedClockFloor record = {};
       if (f.read(reinterpret_cast<uint8_t*>(&record), sizeof(record)) == sizeof(record) &&
-          record.magic == CLOCK_FLOOR_MAGIC &&
-          record.inv_epoch == ~record.epoch &&
-          record.epoch > floor_epoch) {
-        floor_epoch = record.epoch;
+          meshcore::clock_floor::isValidRecord(record)) {
+        persisted_epoch = record.epoch;
       }
       f.close();
     }
   }
+  uint32_t max_post_epoch = 0;
 #if defined(ROOM_EXTRA_FS)
   if (room_service_enabled) {
     for (uint8_t i = 0; i < ROOM_MAX_UNSYNCED_POSTS; ++i) {
-      if (room_posts[i].post_timestamp > floor_epoch) {
-        floor_epoch = room_posts[i].post_timestamp;
+      if (room_posts[i].post_timestamp > max_post_epoch) {
+        max_post_epoch = room_posts[i].post_timestamp;
       }
-      if (room_posts[i].origin_timestamp > floor_epoch) {
-        floor_epoch = room_posts[i].origin_timestamp;
+      if (room_posts[i].origin_timestamp > max_post_epoch) {
+        max_post_epoch = room_posts[i].origin_timestamp;
       }
     }
   }
 #endif
-  if (floor_epoch > VOLATILE_RTC_DEFAULT_EPOCH) {
+  uint32_t floor_epoch = persisted_epoch;
+  if (max_post_epoch > floor_epoch) floor_epoch = max_post_epoch;
+  if (_prefs.discovery_mod_timestamp > floor_epoch) floor_epoch = _prefs.discovery_mod_timestamp;
+  if (floor_epoch > meshcore::clock_floor::kVolatileRtcDefaultEpoch) {
     rtc_floor_saved = floor_epoch;
-    if (floor_epoch >= getRTCClock()->getCurrentTime()) {
-      getRTCClock()->setCurrentTime(floor_epoch + 1U);
-    }
+  }
+  const uint32_t current_rtc = getRTCClock()->getCurrentTime();
+  const uint32_t restored = meshcore::clock_floor::computeRestoredEpoch(
+    current_rtc, persisted_epoch, max_post_epoch, _prefs.discovery_mod_timestamp);
+  if (restored > current_rtc) {
+    getRTCClock()->setCurrentTime(restored);
   }
 }
 
 void MyMesh::persistClockFloor(uint32_t epoch, bool force) {
-  if (!_fs || epoch <= VOLATILE_RTC_DEFAULT_EPOCH) return;
-  if (!force && epoch <= rtc_floor_saved) return;
+  if (!_fs || !meshcore::clock_floor::shouldPersistFloor(epoch, rtc_floor_saved, force)) return;
 
   const char* path = "/clock_floor";
   const char* temp_path = "/clock_floor.tmp";
@@ -2351,7 +2344,9 @@ void MyMesh::persistClockFloor(uint32_t epoch, bool force) {
 #endif
   if (!f) return;
 
-  PersistedClockFloor record = { CLOCK_FLOOR_MAGIC, epoch, ~epoch };
+  meshcore::clock_floor::PersistedClockFloor record = {
+    meshcore::clock_floor::kClockFloorMagic, epoch, ~epoch
+  };
   const size_t written = f.write(reinterpret_cast<const uint8_t*>(&record), sizeof(record));
   f.flush();
   f.close();
@@ -2513,7 +2508,7 @@ bool MyMesh::formatFileSystem() {
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   bool ok = InternalFS.format();
 #if defined(ROOM_EXTRA_FS)
-  if (room_service_enabled && _room_fs) ok = _room_fs->format() && ok;
+  if (room_service_enabled && _room_fs && _room_fs != _fs) ok = _room_fs->format() && ok;
 #endif
   return ok;
 #elif defined(RP2040_PLATFORM)

@@ -2,9 +2,9 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `main` (Phase 2 merged via PR #2)
+Branch: `feature/multi-device-hardening-tests` (Phase 2.5 hardening & test expansion ahead of `main`)
 PR #1: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
-PR #2: [all-device Repeater + Room Server](https://github.com/BenBeg/MeshCore/pull/2)
+PR #2: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/2) (`432d3605c3609e3c7244e72ca35faafdeb17202f`)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
@@ -15,22 +15,28 @@ PR #2: [all-device Repeater + Room Server](https://github.com/BenBeg/MeshCore/pu
   - Enabled `ROOM_EXTRA_FS=1` across 155 repeater environments (`87` variant files, including `nrf52840_s140_v6_extrafs.ld` / `v7_extrafs.ld` for nRF52840 boards).
   - **[PR Build Check #482](https://github.com/BenBeg/MeshCore/actions/runs/49789678189):** **21/21 jobs passed** (all native/Python unit tests + `ESP32`, `ESP32-C6`, `RP2040`, `STM32`, and `nRF52840` matrix builds).
   - **[Build Repeater Firmwares #4](https://github.com/BenBeg/MeshCore/actions/runs/49789681761):** **100/100 jobs passed** (`99/99` Repeater device targets + matrix generator, **0 failures**).
-- **Published SenseCAP P1-Pro Release:** [sensecap-p1-pro-repeater-room-v1.18.0](https://github.com/BenBeg/MeshCore/releases/tag/sensecap-p1-pro-repeater-room-v1.18.0) on `main`.
+- **Multi-device release published (`main`):**
+  - Tag `repeater-v1.18.0-room-all-devices` built cleanly in [Build Repeater Firmwares #5](https://github.com/BenBeg/MeshCore/actions/runs/49798011770) (`success`) and is published at [All Repeater Devices — Combined Repeater + Room Server v1.18.0](https://github.com/BenBeg/MeshCore/releases/tag/repeater-v1.18.0-room-all-devices) with **193 firmware assets**.
+- **Phase 2.5 hardening (`feature/multi-device-hardening-tests`):**
+  - Fixed shared-FS `room.format confirm` cleanup list (`kSharedRoomStorageFiles` / `clearSharedRoomFiles()` in `RoomFsMountCore.h` matching exact production `/room_prefs.*`, `/room_contacts*`, `/room_posts.a`/`.b` files) and guarded `MyMesh::formatFileSystem()` on STM32 (`_room_fs != _fs`).
+  - Extracted pure-logic `src/helpers/ClockFloorCore.h` (`isValidRecord`, `computeRestoredEpoch` with `UINT32_MAX` saturation, `shouldPersistFloor`) and `RemoteAdminCore.h` interval validators (`parseLocalAdvertIntervalMinutes`, `parseFloodAdvertIntervalHours`).
+  - Added boundary, error-handling, and business-logic tests (`test_clock_floor_core`, `test_room_fs_mount_core`, and expanded `test_remote_admin_core`).
+  - Updated `README.md` and `docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md` with clear per-platform instructions for testers outside SenseCAP P1-Pro.
 - **Test audit verified:** All active tests in [PR Build Check #470](https://github.com/BenBeg/MeshCore/actions/runs/49734170062) (`0ec24f66`) are genuine and passing (`test_stack_usage_report.py` **2/2**, `native` **150/150**, `native_crypto` **16/16**, `native_kiss_modem` **8/8**; only upstream `test_companion_node_prefs` is `#if 0` disabled upstream).
 - **One-shot all-device firmware builds dispatched on `main` (for extended testing):**
   - [Build Repeater Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736066671)
   - [Build Companion Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736069698)
   - [Build Room Server Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736072052)
-- **Physical three-device lab validation passed** on SenseCAP P1-Pro (`BP1` / `BP1 Room`, Repeater identity `016154DF714F5C915BE947FBE3C679473E28CD78A4D9115AC80FA678CF2101D4`) paired with two ThinkNode M5 units running unmodified `ThinkNode_M5_companion_radio_ble` and the official MeshCore Android app on **910.525 MHz, 62.5 kHz, SF7, CR5**.
-- **Latest flashed & lab-verified firmware:** [PR Build Check #469](https://github.com/BenBeg/MeshCore/actions/runs/49731877097) passed **21/21 jobs** on commit `06029b88360003094b5ad09f08074ef4c4758e5f` (artifacts downloaded to `C:\Dev\artifacts\ci-49731877097\`).
+- **Physical three-device lab validation passed** on SenseCAP P1-Pro (preserved Repeater and Room identities) paired with two ThinkNode M5 units running unmodified `ThinkNode_M5_companion_radio_ble` and the official MeshCore Android app on **910.525 MHz, 62.5 kHz, SF7, CR5**.
+- **Latest flashed & lab-verified firmware:** [PR Build Check #469](https://github.com/BenBeg/MeshCore/actions/runs/49731877097) passed **21/21 jobs** on commit `06029b88360003094b5ad09f08074ef4c4758e5f` (artifacts downloaded to the local CI artifact folder and verified against `BUILD-INFO.txt`).
 - **Key fixes validated during physical lab testing:**
   - `c37a0d27`: Added local-USB-only `room.format confirm` to initialize `RoomExtraFS` (`0xD4000–0xED000`) on devices previously running Meshtastic/stock Repeater while preserving `InternalFS` (`_main.id`, `/prefs.json`, `/s_contacts`).
   - `9bc7f1d5`: Fixed `roomStorageWindowOpen` RX check (`_radio->isInRecvMode() && !_radio->isReceiving()`) so queued Room posts commit cleanly (`room_ok:1 room_fail:0 storage_fail:0`) and documented the `room.format confirm` upgrade step.
   - `aba106c9` / `eaa56357` / `72ec4d3d`: Aligned Room CLI responses (`OK`), read-only queries, Room adverts, `time` / `clock sync`, `set lat` / `set lon`, `RepeaterOnly` (`Error: please set on Repeater`), and `LocalOnly` (`Error: command is available only through local USB serial`) with the official Android app UI.
   - `0bb13c2b`: Added independent `room_name[32]` to `RoomServerPrefs` and Repeater-side `"Error : Please set on the Room Server"` guardrails for `allow.read.only` and remote `room.post`.
-  - `7da846ea`: Added `/clock_floor` monotonic RTC persistence across `reboot` (cleared by `clkreboot`), verified on `COM14` (`05:47 - 16/12/2026 UTC` preserved across `reboot`).
+  - `7da846ea`: Added `/clock_floor` monotonic RTC persistence across `reboot` (cleared by `clkreboot`), verified over USB serial (`05:47 - 16/12/2026 UTC` preserved across `reboot`).
   - `06029b88`: Decoupled Room `advert.interval` (`adv_int`) and `flood.advert.interval` (`flood_adv_int`) into `RoomServerPrefs` with dedicated `updateRoomAdvertTimer()` / `updateRoomFloodAdvertTimer()` schedules.
-- **Post-test device state:** Repeater (`BP1`) defaults restored over USB (`COM14`: `set advert.interval 0`, `set flood.advert.interval 47`).
+- **Post-test device state:** Repeater defaults restored over USB serial (`set advert.interval 0`, `set flood.advert.interval 47`).
 
 ## Mission and operating boundaries
 
@@ -42,7 +48,7 @@ The user authorized routine engineering, documentation, commits, local/CI tests,
 
 Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49731877097)), commit `06029b88360003094b5ad09f08074ef4c4758e5f`, 21/21 jobs passed:
 
-- `SenseCAP-P1-Pro-combined-repeater-room` (`C:\Dev\artifacts\ci-49731877097\SenseCAP-P1-Pro-combined-repeater-room\`):
+- `SenseCAP-P1-Pro-combined-repeater-room` (`PR Build Check #469` verified payload digests):
   - `firmware.bin`: `b2df23610f2a932a4ad580882ef6216111f64db866e26979ba4f1e443fdc94ef`
   - `firmware.elf`: `afd0a21613686b5a05a1be892abe507822c93c1c3bd445262f0630d55f49590b`
   - `firmware.zip`: `05c335f5857973127d6f69cb7414296700a3bac149faaebcd0d3b0dd75ab6ac7`
@@ -50,16 +56,16 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Observed physical lab results
 
-1. **Identity & upgrade preservation:** Repeater public key `016154DF714F5C915BE947FBE3C679473E28CD78A4D9115AC80FA678CF2101D4`, `name = BP1`, and radio preset `910.5250244,62.5,7,5` preserved across all flashes; `room.format confirm` + `reboot` enabled `RoomExtraFS` without touching `InternalFS`.
-2. **Interoperability & forwarding:** Both ThinkNode M5 BLE Companions discovered `BP1` and `BP1 Room`; 1-hop Repeater forwarding between both M5 devices succeeded; Room posts from both M5 devices and `room.post` were stored and delivered.
-3. **Room Server (`BP1 Room`) remote admin & CLI:** Independent `set name` / `get name`, `get guest.password` / `set guest.password`, `get allow.read.only` / `set allow.read.only`, `setperm`, `time` / `clock sync`, `set lat` / `set lon`, `advert` / `advert.zerohop`, `set advert.interval` / `set flood.advert.interval`, `room.post`, `ver`, `reboot`, and Repeater-only guardrails (`Error: please set on Repeater`) all verified.
-4. **Repeater (`BP1`) remote admin & guardrails:** `ver`, `get role`, `get public.key`, independent `set name`, `clock` persistence across `reboot`, `get radio` / `get tx`, independent `advert.interval` / `flood.advert.interval`, `get repeat` / `set repeat`, `setperm`, `neighbors`, `clear stats`, `reboot`, and Room-exclusive guardrails (`Error : Please set on the Room Server` on `allow.read.only` and remote `room.post`) all verified.
+1. **Identity & upgrade preservation:** Repeater public key, node name, and radio preset `910.5250244,62.5,7,5` preserved across all flashes; `room.format confirm` + `reboot` enabled `RoomExtraFS` without touching `InternalFS`.
+2. **Interoperability & forwarding:** Both ThinkNode M5 BLE Companions discovered the Repeater and Room Server identities separately; 1-hop Repeater forwarding between both M5 devices succeeded; Room posts from both M5 devices and `room.post` were stored and delivered.
+3. **Room Server remote admin & CLI:** Independent `set name` / `get name`, `get guest.password` / `set guest.password`, `get allow.read.only` / `set allow.read.only`, `setperm`, `time` / `clock sync`, `set lat` / `set lon`, `advert` / `advert.zerohop`, `set advert.interval` / `set flood.advert.interval`, `room.post`, `ver`, `reboot`, and Repeater-only guardrails (`Error: please set on Repeater`) all verified.
+4. **Repeater remote admin & guardrails:** `ver`, `get role`, `get public.key`, independent `set name`, `clock` persistence across `reboot`, `get radio` / `get tx`, independent `advert.interval` / `flood.advert.interval`, `get repeat` / `set repeat`, `setperm`, `neighbors`, `clear stats`, `reboot`, and Room-exclusive guardrails (`Error : Please set on the Room Server` on `allow.read.only` and remote `room.post`) all verified.
    - *Note on Room Server Status UI:* `RX: ???` in the official Android app occurs because `RoomServerStats` ends with `n_posted` / `n_post_push` rather than `total_rx_air_time_secs` (unlike `RepeaterStats`).
 
 ## Plan / next actions
 
-1. Merge PR #2 into `BenBeg/MeshCore:main` and tag `repeater-v1.18.0-room-all-devices` so `Build Repeater Firmwares` generates the multi-device GitHub Release with all 99 Repeater firmware packages attached.
-2. Monitor extended community testing feedback across `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
+1. Await user direction for opening and merging the Phase 2.5 hardening PR (`feature/multi-device-hardening-tests` -> `BenBeg/MeshCore:main`) and refreshing multi-device release binaries if desired.
+2. Monitor extended community hardware testing across non-SenseCAP `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
 
 ## Key project documents
 

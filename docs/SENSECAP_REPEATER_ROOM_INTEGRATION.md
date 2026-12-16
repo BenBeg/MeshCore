@@ -1,6 +1,13 @@
 # SenseCAP Solar Repeater + Room Server Integration
 
-> **Current status & CI checkpoint:** see [Current Project Status and Plan.md](../Current%20Project%20Status%20and%20Plan.md) for the live branch head, PR #1 status, and latest CI run summary. Hardware flashing and physical RF testing remain separate operator-run gates.
+> **Current status & CI checkpoint:** see [Current Project Status and Plan.md](../Current%20Project%20Status%20and%20Plan.md) for the live branch head, PR status, and latest CI run summary. Hardware RF testing is completed on SenseCAP P1-Pro and ready for extended community testing on other boards.
+
+### Multi-device platform support
+
+| MCU Family | Room Storage | Shared Repeater FS? | `room.format confirm` Effect | Verification Status |
+|---|---|---|---|---|
+| **nRF52840** (`SenseCap_Solar_repeater`, S140 v6/v7 boards) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | No (isolated 100 KiB LFS region) | Formats `0xD4000–0xED000` only; leaves `InternalFS` (`_main.id`, `/prefs.json`, `/s_contacts`) untouched | SenseCAP P1-Pro 3-device RF lab validated; other nRF52840 targets CI-compiled and ready for community hardware testing |
+| **ESP32 / S3 / C3 / C6 / RP2040 / STM32** | Non-colliding `/room_*` files on `SPIFFS` / `LittleFS` / `InternalFS` | Yes | Removes only the 8 Room files (`/room_prefs.*`, `/room_contacts*`, `/room_posts.*`); leaves Repeater identity, prefs, contacts, and regions untouched | CI-compiled and unit-tested (`clearSharedRoomFiles`); ready for community hardware testing |
 
 
 **Bench protocol:** see [Three-Device Lab Protocol](./THREE_DEVICE_LAB_PROTOCOL.md) for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.

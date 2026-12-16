@@ -37,18 +37,9 @@
   static FILESYSTEM* s_room_format_fs = NULL;
   static bool formatSharedRoomFiles() {
     if (!s_room_format_fs) return false;
-    static const char* const kRoomFiles[] = {
-      "/room_prefs.json", "/room_prefs.bak", "/room_prefs.tmp",
-      "/room_contacts", "/room_contacts.tmp", "/room_contacts.bak",
-      "/room_posts_0.dat", "/room_posts_1.dat",
-      "/room_posts_0.tmp", "/room_posts_1.tmp"
-    };
-    for (size_t i = 0; i < sizeof(kRoomFiles) / sizeof(kRoomFiles[0]); ++i) {
-      if (s_room_format_fs->exists(kRoomFiles[i]) && !s_room_format_fs->remove(kRoomFiles[i])) {
-        return false;
-      }
-    }
-    return true;
+    return clearSharedRoomFiles(
+      [](const char* path) { return s_room_format_fs->exists(path); },
+      [](const char* path) { return s_room_format_fs->remove(path); });
   }
 #endif
 

@@ -7,11 +7,19 @@ MeshCore is a lightweight, portable C++ library that enables multi-hop packet ro
 MeshCore now supports a range of LoRa devices, allowing for easy flashing without the need to compile firmware manually. Users can flash a pre-built binary using tools like Adafruit ESPTool and interact with the network through a serial console.
 MeshCore provides the ability to create wireless mesh networks, similar to Meshtastic and Reticulum but with a focus on lightweight multi-hop packet routing for embedded projects. Unlike Meshtastic, which is tailored for casual LoRa communication, or Reticulum, which offers advanced networking, MeshCore balances simplicity with scalability, making it ideal for custom embedded solutions, where devices (nodes) can communicate over long distances by relaying messages through intermediate nodes. This is especially useful in off-grid, emergency, or tactical situations where traditional communication infrastructure is unavailable.
 
-## This fork: SenseCAP Solar Repeater + Room Server
+## This fork: Combined Repeater + Room Server (SenseCAP P1-Pro & Multi-Device)
 
-This fork is developing a combined SenseCAP Solar firmware that preserves the full MeshCore Repeater and adds a standard, standalone Room Server service. The implementation log and current verification status are in [FORK_IMPROVEMENTS.md](./FORK_IMPROVEMENTS.md).
+This fork extends the MeshCore Repeater firmware to preserve the full MeshCore Repeater while adding a standard, standalone Room Server service. The implementation log and verification status are in [FORK_IMPROVEMENTS.md](./FORK_IMPROVEMENTS.md) and [Current Project Status and Plan.md](./Current%20Project%20Status%20and%20Plan.md).
 
-**Upgrading a previously flashed SenseCAP P1-Pro:** devices that previously ran Meshtastic or stock MeshCore Repeater have non-`0xFF` data in the `0xD4000–0xED000` Room ExtraFS flash region, so `SafeRoomExtraFS` will fail closed on first boot (`WARNING: Room ExtraFS unavailable`) to protect existing data. After flashing the combined firmware, open the USB serial console (115200 8-N-1), run `room.format confirm` (formats **only** `RoomExtraFS` while preserving `_main.id` and `/prefs.json`), then `reboot`. See [docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md](./docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md).
+**Hardware & testing matrix:**
+
+| Platform Family | Room Storage Backend | Upgrade / Provisioning Behavior | Validation Status |
+|---|---|---|---|
+| **SenseCAP P1-Pro** (`SenseCap_Solar_repeater`) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | If previously flashed with stock Repeater or Meshtastic, open USB serial (115200 8-N-1), run `room.format confirm`, then `reboot` (preserves `_main.id` and `/prefs.json`). | **3-device RF lab validated** |
+| **Other nRF52840 boards** (S140 v6 / v7) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | Same as SenseCAP P1-Pro: on first upgrade from stock/Meshtastic, run `room.format confirm` + `reboot` over USB serial. | CI built & verified; ready for community hardware testing |
+| **ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / RP2040 / STM32** | Shared board FS (`SPIFFS` / `LittleFS` / `InternalFS`) with `/room_*` files | Provisions `_room` + `/room_*` automatically on boot without erasing Repeater files. `room.format confirm` removes only `/room_*` files. | CI built & verified; ready for community hardware testing |
+
+See [docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md](./docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md) for architecture and upgrade details.
 
 ## ⚡ Key Features
 
