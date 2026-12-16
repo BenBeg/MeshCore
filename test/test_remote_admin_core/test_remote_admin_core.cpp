@@ -24,6 +24,23 @@ TEST(RemoteAdminCore, ValidatesPasswordStorageAndPrintableAscii) {
   EXPECT_FALSE(meshcore::remote_admin::isValidPassword(NULL, 16));
 }
 
+TEST(RemoteAdminCore, RejectsZeroRemoteCommandTimestamp) {
+  EXPECT_FALSE(meshcore::remote_admin::isRemoteCommandTimestampValid(0));
+  EXPECT_TRUE(meshcore::remote_admin::isRemoteCommandTimestampValid(1));
+}
+
+TEST(RemoteAdminCore, KeepsRadioProfileAndIdentityKeyCommandsLocal) {
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set radio 910.525,62.5,7,5"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("tempradio 910.525 62.5 7 5 10"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set freq 910.525"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set prv.key 0123456789abcdef"));
+  EXPECT_TRUE(meshcore::remote_admin::isLocalConsoleOnlyCommand("room.post local diagnostic"));
+  EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("get radio"));
+  EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set tx 20"));
+  EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand("set radiox 910.525"));
+  EXPECT_FALSE(meshcore::remote_admin::isLocalConsoleOnlyCommand(NULL));
+}
+
 TEST(RemoteAdminCore, CredentialStateNeverReturnsCredentialMaterial) {
   EXPECT_STREQ(meshcore::remote_admin::credentialState("secret"), "configured");
   EXPECT_STREQ(meshcore::remote_admin::credentialState(""), "not set");

@@ -213,6 +213,10 @@ uint8_t CommonCLI::buildAdvertData(uint8_t node_type, uint8_t* app_data) {
 }
 
 void CommonCLI::handleCommand(uint32_t sender_timestamp, char* command, char* reply) {
+    if (sender_timestamp != 0 && meshcore::remote_admin::isLocalConsoleOnlyCommand(command)) {
+      strcpy(reply, "Error: command is available only through local USB serial");
+      return;
+    }
     if (_prefs->getRadioPrefs()->handleCommand(command, sender_timestamp, reply)) {   // is a radio CLI command?
       if (_prefs->getRadioPrefs()->isDirty()) { savePrefs(); }
       return;

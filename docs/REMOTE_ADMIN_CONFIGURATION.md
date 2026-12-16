@@ -26,10 +26,11 @@ The existing CommonCLI remote `get`/`set` commands expose these settings (among 
 | Flood limits | `get flood.max`, `get flood.max.unscoped`, `get flood.max.advert` | Corresponding `set` commands | Existing limits |
 | Loop detection | `get loop.detect` | `set loop.detect off|minimal|moderate|strict` | |
 | Owner information | `get owner.info` | `set owner.info <text>` | Use `|` for line breaks |
-| Radio parameters | Not exposed through remote CommonCLI | Frequency change is local-serial-only | Keep the selected 910.525 MHz / SF7 / 62.5 kHz / CR5 profile fixed; no remote radio-profile changes |
-| Repeater administrator password | Never reveal | `password <new-password>` | Validates 1–15 printable non-space ASCII characters; save failure restores prior value; replies never echo the secret |
+| Radio profile | `get radio` / `get freq` | `set radio`, `tempradio`, and `set freq` are local USB-serial only | Remote profile writes are rejected. Keep 910.525 MHz / SF7 / 62.5 kHz / CR5 fixed. |
+| Repeater administrator password | Never reveal | `password <new-password>` | Validates 1–15 printable non-space ASCII characters; save failure restores prior value; replies never echo the secret. |
+| Repeater identity private key | Public key: `get public.key` | `set prv.key <private-key>` is local USB-serial only | Remote rekey attempts are rejected; preserve existing identity. |
 
-Repeater commands are dispatched through the upstream CommonCLI and remain bound to Repeater preferences and identity. The Room command handler is deliberately isolated: it does not fall through to the Repeater CommonCLI. Unknown Room commands return `Unknown Room command`.
+Repeater commands are dispatched through the upstream CommonCLI and remain bound to Repeater preferences and identity. Commands that change the radio profile or Repeater identity key are restricted to local USB serial. A `room.post` command sent through the Repeater identity is also rejected; submit Room commands through the Room identity. The Room command handler is deliberately isolated: it does not fall through to the Repeater CommonCLI. Unknown Room commands return `Unknown Room command`.
 
 ## Room Server settings
 

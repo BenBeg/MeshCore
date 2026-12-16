@@ -1,6 +1,7 @@
 #include "MyMesh.h"
 #include "helpers/RoomSequence.h"
 #include "helpers/RoomAuthCore.h"
+#include "helpers/RemoteAdminCore.h"
 #include "helpers/RoomJournalCore.h"
 #include <stddef.h>
 #include <new>
@@ -1591,7 +1592,8 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     uint32_t timestamp; memcpy(&timestamp, data, 4);
     uint8_t flags = data[4] >> 2;
     if (flags != TXT_TYPE_PLAIN && flags != TXT_TYPE_CLI_DATA && flags != TXT_TYPE_CLI_COMMAND) return;
-    if (timestamp < client->last_timestamp) return;
+    if (!meshcore::remote_admin::isRemoteCommandTimestampValid(timestamp) ||
+        timestamp < client->last_timestamp) return;
     bool retry = timestamp == client->last_timestamp;
     data[len] = 0;
 
@@ -1890,7 +1892,8 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
 
     if (!(flags == TXT_TYPE_PLAIN || flags == TXT_TYPE_CLI_DATA || flags == TXT_TYPE_CLI_COMMAND)) {
       MESH_DEBUG_PRINTLN("onPeerDataRecv: unsupported text type received: flags=%02x", (uint32_t)flags);
-    } else if (sender_timestamp >= client->last_timestamp) { // prevent replay attacks
+    } else if (meshcore::remote_admin::isRemoteCommandTimestampValid(sender_timestamp) &&
+               sender_timestamp >= client->last_timestamp) { // prevent replay attacks and reserve zero for local CLI
       bool is_retry = (sender_timestamp == client->last_timestamp);
       client->last_timestamp = sender_timestamp;
       client->last_activity = getRTCClock()->getCurrentTime();
@@ -2592,7 +2595,9 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     reply[0] = 0;
 #if defined(ROOM_EXTRA_FS)
   } else if (strncmp(command, "room.post", 9) == 0) {
-    if (!room_service_enabled) {
+    if (meshcore::remote_admin::isRemoteCommandTimestampValid(sender_timestamp)) {
+      strcpy(reply, "ERR use Room Server identity");
+    } else if (!room_service_enabled) {
       strcpy(reply, "ERR Room service disabled");
     } else {
       char* msg = command + 9;

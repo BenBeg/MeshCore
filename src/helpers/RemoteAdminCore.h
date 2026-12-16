@@ -31,6 +31,21 @@ inline bool isValidPassword(const char* value, size_t capacity) {
   return true;
 }
 
+inline bool isRemoteCommandTimestampValid(uint32_t timestamp) {
+  return timestamp != 0;
+}
+
+inline bool isLocalConsoleOnlyCommand(const char* command) {
+  if (!command) return false;
+  static const char* const prefixes[] = {
+    "tempradio ", "set radio ", "set freq ", "set prv.key ", "room.post"
+  };
+  for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); ++i) {
+    if (strncmp(command, prefixes[i], strlen(prefixes[i])) == 0) return true;
+  }
+  return false;
+}
+
 inline const char* credentialState(const char* value) {
   return value && value[0] ? "configured" : "not set";
 }
