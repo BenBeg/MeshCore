@@ -17,7 +17,7 @@ This fork extends the MeshCore Repeater firmware to preserve the full MeshCore R
 |---|---|---|---|
 | **SenseCAP P1-Pro** (`SenseCap_Solar_repeater`) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | If previously flashed with stock Repeater or Meshtastic, open USB serial (115200 8-N-1), run `room.format confirm`, then `reboot` (preserves `_main.id` and `/prefs.json`). | **3-device RF lab validated** |
 | **Other nRF52840 boards** (S140 v6 / v7) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | Same as SenseCAP P1-Pro: on first upgrade from stock/Meshtastic, run `room.format confirm` + `reboot` over USB serial. | CI built & verified; ready for community hardware testing |
-| **ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / RP2040 / STM32** | Shared board FS (`SPIFFS` / `LittleFS` / `InternalFS`) with `/room_*` files | Provisions `_room` + `/room_*` automatically on boot without erasing Repeater files. `room.format confirm` removes only `/room_*` files. | CI built & verified; ready for community hardware testing |
+| **ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / RP2040 / STM32** | Shared board FS (`SPIFFS` / `LittleFS` / `InternalFS`) with `/room_*` files | Provisions `_room` + `/room_*` automatically on boot without erasing Repeater files. `room.format confirm` removes only `/room_*` files. *(Note: flash-constrained STM32 `wio-e5-mini_repeater` and `LilyGo_T3_STM32_repeater*` stay standard Repeater-only due to 224–256 KiB flash.)* | CI built & verified; ready for community hardware testing |
 
 See [docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md](./docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md) for architecture and upgrade details.
 
