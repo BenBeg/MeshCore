@@ -432,6 +432,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#devices-without-combined-room-server-repeater-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devices without Combined Room Server (Repeater-Only)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stock-meshcore-compatibility-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -728,6 +739,33 @@
     
   
     CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion CLI
   
 
     
@@ -1102,6 +1140,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#devices-without-combined-room-server-repeater-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devices without Combined Room Server (Repeater-Only)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stock-meshcore-compatibility-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1351,6 +1400,14 @@
 </tr>
 </tbody>
 </table>
+<h3 id="devices-without-combined-room-server-repeater-only">Devices without Combined Room Server (Repeater-Only)</h3>
+<p>While <code>157</code> repeater environments compile cleanly with <code>-D ROOM_EXTRA_FS=1</code> and include the combined Room Server, <strong>3 STM32 repeater targets cannot fit the combined firmware</strong> due to <code>224–256 KiB</code> flash limits (linking dual-identity dispatch, Room ACL, v2 persistent Room journal, and Room CLI/prefs causes flash region overflow):</p>
+<ul>
+<li><code>wio-e5-mini_repeater</code> (<code>variants/wio-e5-mini/platformio.ini</code> — STM32WL <code>256 KiB</code> flash; overflowed by ~<code>3.7 KiB</code>)</li>
+<li><code>LilyGo_T3_STM32_repeater</code> (<code>variants/lilygo_t3_stm32/platformio.ini</code> — STM32 <code>224 KiB</code> usable flash; overflowed by ~<code>12.9 KiB</code>)</li>
+<li><code>LilyGo_T3_STM32_repeater_ina219</code> (<code>variants/lilygo_t3_stm32/platformio.ini</code> — STM32 <code>224 KiB</code> usable flash)</li>
+</ul>
+<p>These 3 targets omit <code>-D ROOM_EXTRA_FS=1</code> and gate out Room Server code via <code>#if defined(ROOM_EXTRA_FS)</code> in <code>examples/simple_repeater/MyMesh.*</code> so they remain standard Repeater-only builds without flash overflow.</p>
 <p><strong>Bench protocol:</strong> see <a href="../THREE_DEVICE_LAB_PROTOCOL/">Three-Device Lab Protocol</a> for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.</p>
 <p>Target branch: <code>feature/sensecap-repeater-room</code>
 Target PlatformIO environment: <code>SenseCap_Solar_repeater</code>
