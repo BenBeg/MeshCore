@@ -22,7 +22,9 @@ enum class RoomCliCommand : uint8_t {
   GetName,
   Advert,
   AdvertZeroHop,
-  SafeCommonReadOrOp
+  SafeCommonReadOrOp,
+  RepeaterOnly,
+  LocalOnly
 };
 
 inline const char* skipLeadingSpaces(const char* value) {
@@ -126,7 +128,10 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
     "get txdelay", "get direct.txdelay",
     "get lat", "get lon", "get owner.info", "get advert.interval",
     "get flood.advert.interval", "get repeat", "get loop.detect",
-    "get powersaving", "get bootloader.ver"
+    "get powersaving", "get bootloader.ver",
+    "get flood.max", "get flood.max.unscoped", "get flood.max.advert",
+    "get adc.multiplier", "get pwrmgt.support", "get pwrmgt.source",
+    "get pwrmgt.bootreason", "get pwrmgt.bootmv"
   };
   for (size_t i = 0; i < sizeof(safe_exact) / sizeof(safe_exact[0]); ++i) {
     if (strcmp(command, safe_exact[i]) == 0) return RoomCliCommand::SafeCommonReadOrOp;
@@ -138,6 +143,43 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
   for (size_t i = 0; i < sizeof(safe_prefixes) / sizeof(safe_prefixes[0]); ++i) {
     if (strncmp(command, safe_prefixes[i], strlen(safe_prefixes[i])) == 0) {
       return RoomCliCommand::SafeCommonReadOrOp;
+    }
+  }
+
+  if (isLocalConsoleOnlyCommand(command) ||
+      strcmp(command, "get prv.key") == 0 ||
+      strcmp(command, "get acl") == 0 ||
+      strcmp(command, "erase") == 0 ||
+      strcmp(command, "log") == 0 ||
+      strcmp(command, "stats-packets") == 0 ||
+      strcmp(command, "stats-radio") == 0 ||
+      strcmp(command, "stats-core") == 0 ||
+      strncmp(command, "diag ", 5) == 0) {
+    return RoomCliCommand::LocalOnly;
+  }
+
+  static const char* const repeater_only_prefixes[] = {
+    "set name ", "set owner.info ", "set repeat ", "set flood.max ",
+    "set flood.max.unscoped ", "set flood.max.advert ", "set loop.detect ",
+    "set powersaving ", "powersaving ", "set adc.multiplier ",
+    "set tx ", "set af ", "set dutycycle ", "set cad ",
+    "set radio.rxgain ", "set int.thresh ", "set rxdelay ",
+    "set agc.reset.interval ", "set path.hash.mode ", "set multi.acks ",
+    "set txdelay ", "set direct.txdelay ", "set extra.sf ",
+    "neighbor.remove ", "region", "gps", "sensor", "log "
+  };
+  for (size_t i = 0; i < sizeof(repeater_only_prefixes) / sizeof(repeater_only_prefixes[0]); ++i) {
+    if (strncmp(command, repeater_only_prefixes[i], strlen(repeater_only_prefixes[i])) == 0) {
+      return RoomCliCommand::RepeaterOnly;
+    }
+  }
+  static const char* const repeater_only_exact[] = {
+    "neighbors", "discover.neighbors", "clear stats",
+    "poweroff", "shutdown", "clkreboot", "start ota"
+  };
+  for (size_t i = 0; i < sizeof(repeater_only_exact) / sizeof(repeater_only_exact[0]); ++i) {
+    if (strcmp(command, repeater_only_exact[i]) == 0) {
+      return RoomCliCommand::RepeaterOnly;
     }
   }
   return RoomCliCommand::Unknown;

@@ -106,19 +106,27 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("set flood.advert.interval 24"), RoomCliCommand::SafeCommonReadOrOp);
   EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::SafeCommonReadOrOp);
 
-  // Repeater-only mutators, secrets, or malformed commands must fail closed as Unknown.
+  // Repeater-only mutators/commands must return RepeaterOnly ("Error: please set on Repeater").
+  EXPECT_EQ(classifyRoomCliCommand("set name Node"), RoomCliCommand::RepeaterOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set owner.info Owner"), RoomCliCommand::RepeaterOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set repeat off"), RoomCliCommand::RepeaterOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set powersaving on"), RoomCliCommand::RepeaterOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set tx 20"), RoomCliCommand::RepeaterOnly);
+  EXPECT_EQ(classifyRoomCliCommand("neighbors"), RoomCliCommand::RepeaterOnly);
+  EXPECT_EQ(classifyRoomCliCommand("discover.neighbors"), RoomCliCommand::RepeaterOnly);
+
+  // Local-only or secret commands must return LocalOnly.
+  EXPECT_EQ(classifyRoomCliCommand("get prv.key"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("get acl"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set radio 910.525,62.5,7,5"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set freq 910.525"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("set prv.key 0123"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("erase"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("room.format confirm"), RoomCliCommand::LocalOnly);
+  EXPECT_EQ(classifyRoomCliCommand("diag status"), RoomCliCommand::LocalOnly);
+
+  // Unknown/malformed commands fail closed as Unknown.
   EXPECT_EQ(classifyRoomCliCommand("room.postage"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("get prv.key"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("get acl"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set radio 910.525,62.5,7,5"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set freq 910.525"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set prv.key 0123"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set name Node"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set repeat off"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("set powersaving on"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("erase"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("room.format confirm"), RoomCliCommand::Unknown);
-  EXPECT_EQ(classifyRoomCliCommand("diag status"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand(""), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand(NULL), RoomCliCommand::Unknown);
 }

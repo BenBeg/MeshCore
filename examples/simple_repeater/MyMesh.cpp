@@ -1499,6 +1499,12 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
     case RoomCliCommand::SafeCommonReadOrOp:
       _cli.handleCommand(timestamp, command, reply);
       return;
+    case RoomCliCommand::RepeaterOnly:
+      strcpy(reply, "Error: please set on Repeater");
+      return;
+    case RoomCliCommand::LocalOnly:
+      strcpy(reply, "Error: command is available only through local USB serial");
+      return;
     case RoomCliCommand::Unknown:
     default:
       // Room identity commands must never fall through to the Repeater CommonCLI:
