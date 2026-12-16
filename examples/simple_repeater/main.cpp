@@ -3,7 +3,7 @@
 
 #include "MyMesh.h"
 #include <helpers/RoomFsMountCore.h>
-#if defined(ROOM_EXTRA_FS)
+#if defined(ROOM_EXTRA_FS) && defined(NRF52_PLATFORM)
   #include <CustomLFS.h>
 
   // CustomLFS 0.2.3 formats (erases) its entire region whenever mount fails.
@@ -227,10 +227,31 @@ void setup() {
   sensors.begin();
 
 #if defined(ROOM_EXTRA_FS)
-  the_mesh.setRoomFormatCallback([]() -> bool {
+  the_mesh.setRoomFormatCallback([
+#if !defined(NRF52_PLATFORM)
+    fs
+#endif
+  ]() -> bool {
+#if defined(NRF52_PLATFORM)
     return RoomExtraFS.formatRegion();
+#else
+    if (!fs) return false;
+    static const char* const kRoomFiles[] = {
+      "/room_prefs.json", "/room_prefs.bak", "/room_prefs.tmp",
+      "/room_contacts", "/room_contacts.tmp", "/room_contacts.bak",
+      "/room_posts_0.dat", "/room_posts_1.dat",
+      "/room_posts_0.tmp", "/room_posts_1.tmp"
+    };
+    for (size_t i = 0; i < sizeof(kRoomFiles) / sizeof(kRoomFiles[0]); ++i) {
+      if (fs->exists(kRoomFiles[i]) && !fs->remove(kRoomFiles[i])) {
+        return false;
+      }
+    }
+    return true;
+#endif
   });
   FILESYSTEM* room_fs = NULL;
+#if defined(NRF52_PLATFORM)
   if (room_identity_ready && RoomExtraFS.begin()) {
     room_fs = &RoomExtraFS;
   } else if (!room_identity_ready) {
@@ -238,6 +259,13 @@ void setup() {
   } else {
     Serial.println("WARNING: Room ExtraFS unavailable; Repeater will run without Room service");
   }
+#else
+  if (room_identity_ready && fs != NULL) {
+    room_fs = fs;
+  } else {
+    Serial.println("WARNING: Room identity unavailable; Repeater will run without Room service");
+  }
+#endif
   the_mesh.begin(fs, room_fs);
 #else
   the_mesh.begin(fs);

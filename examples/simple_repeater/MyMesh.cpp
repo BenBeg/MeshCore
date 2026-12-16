@@ -2378,7 +2378,11 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
   mesh::Mesh::begin();
   _fs = fs;
 #if defined(ROOM_EXTRA_FS)
-  room_service_enabled = room_fs != NULL && room_fs != fs;
+  #if defined(NRF52_PLATFORM)
+    room_service_enabled = room_fs != NULL && room_fs != fs;
+  #else
+    room_service_enabled = room_fs != NULL;
+  #endif
 #else
   room_service_enabled = false;
 #endif
