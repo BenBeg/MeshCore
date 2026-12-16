@@ -1525,7 +1525,14 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       strcpy(reply, "OK - zerohop advert sent");
       return;
     case RoomCliCommand::SafeCommonReadOrOp:
+      if (memcmp(command, "reboot", 6) == 0) {
+        persistClockFloor(getRTCClock()->getCurrentTime(), true);
+      }
       _cli.handleCommand(timestamp, command, reply);
+      {
+        const uint32_t now = getRTCClock()->getCurrentTime();
+        if (now > rtc_floor_saved) persistClockFloor(now);
+      }
       return;
     case RoomCliCommand::RepeaterOnly:
       strcpy(reply, "Error: please set on Repeater");
@@ -2165,6 +2172,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   set_radio_at = revert_radio_at = 0;
   _logging = false;
   diagnostic_live = false;
+  rtc_floor_saved = 0;
   region_load_active = false;
   recv_pkt_region = NULL;
 
@@ -2228,6 +2236,94 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   memset(default_scope.key, 0, sizeof(default_scope.key));
 }
 
+namespace {
+struct PersistedClockFloor {
+  uint32_t magic;
+  uint32_t epoch;
+  uint32_t inv_epoch;
+};
+constexpr uint32_t CLOCK_FLOOR_MAGIC = 0x4D434C4BU;
+constexpr uint32_t VOLATILE_RTC_DEFAULT_EPOCH = 1715770351U;
+}  // namespace
+
+void MyMesh::restoreClockFloor() {
+  uint32_t floor_epoch = _prefs.discovery_mod_timestamp;
+  if (_fs && _fs->exists("/clock_floor")) {
+#if defined(RP2040_PLATFORM)
+    File f = _fs->open("/clock_floor", "r");
+#else
+    File f = _fs->open("/clock_floor");
+#endif
+    if (f) {
+      PersistedClockFloor record = {};
+      if (f.read(reinterpret_cast<uint8_t*>(&record), sizeof(record)) == sizeof(record) &&
+          record.magic == CLOCK_FLOOR_MAGIC &&
+          record.inv_epoch == ~record.epoch &&
+          record.epoch > floor_epoch) {
+        floor_epoch = record.epoch;
+      }
+      f.close();
+    }
+  }
+#if defined(ROOM_EXTRA_FS)
+  if (room_service_enabled) {
+    for (uint8_t i = 0; i < ROOM_MAX_UNSYNCED_POSTS; ++i) {
+      if (room_posts[i].post_timestamp > floor_epoch) {
+        floor_epoch = room_posts[i].post_timestamp;
+      }
+      if (room_posts[i].origin_timestamp > floor_epoch) {
+        floor_epoch = room_posts[i].origin_timestamp;
+      }
+    }
+  }
+#endif
+  if (floor_epoch > VOLATILE_RTC_DEFAULT_EPOCH) {
+    rtc_floor_saved = floor_epoch;
+    if (floor_epoch >= getRTCClock()->getCurrentTime()) {
+      getRTCClock()->setCurrentTime(floor_epoch + 1U);
+    }
+  }
+}
+
+void MyMesh::persistClockFloor(uint32_t epoch, bool force) {
+  if (!_fs || epoch <= VOLATILE_RTC_DEFAULT_EPOCH) return;
+  if (!force && epoch <= rtc_floor_saved) return;
+
+  const char* path = "/clock_floor";
+  const char* temp_path = "/clock_floor.tmp";
+  if (_fs->exists(temp_path)) _fs->remove(temp_path);
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  File f = _fs->open(temp_path, FILE_O_WRITE);
+#elif defined(RP2040_PLATFORM)
+  File f = _fs->open(temp_path, "w");
+#else
+  File f = _fs->open(temp_path, "w", true);
+#endif
+  if (!f) return;
+
+  PersistedClockFloor record = { CLOCK_FLOOR_MAGIC, epoch, ~epoch };
+  const size_t written = f.write(reinterpret_cast<const uint8_t*>(&record), sizeof(record));
+  f.flush();
+  f.close();
+  if (written != sizeof(record)) {
+    _fs->remove(temp_path);
+    return;
+  }
+  if (_fs->exists(path)) _fs->remove(path);
+  if (!_fs->rename(temp_path, path)) {
+    _fs->remove(temp_path);
+    return;
+  }
+  rtc_floor_saved = epoch;
+}
+
+void MyMesh::clearClockFloor() {
+  rtc_floor_saved = 0;
+  if (!_fs) return;
+  if (_fs->exists("/clock_floor")) _fs->remove("/clock_floor");
+  if (_fs->exists("/clock_floor.tmp")) _fs->remove("/clock_floor.tmp");
+}
+
 void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
   mesh::Mesh::begin();
   _fs = fs;
@@ -2253,6 +2349,7 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
     }
   }
 #endif
+  restoreClockFloor();
   // TODO: key_store.begin();
   region_map.load(_fs);
 
@@ -2711,7 +2808,14 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
       strcpy(reply, "OK - Discover sent");
     }
   } else{
+    if (memcmp(command, "clkreboot", 9) == 0) {
+      clearClockFloor();
+    } else if (memcmp(command, "reboot", 6) == 0) {
+      persistClockFloor(getRTCClock()->getCurrentTime(), true);
+    }
     _cli.handleCommand(sender_timestamp, command, reply);  // common CLI commands
+    const uint32_t now = getRTCClock()->getCurrentTime();
+    if (now > rtc_floor_saved) persistClockFloor(now);
   }
 }
 

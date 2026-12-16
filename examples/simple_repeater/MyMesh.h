@@ -198,6 +198,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   DiagnosticFilter diagnostic_filter;
   DiagnosticCounters diagnostic_counters;
   bool diagnostic_live;
+  uint32_t rtc_floor_saved;
 #if defined(WITH_RS232_BRIDGE)
   RS232Bridge bridge;
 #elif defined(WITH_ESPNOW_BRIDGE)
@@ -229,6 +230,9 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   void onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx, const uint8_t* secret, uint8_t* data, size_t len);
   bool onRoomPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint8_t* secret, uint8_t* path, uint8_t path_len, uint8_t extra_type, uint8_t* extra, uint8_t extra_len);
   void roomLoop();
+  void restoreClockFloor();
+  void persistClockFloor(uint32_t epoch, bool force = false);
+  void clearClockFloor();
   void recordDiagnostic(uint8_t level, uint8_t subsystem, uint16_t code, uint32_t arg0 = 0, uint32_t arg1 = 0);
 
   File openAppend(const char* fname);
