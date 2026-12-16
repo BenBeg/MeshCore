@@ -10,7 +10,7 @@ PR: [#1 — keep open and draft](https://github.com/BenBeg/MeshCore/pull/1)
 ## Current checkpoint
 
 - Code head validated by [PR Build Check run #454](https://github.com/BenBeg/MeshCore/actions/runs/49699068810): `df95e54138e9cdad3d9cf09d702ab9f588420dc0`, **21/21 jobs** succeeded.
-- Documentation cleanup then added commits `674e3e7` (this handoff) and `4f9ea46` (lab protocol); the live PR head is now `4f9ea46f1c0419ad4fc1657f2da3843b702c909b`. A push-triggered workflow for the documentation-only head has not yet been confirmed.
+- Documentation-only cleanup commits follow the validated code head. They trigger the same PR Build Check workflow; always inspect the current branch tip and its latest run on resume. The run for the last observed documentation tip was pending when this handoff was refreshed.
 - Native job passed general tests, crypto/identity-dispatch tests, KISS tests, and the stack-report parser test step.
 - CI built the full firmware matrix, both SenseCAP resource audits, vanilla/standard/diagnostic ThinkNode M5 images, and host benchmarks. Run artifacts are listed in the evidence section.
 - PR #1 is still open and draft. No merge, hardware flash, or RF test has been performed by Codex.
