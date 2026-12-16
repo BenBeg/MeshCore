@@ -541,6 +541,7 @@ mesh::Packet *MyMesh::createSelfAdvert() {
   return createAdvert(self_id, app_data, app_data_len);
 }
 
+#if defined(ROOM_EXTRA_FS)
 mesh::Packet *MyMesh::createRoomAdvert() {
   uint8_t app_data[MAX_ADVERT_DATA_SIZE];
   char saved_name[sizeof(_prefs.node_name)];
@@ -562,6 +563,7 @@ void MyMesh::sendRoomSelfAdvertisement(int delay_millis, bool flood) {
   if (flood) sendRoomFloodScoped(default_scope, pkt, delay_millis, _prefs.path_hash_mode + 1);
   else sendRoomZeroHopPriority(pkt, delay_millis, ROOM_TX_PRIORITY);
 }
+#endif
 
 
 File MyMesh::openAppend(const char *fname) {
@@ -879,6 +881,7 @@ void MyMesh::getPeerSharedSecret(uint8_t *dest_secret, int peer_idx) {
   }
 }
 
+#if defined(ROOM_EXTRA_FS)
 int MyMesh::searchPeersByHashForIdentity(const mesh::LocalIdentity& local_id, const uint8_t* hash) {
   if (&local_id != &room_id) return searchPeersByHash(hash);
   int n = 0;
@@ -1982,11 +1985,18 @@ bool MyMesh::onRoomPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint
   if (extra_type == PAYLOAD_TYPE_ACK && extra_len >= 4) processRoomAck(extra);
   return false;
 }
+#endif
 
 void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
+#if defined(ROOM_EXTRA_FS)
   if (processRoomAck((uint8_t*)&ack_crc)) packet->markDoNotRetransmit();
+#else
+  (void)packet;
+  (void)ack_crc;
+#endif
 }
 
+#if defined(ROOM_EXTRA_FS)
 void MyMesh::roomLoop() {
   if (!room_service_enabled) return;
 
@@ -2078,6 +2088,7 @@ void MyMesh::roomLoop() {
   else if (waiting_ack) room_next_push = earliest_ack_timeout;
   else room_next_push = 0;
 }
+#endif
 
 static bool isShare(const mesh::Packet *packet) {
   if (packet->hasTransportCodes()) {
@@ -2343,6 +2354,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   last_millis = 0;
   uptime_millis = 0;
   next_local_advert = next_flood_advert = 0;
+#if defined(ROOM_EXTRA_FS)
   room_next_local_advert = room_next_flood_advert = 0;
   room_dirty_contacts_expiry = room_next_push = room_storage_retry_at = 0;
   room_journal_ready = room_journal_needs_compact = false;
@@ -2351,6 +2363,8 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   room_num_posted = room_num_post_pushes = 0;
   room_next_client_idx = room_next_post_idx = 0;
   memset(room_posts, 0, sizeof(room_posts));
+  room_prefs_ready = false;
+#endif
   dirty_contacts_expiry = 0;
   last_read_time = 0;
   set_radio_at = revert_radio_at = 0;
@@ -2416,7 +2430,9 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   pending_discover_tag = 0;
   pending_discover_until = 0;
 
+#if defined(ROOM_EXTRA_FS)
   room_prefs_ready = false;
+#endif
   memset(default_scope.key, 0, sizeof(default_scope.key));
 }
 
@@ -2513,10 +2529,11 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
   #else
     room_service_enabled = room_fs != NULL;
   #endif
+  _room_fs = room_service_enabled ? room_fs : fs;
 #else
+  (void)room_fs;
   room_service_enabled = false;
 #endif
-  _room_fs = room_service_enabled ? room_fs : fs;
   // load persisted prefs
   _cli.loadPrefs(_fs);
   acl.load(_fs, self_id);
@@ -2574,8 +2591,10 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
 
   updateAdvertTimer();
   updateFloodAdvertTimer();
+#if defined(ROOM_EXTRA_FS)
   updateRoomAdvertTimer();
   updateRoomFloodAdvertTimer();
+#endif
 
   board.setAdcMultiplier(_prefs.adc_multiplier);
 
@@ -2595,6 +2614,7 @@ void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint3
   }
 }
 
+#if defined(ROOM_EXTRA_FS)
 bool MyMesh::canQueueRoomPacket(mesh::Packet* packet) {
   if (_mgr == NULL || _mgr->getOutboundTotal() >= ROOM_MAX_PENDING_TX ||
       _mgr->getFreeCount() < ROOM_RESERVED_FREE_PACKETS) {
@@ -2628,6 +2648,7 @@ bool MyMesh::sendRoomZeroHopPriority(mesh::Packet* packet, uint32_t delay_millis
   sendZeroHopPriority(packet, delay_millis, priority);
   return true;
 }
+#endif
 
 void MyMesh::applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, int timeout_mins) {
   set_radio_at = futureMillis(2000); // give CLI reply some time to be sent back, before applying temp radio params
@@ -2686,26 +2707,24 @@ void MyMesh::updateFloodAdvertTimer() {
   }
 }
 
-void MyMesh::updateRoomAdvertTimer() {
 #if defined(ROOM_EXTRA_FS)
+void MyMesh::updateRoomAdvertTimer() {
   const uint8_t advert_interval_minutes = (uint8_t)(room_prefs.advert_interval * 2);
   if (room_service_enabled && advert_interval_minutes > 0) {
     room_next_local_advert = futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000);
     return;
   }
-#endif
   room_next_local_advert = 0;
 }
 
 void MyMesh::updateRoomFloodAdvertTimer() {
-#if defined(ROOM_EXTRA_FS)
   if (room_service_enabled && room_prefs.flood_advert_interval > 0) {
     room_next_flood_advert = futureMillis(((uint32_t)room_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000);
     return;
   }
-#endif
   room_next_flood_advert = 0;
 }
+#endif
 
 void MyMesh::dumpLogFile() {
 #if defined(RP2040_PLATFORM)
@@ -3105,12 +3124,14 @@ void MyMesh::loop() {
   resource_last_dispatch_us = dispatch_start_us;
 #endif
   mesh::Mesh::loop();
+#if defined(ROOM_EXTRA_FS)
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
   const uint32_t room_loop_start_us = micros();
 #endif
   roomLoop();
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
   resourceUpdateMax(resource_max_room_loop_us, micros() - room_loop_start_us);
+#endif
 #endif
 
   if (next_flood_advert && millisHasNowPassed(next_flood_advert)) {
@@ -3212,9 +3233,12 @@ bool MyMesh::hasPendingWork() const {
 #if defined(WITH_BRIDGE)
   if (bridge.isRunning()) return true;  // bridge needs WiFi radio, can't sleep
 #endif
-  return _mgr->getOutboundTotal() > 0 ||
-         (room_service_enabled &&
-          (!room_pending_posts.empty() ||
-           (room_next_push && millisHasNowPassed(room_next_push)) ||
-           (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry))));
+  return _mgr->getOutboundTotal() > 0
+#if defined(ROOM_EXTRA_FS)
+         || (room_service_enabled &&
+             (!room_pending_posts.empty() ||
+              (room_next_push && millisHasNowPassed(room_next_push)) ||
+              (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry))))
+#endif
+      ;
 }

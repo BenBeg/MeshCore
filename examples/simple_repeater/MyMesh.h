@@ -90,6 +90,7 @@ struct NeighbourInfo {
 #define ROOM_RESERVED_FREE_PACKETS 4
 #define ROOM_PENDING_POST_QUEUE_CAPACITY 2
 
+#if defined(ROOM_EXTRA_FS)
 // Room authentication settings are persisted on the dedicated Room filesystem.
 // They intentionally do not share the Repeater's credentials or read-only flag.
 class RoomServerPrefs : public ConfigSerializer {
@@ -149,10 +150,13 @@ struct RoomPostInfo {
   uint32_t origin_timestamp;
   char text[ROOM_MAX_POST_TEXT_LEN + 1];
 };
+#endif
 
 class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   FILESYSTEM* _fs;
+#if defined(ROOM_EXTRA_FS)
   FILESYSTEM* _room_fs;
+#endif
   bool room_service_enabled;
 #if defined(ROOM_EXTRA_FS)
   bool (*room_format_callback)() = nullptr;
@@ -160,14 +164,20 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint32_t last_millis;
   uint64_t uptime_millis;
   unsigned long next_local_advert, next_flood_advert;
+#if defined(ROOM_EXTRA_FS)
   unsigned long room_next_local_advert, room_next_flood_advert;
+#endif
   bool _logging;
   NodePrefs _prefs;
+#if defined(ROOM_EXTRA_FS)
   RoomServerPrefs room_prefs;
   bool room_prefs_ready;
+#endif
   ClientACL  acl;
+#if defined(ROOM_EXTRA_FS)
   ClientACL room_acl;
   mesh::LocalIdentity room_id;
+#endif
   ReplyEchoGuard _reply_echo;
   CommonCLI _cli;
   uint8_t reply_data[MAX_PACKET_PAYLOAD];
@@ -197,6 +207,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   // sufficient and saves 192 bytes across both Repeater and Room lookup tables.
   static_assert(MAX_CLIENTS <= 255, "Peer index storage requires MAX_CLIENTS <= 255");
   uint8_t matching_peer_indexes[MAX_CLIENTS];
+#if defined(ROOM_EXTRA_FS)
   uint8_t room_matching_peer_indexes[MAX_CLIENTS];
   unsigned long room_dirty_contacts_expiry, room_next_push, room_storage_retry_at;
   uint16_t room_num_posted, room_num_post_pushes;
@@ -206,6 +217,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   bool room_journal_ready, room_journal_needs_compact;
   RoomPostInfo room_posts[ROOM_MAX_UNSYNCED_POSTS];
   RoomPostQueue<ROOM_PENDING_POST_QUEUE_CAPACITY, PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> room_pending_posts;
+#endif
   DiagnosticEventQueue<16> diagnostic_events;
   DiagnosticEventHistory<16> diagnostic_history;
   DiagnosticFilter diagnostic_filter;
@@ -226,6 +238,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   int handleRequest(ClientInfo* sender, uint32_t sender_timestamp, uint8_t* payload, size_t payload_len);
   int handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t req_type, uint8_t *payload, size_t payload_len);
   mesh::Packet* createSelfAdvert();
+#if defined(ROOM_EXTRA_FS)
   mesh::Packet* createRoomAdvert();
   bool roomAddPost(ClientInfo* client, const char* text, uint32_t origin_timestamp);
   bool processRoomPostQueue();
@@ -246,6 +259,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   void roomLoop();
   void updateRoomAdvertTimer();
   void updateRoomFloodAdvertTimer();
+#endif
   void restoreClockFloor();
   void persistClockFloor(uint32_t epoch, bool force = false);
   void clearClockFloor();
@@ -301,13 +315,15 @@ protected:
   mesh::DispatcherAction onRecvPacket(mesh::Packet* pkt) override;
 
   void onAnonDataRecv(mesh::Packet* packet, const uint8_t* secret, const mesh::Identity& sender, uint8_t* data, size_t len) override;
+  int searchPeersByHash(const uint8_t* hash) override;
+  void getPeerSharedSecret(uint8_t* dest_secret, int peer_idx) override;
+#if defined(ROOM_EXTRA_FS)
   void onAnonDataRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id, const uint8_t* secret, const mesh::Identity& sender, uint8_t* data, size_t len) override;
   void onPeerDataRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id, uint8_t type, int sender_idx, const uint8_t* secret, uint8_t* data, size_t len) override;
   bool onPeerPathRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id, int sender_idx, const uint8_t* secret, uint8_t* path, uint8_t path_len, uint8_t extra_type, uint8_t* extra, uint8_t extra_len) override;
-  int searchPeersByHash(const uint8_t* hash) override;
-  void getPeerSharedSecret(uint8_t* dest_secret, int peer_idx) override;
   int searchPeersByHashForIdentity(const mesh::LocalIdentity& local_id, const uint8_t* hash) override;
   void getPeerSharedSecretForIdentity(const mesh::LocalIdentity& local_id, uint8_t* dest_secret, int peer_idx) override;
+#endif
   int getLocalIdentityCount() const override {
 #if defined(ROOM_EXTRA_FS)
     return room_service_enabled ? 2 : 1;
@@ -323,8 +339,10 @@ protected:
 #endif
   }
 public:
+#if defined(ROOM_EXTRA_FS)
   void setRoomIdentity(const mesh::LocalIdentity& id) { room_id = id; }
   mesh::LocalIdentity& getRoomIdentity() { return room_id; }
+#endif
   bool isRoomServiceEnabled() const { return room_service_enabled; }
 #if defined(ROOM_EXTRA_FS)
   void setRoomFormatCallback(bool (*fn)()) { room_format_callback = fn; }
@@ -368,17 +386,21 @@ public:
   }
 
   void sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size);
+#if defined(ROOM_EXTRA_FS)
   bool canQueueRoomPacket(mesh::Packet* packet);
   bool sendRoomFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size, uint8_t priority = ROOM_TX_PRIORITY);
   bool sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis, uint8_t path_hash_size, uint8_t priority = ROOM_TX_PRIORITY);
   bool sendRoomDirectPriority(mesh::Packet* packet, const uint8_t* path, uint8_t path_len, uint32_t delay_millis, uint8_t priority = ROOM_TX_PRIORITY);
   bool sendRoomZeroHopPriority(mesh::Packet* packet, uint32_t delay_millis, uint8_t priority = ROOM_TX_PRIORITY);
+#endif
 
   // CommonCLICallbacks
   void applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, int timeout_mins) override;
   bool formatFileSystem() override;
   void sendSelfAdvertisement(int delay_millis, bool flood) override;
+#if defined(ROOM_EXTRA_FS)
   void sendRoomSelfAdvertisement(int delay_millis, bool flood);
+#endif
   void updateAdvertTimer() override;
   void updateFloodAdvertTimer() override;
 
