@@ -1754,10 +1754,11 @@ void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
 void MyMesh::roomLoop() {
   if (!room_service_enabled) return;
 
-  // All Room filesystem writes are deferred until the radio is in RX mode
-  // and both packet queues are empty. Perform at most one durable operation
-  // per pass so Repeater forwarding/control always gets first claim.
-  bool storage_window = roomStorageWindowOpen(_radio->isReceiving(),
+  // All Room filesystem writes are deferred until the radio is idle in RX mode
+  // (not transmitting and not actively receiving) and both packet queues are
+  // empty. Perform at most one durable operation per pass so Repeater
+  // forwarding/control always gets first claim.
+  bool storage_window = roomStorageWindowOpen(_radio->isInRecvMode() && !_radio->isReceiving(),
                                                _mgr->getOutboundTotal(),
                                                _mgr->getInboundTotal());
   bool did_storage_work = false;

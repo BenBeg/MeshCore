@@ -11,6 +11,8 @@ MeshCore provides the ability to create wireless mesh networks, similar to Mesht
 
 This fork is developing a combined SenseCAP Solar firmware that preserves the full MeshCore Repeater and adds a standard, standalone Room Server service. The implementation log and current verification status are in [FORK_IMPROVEMENTS.md](./FORK_IMPROVEMENTS.md).
 
+**Upgrading a previously flashed SenseCAP P1-Pro:** devices that previously ran Meshtastic or stock MeshCore Repeater have non-`0xFF` data in the `0xD4000–0xED000` Room ExtraFS flash region, so `SafeRoomExtraFS` will fail closed on first boot (`WARNING: Room ExtraFS unavailable`) to protect existing data. After flashing the combined firmware, open the USB serial console (115200 8-N-1), run `room.format confirm` (formats **only** `RoomExtraFS` while preserving `_main.id` and `/prefs.json`), then `reboot`. See [docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md](./docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md).
+
 ## ⚡ Key Features
 
 * Multi-Hop Packet Routing
