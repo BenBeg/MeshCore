@@ -19,6 +19,16 @@ This fork extends the MeshCore Repeater firmware to preserve the full MeshCore R
 | **Other nRF52840 boards** (S140 v6 / v7) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | Same as SenseCAP P1-Pro: on first upgrade from stock/Meshtastic, run `room.format confirm` + `reboot` over USB serial. | CI built & verified; ready for community hardware testing |
 | **ESP32 / ESP32-S3 / ESP32-C3 / ESP32-C6 / RP2040 / STM32** | Shared board FS (`SPIFFS` / `LittleFS` / `InternalFS`) with `/room_*` files | Provisions `_room` + `/room_*` automatically on boot without erasing Repeater files. `room.format confirm` removes only `/room_*` files. | CI built & verified; ready for community hardware testing |
 
+### Devices without Combined Room Server (Repeater-Only)
+
+All `157` standard `_repeater` targets with sufficient flash enable `-D ROOM_EXTRA_FS=1` and include the combined Repeater + Room Server firmware. The following **3 STM32 repeater targets cannot run the combined Repeater + Room Server firmware** because linking the Room Server subsystem (dual-identity dispatch, separate Room ACL, v2 persistent post journal, and Room preferences/CLI handlers) overflows their `224–256 KiB` MCU flash budget:
+
+- **`wio-e5-mini_repeater`** (`variants/wio-e5-mini/platformio.ini` — STM32WL, `256 KiB` flash; overflowed `.rodata`/flash by ~`3.7 KiB` when `ROOM_EXTRA_FS=1` was enabled)
+- **`LilyGo_T3_STM32_repeater`** (`variants/lilygo_t3_stm32/platformio.ini` — STM32, `224 KiB` usable flash; overflowed flash by ~`12.9 KiB` with `ROOM_EXTRA_FS=1`)
+- **`LilyGo_T3_STM32_repeater_ina219`** (`variants/lilygo_t3_stm32/platformio.ini` — same STM32 `224 KiB` flash limit)
+
+On these 3 targets, `ROOM_EXTRA_FS` is omitted and Room Server state/handlers are compiled out via `#if defined(ROOM_EXTRA_FS)`, so they continue to build and run cleanly as standard standalone Repeaters without overflowing flash.
+
 See [docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md](./docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md) for architecture and upgrade details.
 
 ## ⚡ Key Features
@@ -52,6 +62,7 @@ For developers:
 
 - Install [PlatformIO](https://docs.platformio.org) in [Visual Studio Code](https://code.visualstudio.com).
 - Clone and open the MeshCore repository in Visual Studio Code.
+- For the LilyGO T3 STM32, see the [board build and flashing guide](./variants/lilygo_t3_stm32/README.md).
 - See the example applications you can modify and run:
   - [Companion Radio](./examples/companion_radio) - For use with an external chat app, over BLE, USB or Wi-Fi.
   - [KISS Modem](./examples/kiss_modem) - Serial KISS protocol bridge for host applications. ([protocol docs](./docs/kiss_modem_protocol.md))

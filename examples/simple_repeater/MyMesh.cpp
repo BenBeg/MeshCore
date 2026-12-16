@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include <new>
 #include <algorithm>
+#include <helpers/sensors/LPPDataHelpers.h>
+#include <helpers/UTF8Helpers.h>
 
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
   #include <task.h>
@@ -68,6 +70,14 @@ static void resourceUpdateMax(uint32_t& maximum, uint32_t elapsed) {
   #define TXT_ACK_DELAY 200
 #endif
 
+#ifndef SENSOR_READ_INTERVAL_SECS
+  #define SENSOR_READ_INTERVAL_SECS  60
+#endif
+
+#ifndef TELEM_SUBSCRIBE_MAX_SECS
+  #define TELEM_SUBSCRIBE_MAX_SECS  3600
+#endif
+
 #define FIRMWARE_VER_LEVEL       2
 
 #define REQ_TYPE_GET_STATUS         0x01 // same as _GET_STATS
@@ -76,6 +86,9 @@ static void resourceUpdateMax(uint32_t& maximum, uint32_t elapsed) {
 #define REQ_TYPE_GET_ACCESS_LIST    0x05
 #define REQ_TYPE_GET_NEIGHBOURS     0x06
 #define REQ_TYPE_GET_OWNER_INFO     0x07     // FIRMWARE_VER_LEVEL >= 2
+
+#define REQ_TYPE_SUBSCRIBE           0x08
+#define REQ_TYPE_UNSUBSCRIBE         0x09
 
 #define RESP_SERVER_LOGIN_OK        0 // response to ANON_REQ
 
@@ -128,6 +141,8 @@ uint8_t MyMesh::handleLoginReq(const mesh::Identity& sender, const uint8_t* secr
     uint8_t perms;
     if (strcmp((char *)data, _prefs.password) == 0) { // check for valid admin password
       perms = PERM_ACL_ADMIN;
+    } else if (_prefs.ro_password[0] && strcmp((char *)data, _prefs.ro_password) == 0) { // check read-only password
+      perms = PERM_ACL_READ_ONLY;
     } else if (strcmp((char *)data, _prefs.guest_password) == 0) { // check guest password
       perms = PERM_ACL_GUEST;
     } else {
@@ -137,7 +152,8 @@ uint8_t MyMesh::handleLoginReq(const mesh::Identity& sender, const uint8_t* secr
       return 0;
     }
 
-    client = acl.putClient(sender, 0);  // add to contacts (if not already known)
+    bool shared_pw = perms != PERM_ACL_ADMIN;
+    client = acl.putClient(sender, 0, shared_pw);  // add to contacts (if not already known)
     if (!client) {
       MESH_DEBUG_PRINTLN("Login rejected: contact table is full of administrators");
       return 0;
@@ -149,15 +165,18 @@ uint8_t MyMesh::handleLoginReq(const mesh::Identity& sender, const uint8_t* secr
 
     MESH_DEBUG_PRINTLN("Login success!");
     client->last_timestamp = sender_timestamp;
-    client->last_activity = getRTCClock()->getCurrentTime();
-    client->permissions &= ~0x03;
-    client->permissions |= perms;
+    if (!shared_pw || client->permissions == 0 || client->shared_login) {  // shared passwords don't change saved entries
+      client->permissions &= ~PERM_ACL_ROLE_MASK;
+      client->permissions |= perms;
+      client->shared_login = shared_pw;
+    }
     memcpy(client->shared_secret, secret, PUB_KEY_SIZE);
 
-    if (perms != PERM_ACL_GUEST) {   // keep number of FS writes to a minimum
+    if (!shared_pw) {   // keep number of FS writes to a minimum
       dirty_contacts_expiry = futureMillis(LAZY_CONTACTS_WRITE_DELAY);
     }
   }
+  client->last_activity = getRTCClock()->getCurrentTime();
 
   if (is_flood) {
     client->out_path_len = OUT_PATH_UNKNOWN;  // need to rediscover out_path
@@ -239,6 +258,67 @@ uint8_t MyMesh::handleAnonClockReq(const mesh::Identity& sender, uint32_t sender
   return 0;
 }
 
+/* --------------------- Cayenne LPP helpers ----------------------------*/
+
+static float findTelemValue(const uint8_t* buf, uint8_t size, uint8_t channel, uint8_t type, float def_value) {
+  uint8_t i = 0;
+
+  while (i + 2 < size) {
+    // Get channel #
+    uint8_t ch = buf[i++];
+    // Get data type
+    uint8_t t = buf[i++];
+    uint8_t sz = LPPData::getDataSize(t);
+
+    if (ch == channel && t == type) {
+      return LPPData::getFloat(&buf[i], sz, LPPData::getMultiplier(t), LPPData::isSigned(t));
+    }
+    i += sz;  // skip
+  }
+  return def_value;   // not found
+}
+
+/* ------------------ end Cayenne LPP helpers ----------------------*/
+
+bool MyMesh::telemHasChanged(ClientInfo* c) {
+  auto buf = telemetry.getBuffer();
+  uint8_t size = telemetry.getSize();
+  uint8_t i = 0;
+  bool changed = false;
+
+  while (i + 2 < c->extra.sensor.min_deltas_len) {
+    uint8_t ch = c->extra.sensor.min_deltas[i];    // Get channel #
+    uint8_t t = c->extra.sensor.min_deltas[i + 1];     // Get data type
+    uint8_t sz = LPPData::getDataSize(t);
+
+    float min_delta = LPPData::getFloat(&c->extra.sensor.min_deltas[i + 2], sz, LPPData::getMultiplier(t), LPPData::isSigned(t));
+    float pv = LPPData::getFloat(&c->extra.sensor.prev_telem[i + 2], sz, LPPData::getMultiplier(t), LPPData::isSigned(t));
+
+    float v = findTelemValue(buf, size, ch, t, 0.0f);
+    if (abs(v - pv) > min_delta) changed = true;   // Yes, has changed
+
+    i += 2 + sz;  // skip
+  }
+  if (changed) {
+    // take snapshot of all _monitored_ telem values, for next cycle
+    i = 0;
+    while (i + 2 < c->extra.sensor.min_deltas_len) {
+      uint8_t ch = c->extra.sensor.min_deltas[i];    // Get channel #
+      uint8_t t = c->extra.sensor.min_deltas[i + 1];     // Get data type
+      uint8_t sz = LPPData::getDataSize(t);
+
+      c->extra.sensor.prev_telem[i] = ch;
+      c->extra.sensor.prev_telem[i + 1] = t;
+
+      float v = findTelemValue(buf, size, ch, t, 0.0f);
+      LPPData::putFloat(&c->extra.sensor.prev_telem[i + 2], v, sz, LPPData::getMultiplier(t), LPPData::isSigned(t));
+
+      i += 2 + sz;  // skip
+    }
+  }
+  return changed;
+}
+
 int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t *payload, size_t payload_len) {
   // uint32_t now = getRTCClock()->getCurrentTimeUnique();
   // memcpy(reply_data, &now, 4);   // response packets always prefixed with timestamp
@@ -260,8 +340,8 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
     stats.n_recv_direct = getNumRecvDirect();
     stats.err_events = _err_flags;
     stats.last_snr = (int16_t)(radio_driver.getLastSNR() * 4);
-    stats.n_direct_dups = ((SimpleMeshTables *)getTables())->getNumDirectDups();
-    stats.n_flood_dups = ((SimpleMeshTables *)getTables())->getNumFloodDups();
+    stats.n_direct_dups = std::min<uint32_t>(((SimpleMeshTables *)getTables())->getNumDirectDups(), 0xFFFF);
+    stats.n_flood_dups = std::min<uint32_t>(((SimpleMeshTables *)getTables())->getNumFloodDups(), 0xFFFF);
     stats.total_rx_air_time_secs = getReceiveAirTime() / 1000;
     stats.n_recv_errors = radio_driver.getPacketsRecvErrors();
     memcpy(&reply_data[4], &stats, sizeof(stats));
@@ -404,6 +484,53 @@ int MyMesh::handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t
     sprintf((char *) &reply_data[4], "%s\n%s\n%s", FIRMWARE_VERSION, _prefs.node_name, _prefs.owner_info);
     return 4 + strlen((char *) &reply_data[4]);
   }
+
+  return payload_len > 0 ? handleRequest(sender, sender_timestamp, payload[0], &payload[1], payload_len - 1) : 0;
+}
+
+int MyMesh::handleRequest(ClientInfo *from, uint32_t sender_timestamp, uint8_t req_type, uint8_t *payload, size_t payload_len) {
+  uint8_t perms = from->isAdmin() ? 0xFF : from->permissions;
+
+  if (req_type == REQ_TYPE_SUBSCRIBE && payload_len >= 8 && (perms & PERM_ACL_ROLE_MASK) >= PERM_ACL_READ_ONLY) {
+    memcpy(&from->extra.sensor.push_tag, &payload[0], 4);
+    uint16_t timeout_secs;
+    memcpy(&timeout_secs, &payload[4], 2);
+    uint8_t  reserved = payload[6];
+    uint8_t  min_deltas_len = payload[7];
+    RegionEntry* r;
+    if (recv_pkt_region && !recv_pkt_region->isWildcard()) {   // use request scope
+      r = recv_pkt_region;
+    } else {   // use default scope
+      r = region_map.getDefaultRegion();
+    }
+    uint8_t reply_len;
+    if (r && min_deltas_len >= 3 && min_deltas_len <= sizeof(from->extra.sensor.min_deltas)) {
+      if (timeout_secs > TELEM_SUBSCRIBE_MAX_SECS) timeout_secs = TELEM_SUBSCRIBE_MAX_SECS;  // impose max
+      from->extra.sensor.scope_region_id = r->id;
+      from->extra.sensor.expiry_timestamp = getRTCClock()->getCurrentTime() + timeout_secs;
+      from->extra.sensor.min_deltas_len = min_deltas_len;
+      memcpy(from->extra.sensor.min_deltas, &payload[8], min_deltas_len);
+      // reply with actual expiry seconds (we could modify/impose restriction)
+      memcpy(&reply_data[4], &timeout_secs, 2);
+      memset(&reply_data[6], 0, 2);  // reserved
+      strcpy((char *)&reply_data[8], r ? r->name : "");  // reply with name of scope that will be used
+      reply_len = 8 + strlen((char *)&reply_data[8]);
+    } else {
+      memset(&reply_data[4], 0, 4);  // expiry secs (0 for error)
+      reply_len = 8;
+    }
+    return reply_len;
+  }
+  if (req_type == REQ_TYPE_UNSUBSCRIBE && (perms & PERM_ACL_ROLE_MASK) >= PERM_ACL_READ_ONLY) {
+    from->extra.sensor.scope_region_id = 0;
+    from->extra.sensor.push_tag = 0;
+    from->extra.sensor.expiry_timestamp = 0;
+    from->extra.sensor.min_deltas_len = 0;
+    // REVISIT: maybe return some stats, eg total number of telemetry pushes since SUBSCRIBE?
+    memset(&reply_data[4], 0, 8);  // success
+    getRNG()->random(&reply_data[12], 2);   // just some entropy for better packet-hash uniqueness
+    return 12 + 2;
+  }
   return 0; // unknown command
 }
 
@@ -414,6 +541,7 @@ mesh::Packet *MyMesh::createSelfAdvert() {
   return createAdvert(self_id, app_data, app_data_len);
 }
 
+#if defined(ROOM_EXTRA_FS)
 mesh::Packet *MyMesh::createRoomAdvert() {
   uint8_t app_data[MAX_ADVERT_DATA_SIZE];
   char saved_name[sizeof(_prefs.node_name)];
@@ -435,6 +563,7 @@ void MyMesh::sendRoomSelfAdvertisement(int delay_millis, bool flood) {
   if (flood) sendRoomFloodScoped(default_scope, pkt, delay_millis, _prefs.path_hash_mode + 1);
   else sendRoomZeroHopPriority(pkt, delay_millis, ROOM_TX_PRIORITY);
 }
+#endif
 
 
 File MyMesh::openAppend(const char *fname) {
@@ -485,6 +614,7 @@ void MyMesh::sendFloodReply(mesh::Packet* packet, unsigned long delay_millis, ui
   }
 }
 
+#if defined(ROOM_EXTRA_FS)
 bool MyMesh::sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis, uint8_t path_hash_size, uint8_t priority) {
   TransportKey req_scope;
   bool is_wildcard = recv_pkt_region != NULL && recv_pkt_region->isWildcard();
@@ -502,6 +632,7 @@ bool MyMesh::sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis
   }
   return false;
 }
+#endif
 
 bool MyMesh::allowPacketForward(const mesh::Packet *packet) {
   if (_prefs.disable_fwd) return false;
@@ -752,6 +883,7 @@ void MyMesh::getPeerSharedSecret(uint8_t *dest_secret, int peer_idx) {
   }
 }
 
+#if defined(ROOM_EXTRA_FS)
 int MyMesh::searchPeersByHashForIdentity(const mesh::LocalIdentity& local_id, const uint8_t* hash) {
   if (&local_id != &room_id) return searchPeersByHash(hash);
   int n = 0;
@@ -1309,20 +1441,24 @@ void MyMesh::onRoomAnonDataRecv(mesh::Packet* packet, const uint8_t* secret,
     else if (room_prefs.allow_read_only) perm = PERM_ACL_GUEST;
     else return;
 
-    client = room_acl.putClient(sender, 0);
+    bool is_guest = (perm == PERM_ACL_GUEST);
+    client = room_acl.putClient(sender, 0, is_guest);
     if (!client || timestamp <= client->last_timestamp) return;
     client->last_timestamp = timestamp;
     client->extra.room.sync_since = sync_since;
     client->extra.room.pending_ack = 0;
     client->extra.room.push_failures = 0;
-    client->last_activity = getRTCClock()->getCurrentTime();
-    client->permissions = (client->permissions & ~0x03) | perm;
+    if (!is_guest || client->permissions == 0 || client->shared_login) {
+      client->permissions = (client->permissions & ~0x03) | perm;
+      client->shared_login = is_guest;
+    }
     memcpy(client->shared_secret, secret, PUB_KEY_SIZE);
-    room_dirty_contacts_expiry = futureMillis(100);
+    if (!is_guest) room_dirty_contacts_expiry = futureMillis(100);
   }
+  client->last_activity = getRTCClock()->getCurrentTime();
   if (packet->isRouteFlood() && client->out_path_len != OUT_PATH_UNKNOWN) {
     client->out_path_len = OUT_PATH_UNKNOWN;
-    room_dirty_contacts_expiry = futureMillis(5000);
+    if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(5000);
   }
 
   uint32_t now = getRTCClock()->getCurrentTimeUnique();
@@ -1717,6 +1853,16 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     uint32_t timestamp; memcpy(&timestamp, data, 4);
     uint8_t flags = data[4] >> 2;
     if (flags != TXT_TYPE_PLAIN && flags != TXT_TYPE_CLI_DATA && flags != TXT_TYPE_CLI_COMMAND) return;
+    if (!mesh::isValidUtf8TextAndPadding(&data[5], len - 5)) {
+      MESH_DEBUG_PRINTLN("onRoomPeerDataRecv: invalid text payload! (id prefix: %02X:%02X)",
+                         client->id.pub_key[0], client->id.pub_key[1]);
+      _err_flags |= ERR_EVENT_DIAG1;
+      return;
+    }
+    if (_room_reply_echo.matches(data, 5 + strnlen((const char *)&data[5], len - 5))) {
+      MESH_DEBUG_PRINTLN("onRoomPeerDataRecv: text is our own CLI reply");
+      return;
+    }
     if (!meshcore::remote_admin::isRemoteCommandTimestampValid(timestamp) ||
         timestamp < client->last_timestamp) return;
     bool retry = timestamp == client->last_timestamp;
@@ -1742,7 +1888,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     }
 
     client->last_timestamp = timestamp;
-    room_dirty_contacts_expiry = futureMillis(100);
+    if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(100);
     uint32_t now = getRTCClock()->getCurrentTimeUnique();
     client->last_activity = now;
     client->extra.room.push_failures = 0;
@@ -1783,6 +1929,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     if (text_len > 0) {
       if (now == timestamp) now++;
       memcpy(temp, &now, 4);
+      _room_reply_echo.note(temp, 5 + text_len);
       auto reply = createDatagram(room_id, PAYLOAD_TYPE_TXT_MSG, client->id, secret, temp, 5 + text_len);
       if (reply) {
         if (client->out_path_len == OUT_PATH_UNKNOWN)
@@ -1792,9 +1939,9 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
     }
   } else if (type == PAYLOAD_TYPE_REQ && len >= 5) {
     uint32_t timestamp; memcpy(&timestamp, data, 4);
-    if (timestamp < client->last_timestamp) return;
-    client->last_timestamp = timestamp;
-    room_dirty_contacts_expiry = futureMillis(100);
+    if (timestamp < client->last_req_timestamp) return;
+    client->last_req_timestamp = timestamp;
+    if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(100);
     client->last_activity = getRTCClock()->getCurrentTime();
     client->extra.room.push_failures = 0;
     room_next_push = futureMillis(100);
@@ -1804,7 +1951,7 @@ void MyMesh::onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
       else memcpy(&data[5], &since, 4);
       if (since && since != client->extra.room.sync_since) {
         client->extra.room.sync_since = since;
-        room_dirty_contacts_expiry = futureMillis(100);
+        if (!client->shared_login) room_dirty_contacts_expiry = futureMillis(100);
       }
       client->extra.room.pending_ack = 0;
       if (client->out_path_len != OUT_PATH_UNKNOWN) {
@@ -1855,11 +2002,18 @@ bool MyMesh::onRoomPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint
   if (extra_type == PAYLOAD_TYPE_ACK && extra_len >= 4) processRoomAck(extra);
   return false;
 }
+#endif
 
 void MyMesh::onAckRecv(mesh::Packet* packet, uint32_t ack_crc) {
+#if defined(ROOM_EXTRA_FS)
   if (processRoomAck((uint8_t*)&ack_crc)) packet->markDoNotRetransmit();
+#else
+  (void)packet;
+  (void)ack_crc;
+#endif
 }
 
+#if defined(ROOM_EXTRA_FS)
 void MyMesh::roomLoop() {
   if (!room_service_enabled) return;
 
@@ -1951,6 +2105,7 @@ void MyMesh::roomLoop() {
   else if (waiting_ack) room_next_push = earliest_ack_timeout;
   else room_next_push = 0;
 }
+#endif
 
 static bool isShare(const mesh::Packet *packet) {
   if (packet->hasTransportCodes()) {
@@ -1985,11 +2140,11 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
     uint32_t timestamp;
     memcpy(&timestamp, data, 4);
 
-    if (timestamp > client->last_timestamp) { // prevent replay attacks
+    if (timestamp > client->last_req_timestamp) { // prevent replay attacks
       int reply_len = handleRequest(client, timestamp, &data[4], len - 4);
       if (reply_len == 0) return; // invalid command
 
-      client->last_timestamp = timestamp;
+      client->last_req_timestamp = timestamp;
       client->last_activity = getRTCClock()->getCurrentTime();
 
       if (packet->isRouteFlood()) {
@@ -2018,6 +2173,11 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
 
     if (!(flags == TXT_TYPE_PLAIN || flags == TXT_TYPE_CLI_DATA || flags == TXT_TYPE_CLI_COMMAND)) {
       MESH_DEBUG_PRINTLN("onPeerDataRecv: unsupported text type received: flags=%02x", (uint32_t)flags);
+    } else if (!mesh::isValidUtf8TextAndPadding(&data[5], len - 5)) {
+      MESH_DEBUG_PRINTLN("onPeerDataRecv: invalid text payload! (id prefix: %02X:%02X)", client->id.pub_key[0], client->id.pub_key[1]);
+      _err_flags |= ERR_EVENT_DIAG1;   // report in next Get Stats
+    } else if (_reply_echo.matches(data, 5 + strnlen((const char *)&data[5], len - 5))) {
+      MESH_DEBUG_PRINTLN("onPeerDataRecv: text is our own CLI reply");
     } else if (meshcore::remote_admin::isRemoteCommandTimestampValid(sender_timestamp) &&
                sender_timestamp >= client->last_timestamp) { // prevent replay attacks and reserve zero for local CLI
       bool is_retry = (sender_timestamp == client->last_timestamp);
@@ -2043,7 +2203,8 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
         }
       }
 
-      uint8_t temp[166];
+      // 5-byte datagram header + 3-byte reflected CLI prefix + 160-byte reply text + NUL
+      uint8_t temp[169];
       char *command = (char *)&data[5];
       char *reply = (char *)&temp[5];
       if (is_retry) {
@@ -2060,6 +2221,7 @@ void MyMesh::onPeerDataRecv(mesh::Packet *packet, uint8_t type, int sender_idx, 
         }
         memcpy(temp, &timestamp, 4);        // mostly an extra blob to help make packet_hash unique
         temp[4] = (TXT_TYPE_CLI_DATA << 2); // NOTE: legacy was: TXT_TYPE_PLAIN
+        _reply_echo.note(temp, 5 + text_len);
 
         auto reply = createDatagram(PAYLOAD_TYPE_TXT_MSG, client->id, secret, temp, 5 + text_len);
         if (reply) {
@@ -2209,6 +2371,7 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   last_millis = 0;
   uptime_millis = 0;
   next_local_advert = next_flood_advert = 0;
+#if defined(ROOM_EXTRA_FS)
   room_next_local_advert = room_next_flood_advert = 0;
   room_dirty_contacts_expiry = room_next_push = room_storage_retry_at = 0;
   room_journal_ready = room_journal_needs_compact = false;
@@ -2217,7 +2380,10 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   room_num_posted = room_num_post_pushes = 0;
   room_next_client_idx = room_next_post_idx = 0;
   memset(room_posts, 0, sizeof(room_posts));
+  room_prefs_ready = false;
+#endif
   dirty_contacts_expiry = 0;
+  last_read_time = 0;
   set_radio_at = revert_radio_at = 0;
   _logging = false;
   diagnostic_live = false;
@@ -2281,7 +2447,9 @@ MyMesh::MyMesh(mesh::MainBoard &board, mesh::Radio &radio, mesh::MillisecondCloc
   pending_discover_tag = 0;
   pending_discover_until = 0;
 
+#if defined(ROOM_EXTRA_FS)
   room_prefs_ready = false;
+#endif
   memset(default_scope.key, 0, sizeof(default_scope.key));
 }
 
@@ -2378,10 +2546,11 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
   #else
     room_service_enabled = room_fs != NULL;
   #endif
+  _room_fs = room_service_enabled ? room_fs : fs;
 #else
+  (void)room_fs;
   room_service_enabled = false;
 #endif
-  _room_fs = room_service_enabled ? room_fs : fs;
   // load persisted prefs
   _cli.loadPrefs(_fs);
   acl.load(_fs, self_id);
@@ -2439,8 +2608,10 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
 
   updateAdvertTimer();
   updateFloodAdvertTimer();
+#if defined(ROOM_EXTRA_FS)
   updateRoomAdvertTimer();
   updateRoomFloodAdvertTimer();
+#endif
 
   board.setAdcMultiplier(_prefs.adc_multiplier);
 
@@ -2460,6 +2631,7 @@ void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint3
   }
 }
 
+#if defined(ROOM_EXTRA_FS)
 bool MyMesh::canQueueRoomPacket(mesh::Packet* packet) {
   if (_mgr == NULL || _mgr->getOutboundTotal() >= ROOM_MAX_PENDING_TX ||
       _mgr->getFreeCount() < ROOM_RESERVED_FREE_PACKETS) {
@@ -2493,6 +2665,7 @@ bool MyMesh::sendRoomZeroHopPriority(mesh::Packet* packet, uint32_t delay_millis
   sendZeroHopPriority(packet, delay_millis, priority);
   return true;
 }
+#endif
 
 void MyMesh::applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, int timeout_mins) {
   set_radio_at = futureMillis(2000); // give CLI reply some time to be sent back, before applying temp radio params
@@ -2551,26 +2724,24 @@ void MyMesh::updateFloodAdvertTimer() {
   }
 }
 
-void MyMesh::updateRoomAdvertTimer() {
 #if defined(ROOM_EXTRA_FS)
+void MyMesh::updateRoomAdvertTimer() {
   const uint8_t advert_interval_minutes = (uint8_t)(room_prefs.advert_interval * 2);
   if (room_service_enabled && advert_interval_minutes > 0) {
     room_next_local_advert = futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000);
     return;
   }
-#endif
   room_next_local_advert = 0;
 }
 
 void MyMesh::updateRoomFloodAdvertTimer() {
-#if defined(ROOM_EXTRA_FS)
   if (room_service_enabled && room_prefs.flood_advert_interval > 0) {
     room_next_flood_advert = futureMillis(((uint32_t)room_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000);
     return;
   }
-#endif
   room_next_flood_advert = 0;
 }
+#endif
 
 void MyMesh::dumpLogFile() {
 #if defined(RP2040_PLATFORM)
@@ -2970,12 +3141,14 @@ void MyMesh::loop() {
   resource_last_dispatch_us = dispatch_start_us;
 #endif
   mesh::Mesh::loop();
+#if defined(ROOM_EXTRA_FS)
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
   const uint32_t room_loop_start_us = micros();
 #endif
   roomLoop();
 #if defined(RESOURCE_AUDIT) && defined(NRF52_PLATFORM)
   resourceUpdateMax(resource_max_room_loop_us, micros() - room_loop_start_us);
+#endif
 #endif
 
   if (next_flood_advert && millisHasNowPassed(next_flood_advert)) {
@@ -3017,6 +3190,49 @@ void MyMesh::loop() {
     MESH_DEBUG_PRINTLN("Radio params restored");
   }
 
+  uint32_t curr = getRTCClock()->getCurrentTime();
+  if (curr >= last_read_time + SENSOR_READ_INTERVAL_SECS) {
+    telemetry.reset();
+    telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)board.getBattMilliVolts() / 1000.0f);
+    // query other sensors -- target specific
+    sensors.querySensors(0xFF, telemetry);  // allow all telemetry permissions
+  	// This MCU temperature will be overridden by external sensors (if any)
+    float temperature = board.getMCUTemperature();
+    if (!isnan(temperature)) {   // Supported boards with built-in temperature sensor. ESP32-C3 may return NAN
+      telemetry.addTemperature(TELEM_CHANNEL_SELF, temperature);    // Built-in MCU Temperature
+    }
+
+    // compare with previous telemetry, check if any deltas are greater than subscriber minimums
+    for (int i = 0; i < acl.getNumClients(); i++) {
+      auto c = acl.getClientByIdx(i);
+      if (c->permissions == 0 || c->extra.sensor.scope_region_id == 0 || c->extra.sensor.min_deltas_len == 0) continue;  // skip deleted entries, or Not subscribed to deltas
+      RegionEntry* r = region_map.findById(c->extra.sensor.scope_region_id);
+      if (r == NULL) continue;   // unknown region scope
+      if (curr > c->extra.sensor.expiry_timestamp) continue;  // subscription now expired
+      if (telemHasChanged(c)) {
+        TransportKey scope;
+        if (region_map.getTransportKeysFor(*r, &scope, 1) > 0) {
+          uint8_t tlen = telemetry.getSize();
+          memcpy(reply_data, &c->extra.sensor.push_tag, 4);
+          uint32_t timestamp = getRTCClock()->getCurrentTimeUnique();
+          memcpy(&reply_data[4], &timestamp, 4);
+          memcpy(&reply_data[8], telemetry.getBuffer(), tlen);
+
+          mesh::Packet* reply = createDatagram(PAYLOAD_TYPE_RESPONSE, c->id, c->shared_secret, reply_data, 8 + tlen);
+          if (reply) {
+            if (c->out_path_len != OUT_PATH_UNKNOWN) {  // we have an out_path, so send DIRECT
+              sendDirect(reply, c->out_path, c->out_path_len, 0);
+            } else {
+              sendFloodScoped(scope, reply, 0, _prefs.path_hash_mode + 1);
+            }
+          }
+        }
+      }
+    }
+
+    last_read_time = curr;
+  }
+
   // is pending dirty contacts write needed?
   if (dirty_contacts_expiry && millisHasNowPassed(dirty_contacts_expiry)) {
     acl.save(_fs);
@@ -3034,9 +3250,12 @@ bool MyMesh::hasPendingWork() const {
 #if defined(WITH_BRIDGE)
   if (bridge.isRunning()) return true;  // bridge needs WiFi radio, can't sleep
 #endif
-  return _mgr->getOutboundTotal() > 0 ||
-         (room_service_enabled &&
-          (!room_pending_posts.empty() ||
-           (room_next_push && millisHasNowPassed(room_next_push)) ||
-           (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry))));
+  return _mgr->getOutboundTotal() > 0
+#if defined(ROOM_EXTRA_FS)
+         || (room_service_enabled &&
+             (!room_pending_posts.empty() ||
+              (room_next_push && millisHasNowPassed(room_next_push)) ||
+              (room_dirty_contacts_expiry && millisHasNowPassed(room_dirty_contacts_expiry))))
+#endif
+      ;
 }

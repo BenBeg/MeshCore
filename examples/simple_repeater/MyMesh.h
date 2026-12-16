@@ -27,6 +27,7 @@
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ArduinoHelpers.h>
 #include <helpers/ClientACL.h>
+#include <helpers/ReplyEchoGuard.h>
 #include <helpers/CommonCLI.h>
 #include <helpers/IdentityStore.h>
 #include <helpers/SimpleMeshTables.h>
@@ -69,14 +70,12 @@ struct NeighbourInfo {
 };
 
 #ifndef FIRMWARE_BUILD_DATE
-  #define FIRMWARE_BUILD_DATE   "15 Oct 2026"
+  #define FIRMWARE_BUILD_DATE   "3 Dec 2026"
 #endif
 
 #ifndef FIRMWARE_VERSION
-  #define FIRMWARE_VERSION   "v1.18.0"
+  #define FIRMWARE_VERSION   "v1.19.0"
 #endif
-
-#define FIRMWARE_ROLE "repeater"
 
 #define PACKET_LOG_FILE  "/packet_log"
 
@@ -91,6 +90,7 @@ struct NeighbourInfo {
 #define ROOM_RESERVED_FREE_PACKETS 4
 #define ROOM_PENDING_POST_QUEUE_CAPACITY 2
 
+#if defined(ROOM_EXTRA_FS)
 // Room authentication settings are persisted on the dedicated Room filesystem.
 // They intentionally do not share the Repeater's credentials or read-only flag.
 class RoomServerPrefs : public ConfigSerializer {
@@ -150,10 +150,13 @@ struct RoomPostInfo {
   uint32_t origin_timestamp;
   char text[ROOM_MAX_POST_TEXT_LEN + 1];
 };
+#endif
 
 class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   FILESYSTEM* _fs;
+#if defined(ROOM_EXTRA_FS)
   FILESYSTEM* _room_fs;
+#endif
   bool room_service_enabled;
 #if defined(ROOM_EXTRA_FS)
   bool (*room_format_callback)() = nullptr;
@@ -161,14 +164,22 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint32_t last_millis;
   uint64_t uptime_millis;
   unsigned long next_local_advert, next_flood_advert;
+#if defined(ROOM_EXTRA_FS)
   unsigned long room_next_local_advert, room_next_flood_advert;
+#endif
   bool _logging;
   NodePrefs _prefs;
+#if defined(ROOM_EXTRA_FS)
   RoomServerPrefs room_prefs;
   bool room_prefs_ready;
+#endif
   ClientACL  acl;
+#if defined(ROOM_EXTRA_FS)
   ClientACL room_acl;
+  ReplyEchoGuard _room_reply_echo;
   mesh::LocalIdentity room_id;
+#endif
+  ReplyEchoGuard _reply_echo;
   CommonCLI _cli;
   uint8_t reply_data[MAX_PACKET_PAYLOAD];
   uint8_t reply_path[MAX_PATH_SIZE];
@@ -178,6 +189,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   RegionEntry* load_stack[8];
   RegionEntry* recv_pkt_region;
   TransportKey default_scope;
+  uint32_t last_read_time;
   RateLimiter discover_limiter, anon_limiter;
   uint32_t pending_discover_tag;
   unsigned long pending_discover_until;
@@ -196,6 +208,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   // sufficient and saves 192 bytes across both Repeater and Room lookup tables.
   static_assert(MAX_CLIENTS <= 255, "Peer index storage requires MAX_CLIENTS <= 255");
   uint8_t matching_peer_indexes[MAX_CLIENTS];
+#if defined(ROOM_EXTRA_FS)
   uint8_t room_matching_peer_indexes[MAX_CLIENTS];
   unsigned long room_dirty_contacts_expiry, room_next_push, room_storage_retry_at;
   uint16_t room_num_posted, room_num_post_pushes;
@@ -205,6 +218,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   bool room_journal_ready, room_journal_needs_compact;
   RoomPostInfo room_posts[ROOM_MAX_UNSYNCED_POSTS];
   RoomPostQueue<ROOM_PENDING_POST_QUEUE_CAPACITY, PUB_KEY_SIZE, ROOM_MAX_POST_TEXT_LEN + 1> room_pending_posts;
+#endif
   DiagnosticEventQueue<16> diagnostic_events;
   DiagnosticEventHistory<16> diagnostic_history;
   DiagnosticFilter diagnostic_filter;
@@ -223,7 +237,9 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   uint8_t handleAnonOwnerReq(const mesh::Identity& sender, uint32_t sender_timestamp, const uint8_t* data);
   uint8_t handleAnonClockReq(const mesh::Identity& sender, uint32_t sender_timestamp, const uint8_t* data);
   int handleRequest(ClientInfo* sender, uint32_t sender_timestamp, uint8_t* payload, size_t payload_len);
+  int handleRequest(ClientInfo *sender, uint32_t sender_timestamp, uint8_t req_type, uint8_t *payload, size_t payload_len);
   mesh::Packet* createSelfAdvert();
+#if defined(ROOM_EXTRA_FS)
   mesh::Packet* createRoomAdvert();
   bool roomAddPost(ClientInfo* client, const char* text, uint32_t origin_timestamp);
   bool processRoomPostQueue();
@@ -244,6 +260,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   void roomLoop();
   void updateRoomAdvertTimer();
   void updateRoomFloodAdvertTimer();
+#endif
   void restoreClockFloor();
   void persistClockFloor(uint32_t epoch, bool force = false);
   void clearClockFloor();
@@ -251,6 +268,7 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
 
   File openAppend(const char* fname);
   bool isLooped(const mesh::Packet* packet, const uint8_t max_counters[]);
+  bool telemHasChanged(ClientInfo* c);
 
 protected:
   float getAirtimeBudgetFactor() const override {
@@ -284,20 +302,29 @@ protected:
 
 #if ENV_INCLUDE_GPS == 1
   void applyGpsPrefs() {
-    sensors.setSettingValue("gps", _prefs.gps_enabled?"1":"0");
+    if (sensors.getSettingByKey("gps_interval") != nullptr) {
+      // gps_interval was introduced only for EnvironmentSensorManager
+      // and has little interest ... kept only as a legacy
+      char interval[11];
+      snprintf(interval, sizeof(interval), "%lu", (unsigned long)_prefs.gps_interval);
+      sensors.setSettingValue("gps_interval", interval);
+    }
+    _prefs.getGpsPrefs()->apply(sensors);
   }
 #endif
 
   mesh::DispatcherAction onRecvPacket(mesh::Packet* pkt) override;
 
   void onAnonDataRecv(mesh::Packet* packet, const uint8_t* secret, const mesh::Identity& sender, uint8_t* data, size_t len) override;
+  int searchPeersByHash(const uint8_t* hash) override;
+  void getPeerSharedSecret(uint8_t* dest_secret, int peer_idx) override;
+#if defined(ROOM_EXTRA_FS)
   void onAnonDataRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id, const uint8_t* secret, const mesh::Identity& sender, uint8_t* data, size_t len) override;
   void onPeerDataRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id, uint8_t type, int sender_idx, const uint8_t* secret, uint8_t* data, size_t len) override;
   bool onPeerPathRecvForIdentity(mesh::Packet* packet, const mesh::LocalIdentity& local_id, int sender_idx, const uint8_t* secret, uint8_t* path, uint8_t path_len, uint8_t extra_type, uint8_t* extra, uint8_t extra_len) override;
-  int searchPeersByHash(const uint8_t* hash) override;
-  void getPeerSharedSecret(uint8_t* dest_secret, int peer_idx) override;
   int searchPeersByHashForIdentity(const mesh::LocalIdentity& local_id, const uint8_t* hash) override;
   void getPeerSharedSecretForIdentity(const mesh::LocalIdentity& local_id, uint8_t* dest_secret, int peer_idx) override;
+#endif
   int getLocalIdentityCount() const override {
 #if defined(ROOM_EXTRA_FS)
     return room_service_enabled ? 2 : 1;
@@ -313,8 +340,10 @@ protected:
 #endif
   }
 public:
+#if defined(ROOM_EXTRA_FS)
   void setRoomIdentity(const mesh::LocalIdentity& id) { room_id = id; }
   mesh::LocalIdentity& getRoomIdentity() { return room_id; }
+#endif
   bool isRoomServiceEnabled() const { return room_service_enabled; }
 #if defined(ROOM_EXTRA_FS)
   void setRoomFormatCallback(bool (*fn)()) { room_format_callback = fn; }
@@ -344,7 +373,7 @@ public:
   void sendNodeDiscoverReq();
   const char* getFirmwareVer() override { return FIRMWARE_VERSION; }
   const char* getBuildDate() override { return FIRMWARE_BUILD_DATE; }
-  const char* getRole() override { return FIRMWARE_ROLE; }
+  const char* getRole() override { return "repeater"; }
   const char* getNodeName() { return _prefs.node_name; }
   NodePrefs* getNodePrefs() {
     return &_prefs;
@@ -358,17 +387,21 @@ public:
   }
 
   void sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size);
+#if defined(ROOM_EXTRA_FS)
   bool canQueueRoomPacket(mesh::Packet* packet);
   bool sendRoomFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint32_t delay_millis, uint8_t path_hash_size, uint8_t priority = ROOM_TX_PRIORITY);
   bool sendRoomFloodReply(mesh::Packet* packet, unsigned long delay_millis, uint8_t path_hash_size, uint8_t priority = ROOM_TX_PRIORITY);
   bool sendRoomDirectPriority(mesh::Packet* packet, const uint8_t* path, uint8_t path_len, uint32_t delay_millis, uint8_t priority = ROOM_TX_PRIORITY);
   bool sendRoomZeroHopPriority(mesh::Packet* packet, uint32_t delay_millis, uint8_t priority = ROOM_TX_PRIORITY);
+#endif
 
   // CommonCLICallbacks
   void applyTempRadioParams(float freq, float bw, uint8_t sf, uint8_t cr, int timeout_mins) override;
   bool formatFileSystem() override;
   void sendSelfAdvertisement(int delay_millis, bool flood) override;
+#if defined(ROOM_EXTRA_FS)
   void sendRoomSelfAdvertisement(int delay_millis, bool flood);
+#endif
   void updateAdvertTimer() override;
   void updateFloodAdvertTimer() override;
 

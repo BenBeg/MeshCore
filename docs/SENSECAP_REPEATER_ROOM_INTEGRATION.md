@@ -9,6 +9,16 @@
 | **nRF52840** (`SenseCap_Solar_repeater`, S140 v6/v7 boards) | Dedicated `SafeRoomExtraFS` (`0xD4000–0xED000`) | No (isolated 100 KiB LFS region) | Formats `0xD4000–0xED000` only; leaves `InternalFS` (`_main.id`, `/prefs.json`, `/s_contacts`) untouched | SenseCAP P1-Pro 3-device RF lab validated; other nRF52840 targets CI-compiled and ready for community hardware testing |
 | **ESP32 / S3 / C3 / C6 / RP2040 / STM32** | Non-colliding `/room_*` files on `SPIFFS` / `LittleFS` / `InternalFS` | Yes | Removes only the 8 Room files (`/room_prefs.*`, `/room_contacts*`, `/room_posts.*`); leaves Repeater identity, prefs, contacts, and regions untouched | CI-compiled and unit-tested (`clearSharedRoomFiles`); ready for community hardware testing |
 
+### Devices without Combined Room Server (Repeater-Only)
+
+While `157` repeater environments compile cleanly with `-D ROOM_EXTRA_FS=1` and include the combined Room Server, **3 STM32 repeater targets cannot fit the combined firmware** due to `224–256 KiB` flash limits (linking dual-identity dispatch, Room ACL, v2 persistent Room journal, and Room CLI/prefs causes flash region overflow):
+
+- `wio-e5-mini_repeater` (`variants/wio-e5-mini/platformio.ini` — STM32WL `256 KiB` flash; overflowed by ~`3.7 KiB`)
+- `LilyGo_T3_STM32_repeater` (`variants/lilygo_t3_stm32/platformio.ini` — STM32 `224 KiB` usable flash; overflowed by ~`12.9 KiB`)
+- `LilyGo_T3_STM32_repeater_ina219` (`variants/lilygo_t3_stm32/platformio.ini` — STM32 `224 KiB` usable flash)
+
+These 3 targets omit `-D ROOM_EXTRA_FS=1` and gate out Room Server code via `#if defined(ROOM_EXTRA_FS)` in `examples/simple_repeater/MyMesh.*` so they remain standard Repeater-only builds without flash overflow.
+
 
 **Bench protocol:** see [Three-Device Lab Protocol](./THREE_DEVICE_LAB_PROTOCOL.md) for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.
 
