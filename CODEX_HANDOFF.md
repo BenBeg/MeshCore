@@ -1,242 +1,97 @@
-# Codex Handoff — MeshCore SenseCAP P1-Pro + Room Server
+# MeshCore SenseCAP + Room Server — Codex Handoff
 
-Updated: 2026-12-14
-Repository: BenBeg/MeshCore
-Working branch: feature/sensecap-repeater-room
-PR #1: keep open and draft; do not merge or mark ready without explicit user approval.
+Updated: 2026-12-15 (America/Toronto)
+Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
+Branch: `feature/sensecap-repeater-room`
+PR: [#1 — keep open and draft](https://github.com/BenBeg/MeshCore/pull/1)
 
-## Mission
-Continue this fork to a fully validated physical-test handoff. Target: SenseCAP P1-Pro running the official MeshCore Repeater implementation with Room Server integrated as a service in the same Repeater application—not two independent engines. Standalone/no Internet, standard MeshCore client/protocol compatibility.
+> **Resume from this page.** This is the current source of truth for project status and next actions. Older duplicated running notes have been removed; detailed design, test evidence, resource data, and operator procedures remain in the linked documents below. Verify the live branch and Actions status before relying on any recorded head.
 
-The user authorized autonomous routine code, tests, CI, benchmarks, documentation and ordinary fixes. Do not stop at status narration. Continue until only physical tests requiring the user's action remain.
+## Current checkpoint
 
-## Hard boundaries
-- Routine engineering and CI reruns are authorized.
-- Do NOT flash devices, perform RF tests, merge PR, or mark PR ready without explicit user approval.
-- No physical power-interruption/sacrificial-device tests; user rejected these.
-- Skip Canadian RF-compliance research/gates; user explicitly asked.
-- State uncertainty; distinguish measured values from estimates.
-- Prefer Windows-compatible workflows.
-- Do not ask approval for routine changes. Ask only for major scope/risk changes or actions above.
+- Live PR head: `df95e54138e9cdad3d9cf09d702ab9f588420dc0` — `fix remote command access boundaries`.
+- Exact-head [PR Build Check run #454](https://github.com/BenBeg/MeshCore/actions/runs/49699068810) succeeded: **21/21 jobs**.
+- Native job passed general tests, crypto/identity-dispatch tests, KISS tests, and the stack-report parser test step.
+- CI built the full firmware matrix, both SenseCAP resource audits, vanilla/standard/diagnostic ThinkNode M5 images, and host benchmarks. Run artifacts are listed in the evidence section.
+- PR #1 is still open and draft. No merge, hardware flash, or RF test has been performed by Codex.
+- The user reports both M5 devices were backed up and flashed with a recent vanilla MeshCore image and booted. The exact image/variant is unconfirmed; BLE discovery has not been confirmed. The observed prior flasher page was the USB companion target, which does not establish a BLE companion installation.
+- P1-Pro status is unconfirmed for this session. Do not infer it was flashed or that its backup was verified by Codex. No physical or RF validation is established.
+- Local checkout at `C:\Dev\MeshCore` reports branch `feature/sensecap-repeater-room`, but its visible HEAD is stale at `b9b9c874` and `git status` fails with “This operation must be run in a work tree.” Use the GitHub branch as authoritative. Reconcile the local checkout before local builds or edits; do not overwrite local files blindly.
 
-## Hardware and operating context
-- SenseCAP P1-Pro currently Meshtastic; original firmware backup exists.
-- Two ThinkNode M5 devices currently Meshtastic 2.7+; back up Meshtastic firmware/configuration before conversion.
-- P1-Pro is repeater/Room Server; M5s are BLE companion clients.
-- Standalone operation, no Internet.
-- Keep M5s stock/standard MeshCore clients unless test evidence proves a fork-specific client is required.
-- Wooded, hilly hunting terrain; physical deployment comes after firmware validation.
+## Mission and operating boundaries
 
-## Radio preset
-User-selected lab preset:
-- 910.525 MHz
-- SF7
-- 62.5 kHz bandwidth
-- CR5
-Do not change without evidence and consultation.
+Prepare a reviewable, validated physical-test handoff for a SenseCAP P1-Pro running the upstream MeshCore Repeater application with Room Server integrated as an internal service. Preserve standard MeshCore client compatibility, independent Repeater/Room identities and access control, and existing programmed data.
 
-## Architecture and requirements
-- Upstream Repeater implementation is the foundation.
-- Room Server integrated as a service inside Repeater application.
-- Preserve standard MeshCore phone/client compatibility.
-- Separate Room identity/storage/ACL from Repeater identity/ACL.
-- Room filesystem uses ROOM_EXTRA_FS.
-- Blank-only mount/format guard; never silently replace an invalid existing identity or format programmed storage.
-- Keep the upstream USB serial CLI; do not maintain a custom USB configuration menu. Remote administration through the official MeshCore apps is the configuration target; no phone-app rewrite.
-- Adjustable local advertisement interval down to 60 minutes for lab.
-- Live debug mode.
-- No custom USB menu. Use the existing MeshCore remote-admin command pattern for configuration.
-- Password characters visible while typing.
-- Keep implementation simple. User rejected unnecessary transactional/two-slot NodePrefs complexity; do not reintroduce it.
-- No destructive power-loss testing.
+The user authorized routine engineering, documentation, commits, local/CI tests, resource analysis and benchmarks. Continue autonomously through software work and CI. **Do not flash hardware, transmit RF, perform physical power-interruption tests, merge PR #1, or mark it ready for review without explicit approval.** Do not add Canadian RF-compliance gates. Distinguish CI/static/host evidence from real-device measurements.
 
-## Latest known Git state
-Latest known commit: cde1a5ed1293e936b4094ccf2f91948f0cc231e1
-Message: Fix ClientACL namespace scope for embedded builds
-Fix: closed anonymous namespace in src/helpers/ClientACL.cpp before ClientACL member definitions. This addressed compiler errors saying member definitions were not in their enclosing namespace.
+## What the current head changed
 
-Before this fix, CI run #48923789621 failed on current-branch firmware builds. Native tests passed; vanilla M5 companion and stock P1-Pro builds/packages passed. Current fork firmware builds (Room-only and combined) failed due to the namespace error.
+Commit `df95e541` tightened authenticated remote administration:
 
-At last check, a new CI run for cde1a5e had NOT yet been confirmed. FIRST ACTION: query Actions for this exact commit and branch. Do not assume a run exists or passed.
+- Repeater and Room command dispatch stay isolated; unsupported Room commands fail closed.
+- Remote radio-profile and private-key mutations are restricted to the local USB CLI; radio-profile reads remain available remotely.
+- Remote packets with a zero timestamp are rejected instead of being treated as local CLI input.
+- `room.post` is rejected on the Repeater identity and must use the Room identity.
+- Native helper tests and the remote-admin guide cover the new policy.
 
-## Completed work to verify against repository
-### ACL persistence
-- Shared atomic-slot helpers and legacy migration safeguards.
-- Legacy migration only if neither slot validates and neither slot exists; existing corrupt slot blocks stale legacy fallback (fail closed).
-- Legacy data retained until atomic slot write verifies; cleanup best-effort.
-- Whole-file validator checks exact header, magic/version/count/header hash, fixed-size records and validity, payload hash and exact EOF. Header published only after full success.
-- ClientACL.cpp uses production shared validator.
-- Tests cover valid file, short header, bad magic/version/count/hash, short reads, invalid records, checksum mismatch, trailing bytes, failed writes, commits, cleanup failure, empty/failed legacy load and fallback to alternate valid generation.
-- loadAtomic resets slot/generation metadata before scanning.
+Earlier current-branch work also redacts credential values in status/getter replies, validates password and boolean tokens, rolls values back when persistence fails, adds remote power-saving get/set, and keeps the upstream serial CLI (no custom USB configuration menu). See [Remote Admin Configuration](docs/REMOTE_ADMIN_CONFIGURATION.md).
 
-### Room FS and identity
-- RoomFsMountCore.h helpers for erased-region scan, first-boot-only provisioning, save/reload/compare before publishing identity.
-- main.cpp protects programmed regions and existing identities from silent format/replacement.
-- Repeater identity save failure halts safely; Room identity failure leaves Repeater-only operation.
-- Tests cover partial final chunk, read failure, invalid args, first-boot provisioning, successful save/readback, failure and mismatch.
+## CI evidence and build/resource interpretation
 
-### Stack/resource work
-- Earlier static stack report showed MyMesh::handleUsbMenuCommand 640 B; Room store lambda ~600 B; compactRoomPosts 440 B; saveRoomSettings 440 B; verifyRoomPostFile 432 B; handleRequest 424 B. Recheck latest compiler report.
-- roomStorePost avoids duplicate RoomPostInfo local, persists journal record before ring commit, zeroes post text before copy.
-- USB menu rollback snapshots compact UsbRepeaterConfig, not full NodePrefs; preserves fixed-size node-name bytes and dirty state on persistence failure.
-- Static compiler frame estimates are NOT runtime stack high-water.
-- Runtime heap fragmentation, stack high-water, queue peaks, dispatcher delay, RF latency and power/current remain unmeasured.
+Exact-head run #454: [Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49699068810).
 
-### Host benchmarks
-- Room journal benchmark: 0, 8, 32 retained posts; 1,000 scans per scenario; 1,000 verified append transactions; fake in-memory FS only.
-- ACL benchmark times production-shared whole-file validation; 0, 1, 16, 32 contacts; 5,000 iterations/scenario, two passes.
-- Workflow emits [ACL_HOST_BENCH] and [ROOM_HOST_BENCH] and uploads MeshCore-host-benchmarks.
-- Host-only, not nRF52 timing/RF performance.
+Run artifacts (GitHub artifact IDs):
 
-### Firmware and workflow artifacts
-Inspect .github/workflows/pr-build-check.yml and verify:
-1. Pinned upstream vanilla ThinkNode M5 companion baseline (ThinkNode_M5_companion_radio_ble; pinned upstream commit 75b04ef...).
-2. Current-branch standard M5 companion.
-3. Diagnostic M5 companion.
-4. Stock SenseCAP P1-Pro Repeater firmware package.
-5. Combined SenseCAP P1-Pro Repeater + Room Server package.
-6. Resource reports and host benchmark output.
-- P1 artifacts intended to include .bin, .elf, OTA .zip, .uf2 and SHA-256/build metadata.
-- M5 ESP32-S3 clean-install artifact is merged .bin.
-- Firmware artifacts should include BUILD-INFO.txt with source commit and SHA-256.
-- Compare vanilla and standard M5 hashes. If identical, clearly state M5 clients need no fork-specific firmware.
-- Prior resource audit from older commit only: stock P1 BIN 365,396 bytes; combined BIN 402,568 bytes (+37,172 / +10.17%); .text +37,168 bytes; actual .bss +13,724 bytes while linker heap reserve decreased by 13,728 bytes; .bss + .heap essentially unchanged. Do not present these as latest figures. Prior audit was run #48718135139.
+| Artifact | ID |
+|---|---:|
+| Combined SenseCAP Repeater + Room firmware | 16953973412 |
+| Stock SenseCAP Repeater firmware | 16954921583 |
+| Vanilla ThinkNode M5 companion | 16955281449 |
+| Standard ThinkNode M5 companion | 16954047821 |
+| Diagnostic ThinkNode M5 companion | 16953048883 |
+| Fork resource reports | 16955270725 |
+| Stock Repeater resource report | 16955145985 |
+| Host benchmarks | 16954650915 |
 
-### Windows serial capture utility
-- tools/MeshCoreLabCapture/: .NET 8 WinForms, single-file Windows x64.
-- Passive serial listener, 115200 8-N-1; supports P1-Pro/M5, phase and scenario selection.
-- Captures raw binary, timestamped UTF-8 text, manifest, SHA-256 and ZIP.
-- Host timestamps are receive-chunk arrival times, not exact device event times.
-- Default output: Documents\MeshCoreLabCaptures\<timestamp>_<device>_<phase>_<scenario>.zip
-- Does not flash, send serial commands, configure radio or transmit RF.
-- Never log passwords, private keys, QR secrets or unredacted contact data.
-- Previously built in CI #48717836134; source last known unchanged since commit 43377... Rebuild at current head and verify artifact.
+Recent CI linker figures recorded for this head: combined production image RAM **48,532 / 235,520 B**, Flash **397,032 / 708,608 B**; diagnostic image RAM **49,164 / 235,520 B**, Flash **400,488 / 708,608 B**. These are build/linker reports, not runtime heap/stack headroom. Host benchmarks use simulated/in-memory storage and are not target timing evidence.
 
-## Physical test protocol — not yet authorized/started
-Read docs/THREE_DEVICE_LAB_PROTOCOL.md and update it to match implementation/artifacts.
-- Back up both M5 Meshtastic firmware/configuration; P1 original backup already exists.
-- Vanilla MeshCore baseline first; record firmware hashes and radio settings.
-- D1=P1-Pro repeater; D2/D3=M5 BLE companion clients.
-- Test startup/discovery; 100-message forwarding each direction plus direct-path negative control; Room login/sync; concurrent Repeater+Room; peer loss/recovery; reboot/persistence; resource/idle; repeated captures.
-- No power interruption test.
-- Then install combined P1-Pro firmware without erasing/formatting persistent storage; preserve Repeater identity.
-- Keep M5 client firmware identical across phases where possible.
-- M5 preset command: set radio 910.525,62.5,7,5 ; reboot if needed; verify with get radio. Verify P1 compiled preset/configuration through available CLI.
-- Never ask user to flash until exact-head CI, packages and checksums are validated and docs are ready.
-- Codex must not flash or transmit RF without explicit approval.
+Artifact archive digests are not firmware payload SHA-256 values. The payload `BUILD-INFO.txt` values and vanilla-vs-standard M5 firmware hash comparison still need direct inspection and recording. Do not claim the artifacts are identical or ready for installation until that comparison is verified. Use [Three-Device Lab Protocol](docs/THREE_DEVICE_LAB_PROTOCOL.md) and [FORK_IMPROVEMENTS](FORK_IMPROVEMENTS.md) for detailed measurements and methodology.
 
-## Required next work
-The list below was completed for the prior head; the current continuation supersedes it.
+## Remaining engineering work — do in this order
 
-## Current continuation — 2026-12-14
+1. **Reconcile and inspect the exact branch.** Confirm the live head, PR state, workflow configuration and Actions checks before each continuation. Repair/reclone the local checkout safely if local execution is needed; its current Git status is unusable.
+2. **Complete the remote-admin audit.** Build a command/settings matrix for Repeater CommonCLI and Room CLI: access role, read/write behavior, validation, persistence, secrets in replies, and whether a setting is safe to expose remotely. Fix only demonstrated gaps. Add focused native coverage for dispatch and role isolation where a pure host-test seam exists. Keep radio profile and identity/key changes local-only.
+3. **Document identity and first-boot/upgrade behavior.** Confirm from code and tests how existing/invalid Repeater and Room identities, missing Room identity/settings, password initialization, storage errors, and upgrades behave. Never format or replace programmed data automatically. Make the Room credential-separation step explicit.
+4. **Finish deterministic artifact verification.** Inspect exact-head artifact manifests and payload hashes; compare vanilla and standard M5 images. Record source SHA, payload SHA-256, package name, size, and artifact link/retention. An Actions ZIP digest alone is not a firmware hash.
+5. **Refresh validation documents and PR description.** Keep the handoff, lab protocol, remote-admin guide, resource/benchmark evidence, and draft PR body consistent with the live exact-head CI and user-reported hardware state.
+6. **Run relevant native tests and exact-head CI after software/documentation changes.** Inspect job conclusions, native logs, build/resource reports, benchmarks, and uploaded artifacts. Do not claim local Windows firmware success if the ARM compiler fails to start.
+7. **Stop at the physical-test gate.** Give the user the exact verified artifacts/hashes and a staged operator procedure. Physical BLE/app discovery, three-device forwarding, Room behavior, persistence/reboot, solar sleep/wake, runtime heap/stack/queue measurements, and range testing remain operator-run work.
 
-- Local repo: `C:\Dev\MeshCore`, branch `feature/sensecap-repeater-room`. The working tree's tracked tree matches remote head `0f4c36611fb3ee526ad992405ae9cb94893f775d`; the local commit identifier differs because the shell could not resolve GitHub and the connected GitHub API was used to publish the changes. The branch ref on GitHub is authoritative.
-- Exact-head GitHub push run [#418](https://github.com/BenBeg/MeshCore/actions/runs/49221702268) passed on `0f4c36611fb3ee526ad992405ae9cb94893f775d`: **21/21 jobs**, including 17 firmware targets, both resource audits, vanilla M5 and native tests. The PR remains open and draft.
-- Native results in the exact-head job log: 153 general tests + 16 real-crypto identity-dispatch tests + 8 KISS tests = **177 passed**; the two Python stack-report parser tests passed. The `SHA256.h` test fix now selects production SHA256 for both `MESHCORE_USE_REAL_CRYPTO` and `MESHCORE_NATIVE_REAL_CRYPTO`.
-- Exact-head resource values, image sizes, M5 hashes and host benchmark measurements are recorded in `docs/THREE_DEVICE_LAB_PROTOCOL.md` and `FORK_IMPROVEMENTS.md`. Host benchmarks use fake/in-memory storage; static `.heap` is a linker reservation. Neither is runtime device evidence.
-- Windows capture workflow [run #6](https://github.com/BenBeg/MeshCore/actions/runs/49220410964) passed on the same head and published artifact **16721125149**, SHA-256 `dd6d731698719909ab815b2199af6a77ddc1ac08c2a959341c026a7963a528b9`, retained until 2027-01-13. README now links the workflow and describes download/extract/run steps.
-- A local Windows utility package is at `C:\Dev\artifacts\MeshCoreLabCapture-win-x64-current.zip` (ZIP SHA-256 `755F8CC22D95A21556B25C136EFDD57F4405C75B1383BAC2C66C9B30B8D8C175`; executable SHA-256 `FF2AC22A32ACFF3549BA45AAB6DAB52F286F8287958D314C0BEF992619945A59`). It is a self-contained .NET 8 WinForms x64 application.
-- The local ARM compiler still exits at startup with “Illegal System DLL Relocation”; the exact-head Linux CI matrix succeeds. Do not report the local Windows firmware build as successful.
-- The PR description now reflects the current verification while preserving draft/open. No software changes remain; only operator-run physical lab work remains after the user backs up both M5 devices and confirms recovery images.
-- Stop after CI/artifact validation and the physical-test handoff. Hardware backups and all physical, storage/reboot, RF, solar, runtime resource and range tests remain operator tasks. Do not flash, transmit, merge, or mark PR #1 ready without explicit user approval.
+## Physical-test handoff status
 
-## Codex operating instructions
-- Start by reading this file, FORK_IMPROVEMENTS.md, docs/THREE_DEVICE_LAB_PROTOCOL.md, workflow YAML, branch status and recent commits.
-- Git working tree and CI are source of truth; this handoff may lag repository state.
-- Preserve constraints; avoid architectural rewrites without evidence.
-- Make small reviewable commits on feature/sensecap-repeater-room; never work directly on default branch.
-- After changes, run narrow tests, full native suite and applicable firmware matrix.
-- Report exact commit SHAs, CI run IDs, artifact links, hashes and limitations.
+The user reports M5 backups completed and both devices booted after flashing a recent vanilla MeshCore image. This is user-reported, not independently inspected. Confirm whether the installed M5 image is the **BLE Companion** target before using app discovery; a USB-only Companion image is not a BLE test control. Record backup paths/hashes privately; never request raw firmware/config backups, private keys, QR secrets, or passwords in chat.
 
+Before proposing a P1 flash, verify its original backup and provide exact-head artifact hashes and recovery steps. Preserve the existing Repeater identity and programmed storage. Use the selected lab profile unchanged: **910.525 MHz, 62.5 kHz, SF7, CR5**. No Codex-initiated flash or RF activity.
 
-## Configuration interface direction (2026-12-15)
+See [docs/THREE_DEVICE_LAB_PROTOCOL.md](docs/THREE_DEVICE_LAB_PROTOCOL.md) for setup, capture, phase ordering and scorecard.
 
-The custom USB configuration menu has been removed. USB serial configuration now uses the upstream MeshCore CLI behavior; USB-only diagnostics remain separate. Do not reintroduce a local configuration menu. The next configuration work should extend the existing authenticated Repeater and Room remote-admin command paths for use through the official MeshCore apps.
+## Key project documents
 
+- [Repository operating rules](AGENTS.md)
+- [Integration design and technical history](docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md)
+- [Remote-admin command guide](docs/REMOTE_ADMIN_CONFIGURATION.md)
+- [Three-device operator protocol](docs/THREE_DEVICE_LAB_PROTOCOL.md)
+- [Resource audit](docs/RESOURCE_AUDIT.md)
+- [Storage failure-injection plan](docs/ROOM_STORAGE_FAILURE_INJECTION.md)
+- [Fork improvements and measured development history](FORK_IMPROVEMENTS.md)
+- [PR Build Check workflow](.github/workflows/pr-build-check.yml)
 
-## Remote-admin implementation update — 2026-12-15
+## Resume checklist
 
-- Branch head before current changes was `11972fe8ae81ec7dc8099d584a1cf32178c92f78`; exact-head PR Build Check run #430 (ID 49475030589) was queued/in progress when inspected.
-- Audited `MyMesh::handleRoomCommand`: it previously fell through to `_cli.handleCommand`, whose CommonCLI instance is bound to Repeater `NodePrefs`, Repeater ACL and Repeater identity. This was an identity/role isolation defect.
-- Commit `f465fa4616937b3289cd8f0030f6525dcc630288` removes that fallback, returns `Unknown Room command` for unsupported Room commands, and adds a secret-redacting `status` / `get status` response.
-- Commit `082fe5bc291cb05d0668fbeabdd8595b165ea9ab` updates the remote-admin guide. Remote power-saving read/write via authenticated `get`/`set` remains unimplemented and must not be described as available.
-- CI for the new exact head must pass before firmware artifacts can be considered. Continue with explicit command-surface tests and remaining safe Repeater settings; do not flash, transmit RF, merge, or mark PR ready.
+- [ ] Confirm GitHub branch and PR head still match; check current exact-head Actions status.
+- [ ] Resolve local checkout state before building or editing locally.
+- [ ] Audit remote command/settings surfaces and close evidenced software/test gaps.
+- [ ] Verify artifact payload hashes/manifests and update docs/PR description.
+- [ ] Run applicable tests/CI and inspect artifacts on the final documentation/code head.
+- [ ] Deliver a concise physical-test package and stop for the user's approval before any hardware/RF action.
 
-
-## Remote-admin continuation — 2026-12-15 (latest)
-
-- Room admin CLI no longer falls through to the Repeater-bound CommonCLI. Unknown Room commands fail closed. `status` / `get status` reports Room service/settings readiness, credential configured-state and read-only guest mode without secrets.
-- Repeater CommonCLI now supports authenticated `get powersaving` and `set powersaving on|off`. Setter validates exact tokens and rolls back the in-memory value if the existing preference save callback fails.
-- Repeater `get guest.password` now returns only configured-state, never the password.
-- These are source changes, not yet validated. Check the exact latest branch head's PR Build Check; earlier intermediate runs may be cancelled and older passing runs do not validate this head.
-- Add native tests for remote command validation, credential redaction and Room/Reapter role isolation before treating the interface as complete. Confirm official app command routing and real remote command behavior during the operator lab, after the vanilla baseline gate. Do not flash or transmit RF without explicit user approval.
-
-
-## Remote-admin security update — 2026-12-15
-
-- Repeater administrator password setter no longer echoes the new password. It validates 1–15 printable non-space ASCII characters, saves via the normal callback, rolls back on save failure, and returns only status text.
-- Repeater guest password setter has matching validation and rollback; getter reports configured-state only.
-- Repeater read-only guest setting validates exact `on` / `off` tokens and rolls back on save failure.
-- Remote power-saving get/set is now in CommonCLI with exact token validation and save rollback.
-- Remote radio-profile mutation remains disabled; fixed profile is 910.525 MHz / SF7 / 62.5 kHz / CR5.
-- Final exact-head CI is pending; do not flash until it passes and artifact/checksum validation is complete.
-
-
-## Remote-admin helper test update — 2026-12-15
-
-- Added `src/helpers/RemoteAdminCore.h`: exact `on|off` parser, printable non-space password validator and credential configured-state helper.
-- Added native tests in `test/test_remote_admin_core/` for exact tokens, password boundaries/characters and non-disclosing credential status.
-- CommonCLI uses these helpers for power-saving/read-only settings and credential validation/redaction.
-- These tests do not substitute for end-to-end Room/Reapter role-isolation tests or physical remote-admin confirmation. Await exact-head CI before claiming software validation.
-
-## Latest handoff — 2026-12-15 (Android ChatGPT ↔ Codex continuity)
-
-### User's latest configuration-interface decision
-
-The user explicitly chose to remove the developed USB terminal configuration functionality and return USB configuration to upstream/vanilla MeshCore behavior. Do not restore or extend the custom USB terminal/menu configuration path. Keep USB serial behavior aligned with upstream; USB diagnostics/capture are separate and may remain.
-
-The intended configuration experience is now:
-
-- Official MeshCore app on the user's phone
-- BLE connection from the phone to a ThinkNode M5 running the standard MeshCore companion firmware
-- Authenticated MeshCore remote-admin commands carried over LoRa to the SenseCAP P1-Pro
-- Both Repeater and Room services configurable through their own independent remote-admin command surfaces
-- Expose the supported configuration options from the new combined firmware through this existing app/remote-admin route; do not require a custom phone app or a USB terminal session
-
-Keep the Repeater and Room namespaces strictly separated. A Room command must never fall through to the Repeater-bound CommonCLI/NodePrefs/ACL/identity. Keep credentials and identity material out of command replies and logs. Remote radio-profile changes remain disabled; preserve 910.525 MHz / SF7 / 62.5 kHz / CR5.
-
-### Provisioning both identities — required design/test item
-
-The user asked how both identities will be configured after flashing. Treat this as an explicit commissioning requirement, not as permission to reset or regenerate either identity.
-
-Before presenting the firmware as ready to flash, document and validate a safe first-boot/setup sequence that lets the operator establish or confirm:
-- the Repeater identity, preserving the existing stock Repeater identity during an upgrade;
-- the separate Room identity and its own credentials/settings;
-- independent Repeater and Room administrator access through the official MeshCore app's supported remote-admin path.
-
-Do not assume the official app can directly create/configure both identities until the exact app workflow and command routing are verified. Do not silently replace an existing identity, erase/format storage, or reset/rekey either service. If first-time Room identity provisioning requires a one-time local step, make that explicit and minimize it; the user's direction is to avoid a custom USB configuration interface.
-
-### Latest verified repository/CI checkpoint
-
-- PR #1 remains open, draft, and unmerged. Keep it that way.
-- Latest source-code head verified from GitHub before this handoff-only documentation update: `adea9b753e5dbe6b8f816d263dc8cf6aadff0a54`.
-- This handoff update is commit `d3897d49c582f1af998fe895cd78b32a656f3d5d`; it is now the PR head. It changes only `CODEX_HANDOFF.md`. Check whether its documentation-triggered CI run has completed before making any claim about the current PR head's checks.
-- Latest commit: **Fix validated password copy lengths**. In `src/helpers/CommonCLI.cpp`, administrator and guest password copies now use the validated string length (`strlen(value)`) rather than the parser's `len` value. This is a narrow safety fix.
-- Exact-head GitHub Actions push run [#451](https://github.com/BenBeg/MeshCore/actions/runs/49542179769) completed successfully: **21/21 jobs passed**, including native unit tests, both resource-audit jobs, vanilla M5 companion build, standard and diagnostic M5 builds, combined and stock SenseCAP builds, and the firmware target matrix.
-- Run #451 published current-head artifacts: [combined P1-Pro Repeater + Room](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16880009695), [vanilla stock P1-Pro Repeater](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16879804396), [vanilla M5 companion](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16881075787), [standard M5 companion](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16880677520), [diagnostic M5 companion](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16881180725), [fork resource reports](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16879599936), and [host benchmarks](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16881115361). Artifact ZIP digests are recorded by GitHub; do not mistake ZIP digests for firmware payload SHA-256 values. Extract each package's BUILD-INFO/checksum manifest before naming a binary as a flash candidate.
-- The only source difference between the previously recorded 075ca4c head and adea9b7 is the two validated password-copy length fixes in CommonCLI.cpp.
-- This CI result validates compilation and the automated test jobs for adea9b7. It does **not** validate official-app command navigation, BLE-to-LoRa remote administration, independent setup of both identities, persistence on the actual P1-Pro, or any RF behavior.
-
-### Next software work — continue autonomously
-
-1. Audit the actual remote-admin command surface against every user-configurable Repeater and Room setting in the combined firmware. Build a clear matrix: setting, owning service/identity, read command, write command, validation, persistence behavior, and official-app accessibility.
-2. Add the missing safe commands through the existing MeshCore remote-admin pattern. Preserve upstream USB CLI behavior; do not add a parallel USB configuration menu.
-3. Complete and test Room/Repeater command isolation, including attempts to invoke commands from the wrong service/admin identity.
-4. Define the two-identity first-boot and upgrade flow. Preserve the existing Repeater identity; provision Room identity independently without overwriting valid existing Room state.
-5. Add native tests for command parsing, authorization/role separation, credential redaction, persistence failure/rollback, and setup-state transitions.
-6. Update the remote-admin guide and this lab protocol so the operator can configure and verify both services using the official app via an M5.
-7. Re-run exact-head CI and inspect the new combined P1-Pro and vanilla M5 artifact manifests/checksums. Older successful runs do not validate later commits.
-
-### Physical-test and change-control boundaries remain unchanged
-
-No device has been flashed and no RF/physical test has been performed. Both M5 Meshtastic backups are still required; the P1-Pro original backup exists and must be verified. Do not flash, transmit RF, erase/format storage, reset/rekey identities, interrupt power, merge PR #1, or mark it ready for review without explicit user approval. Routine code, tests, documentation and CI work remain authorized.
