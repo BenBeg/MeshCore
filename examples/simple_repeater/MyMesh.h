@@ -95,12 +95,14 @@ struct NeighbourInfo {
 // They intentionally do not share the Repeater's credentials or read-only flag.
 class RoomServerPrefs : public ConfigSerializer {
 public:
+  char room_name[32];
   char admin_password[16];
   char guest_password[16];
   uint8_t allow_read_only;
 
 protected:
   void structure() override {
+    def("name", room_name, sizeof(room_name));
     def("admin", admin_password, sizeof(admin_password));
     def("guest", guest_password, sizeof(guest_password));
     def("read_only", allow_read_only);
@@ -108,17 +110,20 @@ protected:
 
 public:
   RoomServerPrefs() : ConfigSerializer(), allow_read_only(0) {
+    memset(room_name, 0, sizeof(room_name));
     memset(admin_password, 0, sizeof(admin_password));
     memset(guest_password, 0, sizeof(guest_password));
   }
   bool valid() const {
-    return admin_password[0] != 0 &&
+    return memchr(room_name, 0, sizeof(room_name)) != NULL &&
+           admin_password[0] != 0 &&
            memchr(admin_password, 0, sizeof(admin_password)) != NULL &&
            memchr(guest_password, 0, sizeof(guest_password)) != NULL &&
            allow_read_only <= 1;
   }
   void markChanged() { markDirty(); }
   void copyValuesFrom(const RoomServerPrefs& src) {
+    memcpy(room_name, src.room_name, sizeof(room_name));
     memcpy(admin_password, src.admin_password, sizeof(admin_password));
     memcpy(guest_password, src.guest_password, sizeof(guest_password));
     allow_read_only = src.allow_read_only;

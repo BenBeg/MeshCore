@@ -94,6 +94,7 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("get public.key"), RoomCliCommand::GetPublicKey);
   EXPECT_EQ(classifyRoomCliCommand("get role"), RoomCliCommand::GetRole);
   EXPECT_EQ(classifyRoomCliCommand("get name"), RoomCliCommand::GetName);
+  EXPECT_EQ(classifyRoomCliCommand("set name RoomTest"), RoomCliCommand::SetName);
   EXPECT_EQ(classifyRoomCliCommand("advert"), RoomCliCommand::Advert);
   EXPECT_EQ(classifyRoomCliCommand("advert.zerohop"), RoomCliCommand::AdvertZeroHop);
   EXPECT_EQ(classifyRoomCliCommand("get radio"), RoomCliCommand::SafeCommonReadOrOp);
@@ -107,7 +108,6 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::SafeCommonReadOrOp);
 
   // Repeater-only mutators/commands must return RepeaterOnly ("Error: please set on Repeater").
-  EXPECT_EQ(classifyRoomCliCommand("set name Node"), RoomCliCommand::RepeaterOnly);
   EXPECT_EQ(classifyRoomCliCommand("set owner.info Owner"), RoomCliCommand::RepeaterOnly);
   EXPECT_EQ(classifyRoomCliCommand("set repeat off"), RoomCliCommand::RepeaterOnly);
   EXPECT_EQ(classifyRoomCliCommand("set powersaving on"), RoomCliCommand::RepeaterOnly);
@@ -129,6 +129,15 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("room.postage"), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand(""), RoomCliCommand::Unknown);
   EXPECT_EQ(classifyRoomCliCommand(NULL), RoomCliCommand::Unknown);
+}
+
+TEST(RemoteAdminCore, ValidatesNodeNameBoundsAndForbiddenChars) {
+  EXPECT_TRUE(meshcore::remote_admin::isValidNodeName("BP1 Room", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad[Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("Bad:Name", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName("12345678901234567890123456789012", 32));
+  EXPECT_FALSE(meshcore::remote_admin::isValidNodeName(NULL, 32));
 }
 
 TEST(RemoteAdminCore, CredentialStateNeverReturnsCredentialMaterial) {

@@ -417,7 +417,11 @@ mesh::Packet *MyMesh::createRoomAdvert() {
   uint8_t app_data[MAX_ADVERT_DATA_SIZE];
   char saved_name[sizeof(_prefs.node_name)];
   memcpy(saved_name, _prefs.node_name, sizeof(saved_name));
-  snprintf(_prefs.node_name, sizeof(_prefs.node_name), "%s Room", saved_name);
+  if (room_prefs.room_name[0] != '\0') {
+    StrHelper::strncpy(_prefs.node_name, room_prefs.room_name, sizeof(_prefs.node_name));
+  } else {
+    snprintf(_prefs.node_name, sizeof(_prefs.node_name), "%s Room", saved_name);
+  }
   uint8_t app_data_len = _cli.buildAdvertData(ADV_TYPE_ROOM, app_data);
   memcpy(_prefs.node_name, saved_name, sizeof(saved_name));
   return createAdvert(room_id, app_data, app_data_len);
@@ -1126,6 +1130,7 @@ bool MyMesh::saveRoomSettings() {
   bool read_ok = verified.loadSerial(verify_file);
   verify_file.close();
   if (!read_ok || !verified.valid() ||
+      memcmp(verified.room_name, room_prefs.room_name, sizeof(room_prefs.room_name)) != 0 ||
       memcmp(verified.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) != 0 ||
       memcmp(verified.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) != 0 ||
       verified.allow_read_only != room_prefs.allow_read_only) {
@@ -1159,6 +1164,7 @@ bool MyMesh::saveRoomSettings() {
   bool final_ok = final_check.loadSerial(final_file);
   final_file.close();
   final_ok = final_ok && final_check.valid() &&
+      memcmp(final_check.room_name, room_prefs.room_name, sizeof(room_prefs.room_name)) == 0 &&
       memcmp(final_check.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) == 0 &&
       memcmp(final_check.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) == 0 &&
       final_check.allow_read_only == room_prefs.allow_read_only;
@@ -1486,8 +1492,30 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       strcpy(reply, "> room_server");
       return;
     case RoomCliCommand::GetName:
-      snprintf(reply, 157, "> %s Room", _prefs.node_name);
+      if (room_prefs.room_name[0] != '\0') {
+        snprintf(reply, 157, "> %s", room_prefs.room_name);
+      } else {
+        snprintf(reply, 157, "> %s Room", _prefs.node_name);
+      }
       return;
+    case RoomCliCommand::SetName: {
+      const char* value = command + 9;
+      if (!meshcore::remote_admin::isValidNodeName(value, sizeof(room_prefs.room_name))) {
+        strcpy(reply, "Error, bad chars");
+        return;
+      }
+      RoomServerPrefs previous;
+      previous.copyValuesFrom(room_prefs);
+      memset(room_prefs.room_name, 0, sizeof(room_prefs.room_name));
+      StrHelper::strncpy(room_prefs.room_name, value, sizeof(room_prefs.room_name));
+      if (saveRoomSettings()) {
+        strcpy(reply, "OK");
+      } else {
+        room_prefs.copyValuesFrom(previous);
+        strcpy(reply, "ERR Room settings save failed; previous values retained");
+      }
+      return;
+    }
     case RoomCliCommand::Advert:
       sendRoomSelfAdvertisement(1500, true);
       strcpy(reply, "OK - Advert sent");
@@ -2648,7 +2676,7 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
     }
   } else if (strncmp(command, "room.post", 9) == 0 && (command[9] == 0 || command[9] == ' ')) {
     if (meshcore::remote_admin::isRemoteCommandTimestampValid(sender_timestamp)) {
-      strcpy(reply, "ERR use Room Server identity");
+      strcpy(reply, "Error : Please set on the Room Server");
     } else if (!room_service_enabled) {
       strcpy(reply, "ERR Room service disabled");
     } else {
@@ -2670,6 +2698,8 @@ void MyMesh::handleCommand(uint32_t sender_timestamp, char *command, char *reply
         }
       }
     }
+  } else if (strncmp(command, "set allow.read.only ", 20) == 0 || strcmp(command, "get allow.read.only") == 0) {
+    strcpy(reply, "Error : Please set on the Room Server");
 #endif
   } else if (memcmp(command, "discover.neighbors", 18) == 0) {
     const char* sub = command + 18;

@@ -20,6 +20,7 @@ enum class RoomCliCommand : uint8_t {
   GetPublicKey,
   GetRole,
   GetName,
+  SetName,
   Advert,
   AdvertZeroHop,
   SafeCommonReadOrOp,
@@ -71,6 +72,20 @@ inline bool isValidPassword(const char* value, size_t capacity) {
   return true;
 }
 
+inline bool isValidNodeName(const char* value, size_t capacity) {
+  if (!value || capacity < 2) return false;
+  size_t length = 0;
+  while (value[length] != '\0') {
+    const char c = value[length];
+    if (c == '[' || c == ']' || c == '\\' || c == ':' || c == ',' || c == '?' || c == '*') {
+      return false;
+    }
+    ++length;
+    if (length >= capacity) return false;
+  }
+  return length > 0;
+}
+
 inline bool isRemoteCommandTimestampValid(uint32_t timestamp) {
   return timestamp != 0;
 }
@@ -117,6 +132,7 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
   if (strcmp(command, "get public.key") == 0) return RoomCliCommand::GetPublicKey;
   if (strcmp(command, "get role") == 0) return RoomCliCommand::GetRole;
   if (strcmp(command, "get name") == 0) return RoomCliCommand::GetName;
+  if (strncmp(command, "set name ", 9) == 0) return RoomCliCommand::SetName;
   if (strcmp(command, "advert") == 0) return RoomCliCommand::Advert;
   if (strcmp(command, "advert.zerohop") == 0) return RoomCliCommand::AdvertZeroHop;
 
@@ -159,7 +175,7 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
   }
 
   static const char* const repeater_only_prefixes[] = {
-    "set name ", "set owner.info ", "set repeat ", "set flood.max ",
+    "set owner.info ", "set repeat ", "set flood.max ",
     "set flood.max.unscoped ", "set flood.max.advert ", "set loop.detect ",
     "set powersaving ", "powersaving ", "set adc.multiplier ",
     "set tx ", "set af ", "set dutycycle ", "set cad ",
