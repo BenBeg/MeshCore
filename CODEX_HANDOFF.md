@@ -188,3 +188,54 @@ The custom USB configuration menu has been removed. USB serial configuration now
 - Added native tests in `test/test_remote_admin_core/` for exact tokens, password boundaries/characters and non-disclosing credential status.
 - CommonCLI uses these helpers for power-saving/read-only settings and credential validation/redaction.
 - These tests do not substitute for end-to-end Room/Reapter role-isolation tests or physical remote-admin confirmation. Await exact-head CI before claiming software validation.
+
+## Latest handoff — 2026-12-15 (Android ChatGPT ↔ Codex continuity)
+
+### User's latest configuration-interface decision
+
+The user explicitly chose to remove the developed USB terminal configuration functionality and return USB configuration to upstream/vanilla MeshCore behavior. Do not restore or extend the custom USB terminal/menu configuration path. Keep USB serial behavior aligned with upstream; USB diagnostics/capture are separate and may remain.
+
+The intended configuration experience is now:
+
+- Official MeshCore app on the user's phone
+- BLE connection from the phone to a ThinkNode M5 running the standard MeshCore companion firmware
+- Authenticated MeshCore remote-admin commands carried over LoRa to the SenseCAP P1-Pro
+- Both Repeater and Room services configurable through their own independent remote-admin command surfaces
+- Expose the supported configuration options from the new combined firmware through this existing app/remote-admin route; do not require a custom phone app or a USB terminal session
+
+Keep the Repeater and Room namespaces strictly separated. A Room command must never fall through to the Repeater-bound CommonCLI/NodePrefs/ACL/identity. Keep credentials and identity material out of command replies and logs. Remote radio-profile changes remain disabled; preserve 910.525 MHz / SF7 / 62.5 kHz / CR5.
+
+### Provisioning both identities — required design/test item
+
+The user asked how both identities will be configured after flashing. Treat this as an explicit commissioning requirement, not as permission to reset or regenerate either identity.
+
+Before presenting the firmware as ready to flash, document and validate a safe first-boot/setup sequence that lets the operator establish or confirm:
+- the Repeater identity, preserving the existing stock Repeater identity during an upgrade;
+- the separate Room identity and its own credentials/settings;
+- independent Repeater and Room administrator access through the official MeshCore app's supported remote-admin path.
+
+Do not assume the official app can directly create/configure both identities until the exact app workflow and command routing are verified. Do not silently replace an existing identity, erase/format storage, or reset/rekey either service. If first-time Room identity provisioning requires a one-time local step, make that explicit and minimize it; the user's direction is to avoid a custom USB configuration interface.
+
+### Latest verified repository/CI checkpoint
+
+- PR #1 remains open, draft, and unmerged. Keep it that way.
+- Latest PR head verified from GitHub: `adea9b753e5dbe6b8f816d263dc8cf6aadff0a54`.
+- Latest commit: **Fix validated password copy lengths**. In `src/helpers/CommonCLI.cpp`, administrator and guest password copies now use the validated string length (`strlen(value)`) rather than the parser's `len` value. This is a narrow safety fix.
+- Exact-head GitHub Actions push run [#451](https://github.com/BenBeg/MeshCore/actions/runs/49542179769) completed successfully: **21/21 jobs passed**, including native unit tests, both resource-audit jobs, vanilla M5 companion build, standard and diagnostic M5 builds, combined and stock SenseCAP builds, and the firmware target matrix.
+- Run #451 published current-head artifacts: [combined P1-Pro Repeater + Room](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16880009695), [vanilla stock P1-Pro Repeater](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16879804396), [vanilla M5 companion](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16881075787), [standard M5 companion](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16880677520), [diagnostic M5 companion](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16881180725), [fork resource reports](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16879599936), and [host benchmarks](https://github.com/BenBeg/MeshCore/actions/runs/49542179769/artifacts/16881115361). Artifact ZIP digests are recorded by GitHub; do not mistake ZIP digests for firmware payload SHA-256 values. Extract each package's BUILD-INFO/checksum manifest before naming a binary as a flash candidate.
+- The only source difference between the previously recorded 075ca4c head and adea9b7 is the two validated password-copy length fixes in CommonCLI.cpp.
+- This CI result validates compilation and the automated test jobs for adea9b7. It does **not** validate official-app command navigation, BLE-to-LoRa remote administration, independent setup of both identities, persistence on the actual P1-Pro, or any RF behavior.
+
+### Next software work — continue autonomously
+
+1. Audit the actual remote-admin command surface against every user-configurable Repeater and Room setting in the combined firmware. Build a clear matrix: setting, owning service/identity, read command, write command, validation, persistence behavior, and official-app accessibility.
+2. Add the missing safe commands through the existing MeshCore remote-admin pattern. Preserve upstream USB CLI behavior; do not add a parallel USB configuration menu.
+3. Complete and test Room/Repeater command isolation, including attempts to invoke commands from the wrong service/admin identity.
+4. Define the two-identity first-boot and upgrade flow. Preserve the existing Repeater identity; provision Room identity independently without overwriting valid existing Room state.
+5. Add native tests for command parsing, authorization/role separation, credential redaction, persistence failure/rollback, and setup-state transitions.
+6. Update the remote-admin guide and this lab protocol so the operator can configure and verify both services using the official app via an M5.
+7. Re-run exact-head CI and inspect the new combined P1-Pro and vanilla M5 artifact manifests/checksums. Older successful runs do not validate later commits.
+
+### Physical-test and change-control boundaries remain unchanged
+
+No device has been flashed and no RF/physical test has been performed. Both M5 Meshtastic backups are still required; the P1-Pro original backup exists and must be verified. Do not flash, transmit RF, erase/format storage, reset/rekey identities, interrupt power, merge PR #1, or mark it ready for review without explicit user approval. Routine code, tests, documentation and CI work remain authorized.
