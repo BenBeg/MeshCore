@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/USB_SERIAL_MANAGEMENT/">
       
       
-        <link rel="prev" href="..">
+        <link rel="prev" href="../THREE_DEVICE_LAB_PROTOCOL/">
       
       
         <link rel="next" href="../cli_commands/">
@@ -234,6 +234,195 @@
     
   
     Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PREFS_PERSISTENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repeater NodePrefs persistence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../REMOTE_ADMIN_CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RESOURCE_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROOM_STORAGE_FAILURE_INJECTION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SENSECAP_REPEATER_ROOM_INTEGRATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STOCK_MESHCORE_COMPATIBILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stock MeshCore interoperability contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREE_DEVICE_LAB_PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
   
 
     
@@ -1382,7 +1571,7 @@ apply
 <li>Display current values, staged changes, validation errors and reboot requirements.</li>
 <li>Preserve the existing NodePrefs JSON serializer and existing CLI commands where possible.</li>
 <li>Validate all input before changing active preferences.</li>
-<li>Persist through the normal single-file <code>NodePrefs</code> save path documented in <a href="./PREFS_PERSISTENCE.md">PREFS_PERSISTENCE.md</a>; leave preferences dirty when the save callback reports failure; preference persistence is a simple single-file write.</li>
+<li>Persist through the normal single-file <code>NodePrefs</code> save path documented in <a href="../PREFS_PERSISTENCE/">PREFS_PERSISTENCE.md</a>; leave preferences dirty when the save callback reports failure; preference persistence is a simple single-file write.</li>
 <li>Export a redacted configuration by default. A separate, explicit local-console confirmation is required to export secrets.</li>
 <li>Import uses a bounded transfer buffer and explicit framing/length validation; never parse an incomplete transfer or apply a partial configuration.</li>
 <li>Restore defaults requires a typed confirmation and creates a recoverable backup first.</li>
@@ -1432,7 +1621,7 @@ apply
 <p>The fixed-memory diagnostic primitives and partial event instrumentation are implemented. The local diag command family and bounded serial event drain are integrated. The top-level navigation, staged Repeater editor and independent Room settings editor are implemented. Transactional config transfer, complete diagnostics coverage, self-test and simulator are still pending. No hardware validation has been performed.</p>
 <h2 id="configuration-persistence">Configuration persistence</h2>
 <p>The Repeater's actual <code>NodePrefs</code> uses the existing single-file <code>/prefs.json</code>
-save/load path described in <a href="./PREFS_PERSISTENCE.md">PREFS_PERSISTENCE.md</a>.
+save/load path described in <a href="../PREFS_PERSISTENCE/">PREFS_PERSISTENCE.md</a>.
 Transactional two-slot persistence was intentionally removed because these
 infrequently changed preferences are recoverable by reflashing and reconfiguring.</p>
 <p>Room <code>room.post</code> commands from both the local USB CLI and Room admin command

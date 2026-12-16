@@ -1,0 +1,1605 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the open source MeshCore firmware">
+      
+      
+      
+        <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/SENSECAP_REPEATER_ROOM_INTEGRATION/">
+      
+      
+        <link rel="prev" href="../ROOM_STORAGE_FAILURE_INJECTION/">
+      
+      
+        <link rel="next" href="../STOCK_MESHCORE_COMPATIBILITY/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>SenseCAP Solar Repeater + Room Server Integration - MeshCore Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../_stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sensecap-solar-repeater-room-server-integration" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MeshCore Docs" class="md-header__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MeshCore Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SenseCAP Solar Repeater + Room Server Integration
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MeshCore Docs" class="md-nav__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    MeshCore Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PREFS_PERSISTENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repeater NodePrefs persistence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../REMOTE_ADMIN_CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RESOURCE_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROOM_STORAGE_FAILURE_INJECTION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#stock-meshcore-compatibility-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stock MeshCore compatibility contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#objective" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Objective
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verified-source-facts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified source facts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#room-journal-format-and-retry-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Room journal format and retry recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity-and-packet-routing-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity and packet-routing design
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#service-composition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Service composition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#persistent-room-posts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Persistent Room posts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Persistent Room posts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#receive-commit-and-ack-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Receive, commit and ACK ordering
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#local-room-admin-post-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local Room-admin post command
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#independent-room-authentication-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Independent Room authentication settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#first-boot-upgrade-and-storage-failure-matrix-source-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First-boot, upgrade, and storage-failure matrix (source-verified)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contact-table-capacity-and-administrator-protection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contact-table capacity and administrator protection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repeater-behavior-that-must-remain-unchanged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeater behavior that must remain unchanged
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-constraints-and-remaining-audit-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design constraints and remaining audit checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acceptance-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Acceptance tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-progress-2026-11-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation progress (2026-11-27)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preliminary-sensecap-resource-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preliminary SenseCAP resource baseline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remaining-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remaining verification
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STOCK_MESHCORE_COMPATIBILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stock MeshCore interoperability contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREE_DEVICE_LAB_PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../USB_SERIAL_MANAGEMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli_commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequently Asked Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiss_modem_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshCore KISS Modem Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nrf52_power_management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nRF52 Power Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../number_allocations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Number Allocations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packet_format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packet Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../payloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Payload Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qr_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR Codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../radio_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_binary_frames/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats Binary Frame Structures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal_chat_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal Chat CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#stock-meshcore-compatibility-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stock MeshCore compatibility contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#objective" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Objective
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verified-source-facts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified source facts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#room-journal-format-and-retry-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Room journal format and retry recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity-and-packet-routing-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity and packet-routing design
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#service-composition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Service composition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#persistent-room-posts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Persistent Room posts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Persistent Room posts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#receive-commit-and-ack-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Receive, commit and ACK ordering
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#local-room-admin-post-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local Room-admin post command
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#independent-room-authentication-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Independent Room authentication settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#first-boot-upgrade-and-storage-failure-matrix-source-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First-boot, upgrade, and storage-failure matrix (source-verified)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contact-table-capacity-and-administrator-protection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contact-table capacity and administrator protection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repeater-behavior-that-must-remain-unchanged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeater behavior that must remain unchanged
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-constraints-and-remaining-audit-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design constraints and remaining audit checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acceptance-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Acceptance tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-progress-2026-11-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation progress (2026-11-27)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preliminary-sensecap-resource-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preliminary SenseCAP resource baseline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remaining-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remaining verification
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/meshcore-dev/meshcore/edit/main/docs/SENSECAP_REPEATER_ROOM_INTEGRATION.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="sensecap-solar-repeater-room-server-integration">SenseCAP Solar Repeater + Room Server Integration</h1>
+<blockquote>
+<p><strong>Current status &amp; CI checkpoint:</strong> see <a href="../Current%20Project%20Status%20and%20Plan.md">Current Project Status and Plan.md</a> for the live branch head, PR #1 status, and latest CI run summary. Hardware flashing and physical RF testing remain separate operator-run gates.</p>
+</blockquote>
+<p><strong>Bench protocol:</strong> see <a href="../THREE_DEVICE_LAB_PROTOCOL/">Three-Device Lab Protocol</a> for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.</p>
+<p>Target branch: <code>feature/sensecap-repeater-room</code>
+Target PlatformIO environment: <code>SenseCap_Solar_repeater</code>
+Base: upstream-compatible MeshCore <code>main</code></p>
+<h2 id="stock-meshcore-compatibility-contract">Stock MeshCore compatibility contract</h2>
+<p>See <a href="../STOCK_MESHCORE_COMPATIBILITY/">STOCK_MESHCORE_COMPATIBILITY.md</a> for the explicit compatibility promise, protocol invariants, peer expectations, automated verification requirements and separately authorized physical interoperability matrix. This is a release gate: ordinary MeshCore operation must remain fully usable by unmodified stock nodes; Room is an optional additive service using the standard Room protocol.</p>
+<h2 id="objective">Objective</h2>
+<p>Keep the complete upstream Repeater application and add a standard MeshCore Room Server service to it. The combined device must use one SX1262 radio, one Dispatcher, one Mesh transport engine, one packet pool/queue, and the existing Repeater main loop. It must operate without Internet access and remain compatible with unmodified MeshCore clients and repeaters.</p>
+<h2 id="verified-source-facts">Verified source facts</h2>
+<ul>
+<li>The SenseCAP Solar variant defines the SX1262 wrapper and pins in <code>variants/sensecap_solar/platformio.ini</code> and <code>target.h</code>.</li>
+<li>The two existing target environments compile separate source sets: <code>examples/simple_repeater/*.cpp</code> and <code>examples/simple_room_server/*.cpp</code>.</li>
+<li>Both application classes derive from <code>mesh::Mesh</code>; both instantiate their own <code>StaticPoolPacketManager</code> and both call <code>Mesh::begin/loop</code>. They cannot simply be linked together.</li>
+<li><code>Mesh::onRecvPacket()</code> currently uses the single public <code>self_id</code> for direct destination matching and anonymous login decryption. <code>routeRecvPacket()</code> appends <code>self_id</code> to flood paths. <code>createDatagram()</code> and <code>createPathReturn()</code> encode <code>self_id</code> as sender.</li>
+<li><code>createAdvert(const LocalIdentity&amp;, ...)</code> already accepts an explicit signing identity.</li>
+<li>The Room implementation has a separate <code>ClientACL</code>, and the ACL persistence format is currently hard-coded to <code>/s_contacts</code>. Its union contains Room-specific sync/ACK state, so the Room ACL cannot share the Repeater ACL instance.</li>
+<li>The original standalone Room implementation held posts only in a cyclic RAM array (<code>MAX_UNSYNCED_POSTS</code>, default 32). This fork replaces that volatile-only history with the dedicated persistent Room journal described below.</li>
+<li>Room responses and sync posts use standard MeshCore payloads (<code>PAYLOAD_TYPE_TXT_MSG</code>, <code>PAYLOAD_TYPE_REQ</code>, <code>PAYLOAD_TYPE_RESPONSE</code>, signed-plain text). No new client packet format is needed.</li>
+<li>Repeater discovery currently responds only as <code>ADV_TYPE_REPEATER</code>; combined firmware must also support standard Room discovery as <code>ADV_TYPE_ROOM</code>.</li>
+<li>Dispatcher selects one outbound packet by priority from one queue. The shared packet manager therefore provides the correct single radio scheduler, but Room service work must be bounded and use lower priority than Repeater forwarding/control traffic.</li>
+<li><code>IdentityStore</code> stores files as <code>&lt;dir&gt;/&lt;name&gt;.id</code>; the Repeater and Room identities are <code>_main.id</code> and <code>_room.id</code>. On NRF52, <code>save()</code> removes the target before opening it for write, so it is not an atomic replacement operation. Boot now verifies first-time identity writes by reading them back, refuses to replace an existing unreadable Repeater identity, and preserves an unreadable Room identity while falling back to Repeater-only mode.</li>
+</ul>
+<h2 id="room-journal-format-and-retry-recovery">Room journal format and retry recovery</h2>
+<p>The Room journal uses format version 2. Each durable post stores both its server publication timestamp and the originating Room client's timestamp. On a sender retry, the deferred commit worker checks retained journal records for the same author and origin timestamp: identical content is treated as an already-committed post and the replay guard can advance without appending a duplicate; different content reusing that timestamp is rejected without an ACK. The origin timestamp is preserved through journal compaction.</p>
+<p>Version 1 journals remain readable. Their existing posts are loaded with no origin timestamp, and the next successful compaction rewrites them in version 2. If a legacy journal cannot be validated, normal fail-closed recovery remains in effect; existing files are not silently replaced.</p>
+<p>Retry lookup is bounded by the retained Room journal history (default 32 posts). It closes the normal commit-before-ACL-save reboot window while the committed post remains in retained history; it does not claim indefinite deduplication after a post ages out of that history.</p>
+<h2 id="identity-and-packet-routing-design">Identity and packet-routing design</h2>
+<ol>
+<li>Preserve the Repeater's existing <code>_main.id</code> and its public identity as the primary identity.</li>
+<li>Load or generate a separate Room keypair in <code>_room.id</code>. Never overwrite or repurpose <code>_main.id</code>.</li>
+<li>Keep both identities continuously receive-active. Do not swap <code>self_id</code> around callbacks and do not alternate receive identities.</li>
+<li>Add explicit identity context to the core receive path:</li>
+<li>For <code>PAYLOAD_TYPE_PATH/REQ/RESPONSE/TXT_MSG</code>, test each local destination identity that matches the destination hash; attempt peer lookup and authenticated decryption against that identity's ACL; dispatch only the successfully authenticated service.</li>
+<li>For <code>PAYLOAD_TYPE_ANON_REQ</code>, test each matching local identity and derive/decrypt with that identity. Deliver the authenticated login to that service only.</li>
+<li>If truncated hashes collide, try each candidate independently and dispatch only the candidate whose MAC/authentication succeeds. Never dispatch one packet twice.</li>
+<li>Make local packet construction identity-explicit. Room-generated datagrams and path returns use the Room identity; Repeater-generated packets use the Repeater identity. Keep the existing default overloads bound to the Repeater identity for backward compatibility with the Repeater code.</li>
+<li>Keep flood forwarding identity fixed to the Repeater identity. A single physical relay must append only the Repeater identity to flood paths, not alternate path identities. This is essential to preserve Repeater transport behavior.</li>
+<li>Keep ACK ownership service-specific. ACK payloads do not encode a destination identity; only the Room service may consume ACKs matching a pending Room push, while unrelated ACKs continue through the Repeater's normal handling.</li>
+<li>Sign separate standard advertisements using the explicit identity: <code>ADV_TYPE_REPEATER</code> and <code>ADV_TYPE_ROOM</code>. Alternate advertisement transmissions on a timer, never radio receive identity. Add Room support to node-discovery request/response handling.</li>
+</ol>
+<h2 id="service-composition">Service composition</h2>
+<ul>
+<li>Retain the upstream Repeater <code>MyMesh</code> as the single <code>mesh::Mesh</code> subclass and retain its full routing, neighbour, rate-limiting, region, bridge, telemetry, power-saving, watchdog and CLI behavior.</li>
+<li>Integrate Room logic as a service owned by the Repeater application, not as a second <code>mesh::Mesh</code> instance.</li>
+<li>Keep one shared <code>NodePrefs</code>, <code>CommonCLI</code>, radio parameter set, region map/default flood scope, and advertisement scheduling source. Do not instantiate two independent preference/CLI stacks that could overwrite the same persisted settings.</li>
+<li>Give Room its own <code>ClientACL</code> instance and a distinct persistence file (<code>/room_contacts</code>); retain Repeater contacts at <code>/s_contacts</code>.</li>
+<li>Refactor the Room application loop into a service tick that does not call <code>Mesh::loop()</code>. The Repeater main loop remains the only place that runs Dispatcher/radio processing. Call the Room service tick once per main-loop iteration.</li>
+<li>Bound Room post-push work per tick and enqueue Room-generated packets at a lower priority than direct Repeater forwarding and essential control traffic. Share the same packet pool and queue; never create a second Dispatcher.</li>
+</ul>
+<h2 id="persistent-room-posts">Persistent Room posts</h2>
+<p>Room posts are stored in a bounded two-slot journal on the dedicated 100 KiB Room ExtraFS. Records carry a versioned header, sequence, timestamp, author key, bounded text and integrity checks. Startup verifies both slots, selects the newest valid generation with wrap-safe ordering, and falls back to the other valid slot if needed. Recovery retains valid records before a damaged/truncated tail. Compaction writes and verifies a replacement generation before switching the active slot; the latest 32 posts are retained for synchronization.</p>
+<h3 id="receive-commit-and-ack-ordering">Receive, commit and ACK ordering</h3>
+<p>A received non-guest plain-text post is copied into a fixed-capacity queue (two pending entries). The receive callback does not write the filesystem and does not ACK the post at enqueue time. The copied item contains the author, timestamp, bounded text, ACK hash and path-hash size; no pointer to the temporary decrypted receive buffer or packet escapes the callback.</p>
+<p>The Repeater dispatcher runs before <code>roomLoop()</code>. A queued post is committed only when the radio is back in RX mode and both inbound and outbound packet queues are empty. At most one durable Room storage operation is performed per loop pass. Journal append/compaction is verified by reopening and reading back the record before the sender's replay timestamp is advanced in RAM and its attempt-specific ACK is queued. Replay timestamp changes are marked dirty for prompt persistence through the Room ACL during a subsequent idle storage pass. If the queue is full or storage commit fails, no ACK is sent; storage failures are retried after a five-second delay, allowing the normal client retry path to recover. This defers storage out of the synchronous receive callback, but filesystem operations themselves remain synchronous and can still occupy the main loop during a commit or compaction.</p>
+<p>Room ACL persistence is also deferred to an idle storage window and is postponed while a Room post is pending. Room filesystem failures remain isolated from Repeater InternalFS, identity, contacts and preference data.</p>
+<h3 id="local-room-admin-post-command">Local Room-admin post command</h3>
+<p>Use <code>room.post &lt;message&gt;</code> from the existing Repeater CLI or Room-admin CLI to enqueue a local Room post. The immediate response is <code>Queued</code>, not a durable-commit confirmation. The post is appended and verified later by <code>roomLoop()</code> during an idle storage window. The command reports an error if the Room service is unavailable, the message is empty, or the bounded queue is full.</p>
+<h3 id="independent-room-authentication-settings">Independent Room authentication settings</h3>
+<p>Room authentication settings are stored separately from Repeater preferences in <code>/room_prefs.json</code> on the dedicated Room ExtraFS. The file contains the Room administrator password, Room guest password and read-only guest-access flag. Repeater credentials and Repeater contacts remain on InternalFS and are not used by Room login.</p>
+<p>On first startup after this change, the firmware copies the existing Room access values from the legacy shared preferences into the new Room settings file. It verifies the saved file before enabling Room service. If an existing Room settings file is corrupt and no verified backup can be recovered, Room service is disabled rather than silently replacing credentials. Settings updates use a verified temporary file and backup/restore sequence.</p>
+<h2 id="first-boot-upgrade-and-storage-failure-matrix-source-verified">First-boot, upgrade, and storage-failure matrix (source-verified)</h2>
+<p>Verified directly against <code>examples/simple_repeater/main.cpp</code>, <code>examples/simple_repeater/MyMesh.cpp</code>, <code>src/helpers/RoomFsMountCore.h</code>, <code>src/helpers/ClientACL.cpp</code>, and <code>src/helpers/RoomJournalCore.h</code>:</p>
+<table>
+<thead>
+<tr>
+<th>State / Condition</th>
+<th>Repeater Behavior</th>
+<th>Room Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fresh boot (blank <code>InternalFS</code> + erased <code>RoomExtraFS</code>)</td>
+<td>Generates <code>_main.id</code>, saves and read-back verifies via <code>identitySaveAndVerify</code>; halts safely on failure (<code>setup()</code>).</td>
+<td>Generates <code>_room.id</code>, saves and read-back verifies; formats <code>RoomExtraFS</code> (<code>0xD4000</code>, 100 KiB) <strong>only</strong> after <code>roomFlashRegionIsErased</code> confirms every byte is <code>0xFF</code>; initializes <code>/room_prefs.json</code> and empty v2 journal.</td>
+</tr>
+<tr>
+<td>Upgrade from stock Repeater (<code>_main.id</code>, <code>/prefs.json</code>, <code>/s_contacts</code> already exist; <code>_room.id</code> absent)</td>
+<td>Preserves existing <code>_main.id</code>, <code>/prefs.json</code>, <code>/s_contacts</code>, and region map unchanged.</td>
+<td>Provisions <code>_room.id</code> without touching <code>_main.id</code>; mounts/formats blank <code>RoomExtraFS</code>; performs one-time copy of <code>_prefs.password</code>, <code>_prefs.guest_password</code>, <code>_prefs.allow_read_only</code> into <code>/room_prefs.json</code> (verified <code>.tmp</code> -&gt; <code>.bak</code> -&gt; <code>.json</code>).</td>
+</tr>
+<tr>
+<td>Existing <code>_main.id</code> unreadable / corrupt</td>
+<td><code>identityMayBeProvisioned(false, store.exists("_main"))</code> returns <code>false</code>; logs <code>FATAL</code> and halts rather than minting a new keypair over an existing node identity.</td>
+<td>Not reached.</td>
+</tr>
+<tr>
+<td>Existing <code>_room.id</code> unreadable / corrupt</td>
+<td>Continues normal Repeater startup (<code>room_service_enabled = false</code>).</td>
+<td>Preserves corrupt <code>_room.id</code> file and disables Room service (<code>Repeater-only</code> mode).</td>
+</tr>
+<tr>
+<td>Non-blank <code>RoomExtraFS</code> fails to mount</td>
+<td>Continues normal Repeater startup (<code>room_service_enabled = false</code>).</td>
+<td><code>SafeRoomExtraFS::begin()</code> detects non-<code>0xFF</code> bytes or flash read error via <code>roomFlashRegionIsErased</code>, refuses <code>formatRegion()</code>, preserves flash bytes for recovery, and disables Room.</td>
+</tr>
+<tr>
+<td><code>/room_prefs.json</code> corrupt or missing after interrupted save</td>
+<td>Continues normal Repeater startup (<code>room_service_enabled = false</code>).</td>
+<td><code>loadRoomSettings()</code> falls back to verified <code>/room_prefs.bak</code>; if neither validates and either file exists, fails closed and disables Room rather than resetting passwords.</td>
+</tr>
+<tr>
+<td><code>/room_contacts</code> (Room ACL) corrupt or legacy <code>/s_contacts</code></td>
+<td>Repeater <code>/s_contacts</code> untouched.</td>
+<td><code>ClientACL::loadAtomic</code> verifies magic/version/count/header hash/records/payload hash/EOF on both slots, falls back to older valid generation if second read fails, and blocks legacy fallback if any slot file exists (fail closed).</td>
+</tr>
+<tr>
+<td>Room journal (<code>/room_posts.a</code>/<code>.b</code>) v1 upgrade or tail damage</td>
+<td>Repeater untouched.</td>
+<td>Loads valid v1 records (<code>ROOM_JOURNAL_LEGACY_VERSION</code>) and schedules v2 compaction; recovers valid records before a damaged tail; if both slots are unreadable while either file exists, preserves files and disables Room.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Mandatory operator ExtraFS initialization on upgraded units:</strong> any SenseCAP P1-Pro that previously ran Meshtastic, stock MeshCore Repeater (which uses the full <code>0x27000–0xED000</code> flash layout), or another firmware that wrote non-<code>0xFF</code> bytes into <code>0xD4000–0xED000</code> will trigger <code>SafeRoomExtraFS</code>'s fail-closed guard on first combined boot (<code>WARNING: Room ExtraFS unavailable; Repeater will run without Room service</code>). The Repeater remains operational, while Room stays disabled to protect against accidental data loss. To initialize <code>RoomExtraFS</code> without touching <code>InternalFS</code> (<code>_main.id</code>, <code>/prefs.json</code>, <code>/s_contacts</code>), connect over local USB serial (115200 8-N-1) and run <code>room.format confirm</code>, then <code>reboot</code>.</p>
+<p><strong>Mandatory operator credential-separation step:</strong> on first combined boot (or upgrade from stock Repeater), <code>/room_prefs.json</code> is seeded from <code>_prefs.password</code> (which defaults to <code>"password"</code> unless changed prior to upgrade) and <code>_prefs.guest_password</code>. Because Room and Repeater credentials are independent once <code>/room_prefs.json</code> exists, changing the Repeater admin password later does <strong>not</strong> change the Room admin password. Immediately after first combined boot, authenticate separately to both identities and set distinct Repeater and Room administrator (and guest) passwords.</p>
+<p>Room-admin CLI commands:
+- <code>password &lt;new-password&gt;</code> changes only the Room administrator password.
+- <code>set guest.password &lt;new-password&gt;</code> changes only the Room guest password.
+- <code>set allow.read.only on|off</code> controls unauthenticated read-only guest access.
+- <code>get guest.password</code> reports only whether a guest password is configured; it never reveals the secret.
+- <code>get allow.read.only</code> reports the current read-only access setting.</p>
+<p>Passwords use the existing 15-character storage limit and accept printable non-space ASCII only. The Room-admin CLI rejects empty, overlength or invalid values rather than silently truncating them; <code>set guest.password none</code> clears the guest password. An unset guest password never matches an empty-password login, preventing an accidental blank-password read/write account. When read-only guest access is enabled, clients without a matching admin or guest password can connect with guest/read-only permissions. When disabled, a valid Room admin or guest password is required. These commands are handled by the Room-admin command path and do not modify Repeater credentials. Failed persistence restores the previous in-memory Room settings.</p>
+<h2 id="contact-table-capacity-and-administrator-protection">Contact-table capacity and administrator protection</h2>
+<p>The shared <code>ClientACL</code> implementation evicts the least-recently-active non-administrator when a contact table is full. It never evicts an administrator. If all entries are administrators, a new login or permission addition is rejected cleanly rather than replacing an administrator or dereferencing a null slot. Four native tests cover the candidate-selection policy.</p>
+<h2 id="repeater-behavior-that-must-remain-unchanged">Repeater behavior that must remain unchanged</h2>
+<ul>
+<li>Full existing flood and direct forwarding, duplicate suppression, route-path handling, retransmit timing, airtime budgeting, CAD and rate limiting.</li>
+<li>Existing Repeater ACL, discovery, neighbour tracking, region/scope filtering, CLI, telemetry, bridge hooks and power management.</li>
+<li>Existing boot order, watchdog servicing, board housekeeping, sensors, RTC and SenseCAP Solar sleep/power-off behavior.</li>
+<li>Repeater identity, existing <code>_main.id</code>, and existing client-facing packet formats.</li>
+</ul>
+<h2 id="design-constraints-and-remaining-audit-checklist">Design constraints and remaining audit checklist</h2>
+<ul>
+<li>Verify current branch head and compare it with upstream <code>main</code>; keep all changes on this feature branch.</li>
+<li>Inspect exact SenseCAP Solar InternalFS implementation, partition/available capacity, file write/flush/rename/remove semantics, and the installed Adafruit nRF52 core version. Do not infer usable filesystem size from the linker script alone.</li>
+<li>Inspect all Room methods and identify every use of <code>self_id</code>, ACL state, <code>CommonCLI</code>, prefs, region/scope, packet send priority and ACK processing before extraction.</li>
+<li>Inspect the full Repeater main loop and <code>hasPendingWork()</code> to preserve sleep correctness with Room service work and pending Room posts.</li>
+<li>Confirm standard discovery protocol details and validate whether official clients tolerate two distinct advertised identities from one physical device.</li>
+<li>Keep the selected North American MeshCore interoperability preset consistent across the Repeater and lab clients: 910.525 MHz, SF7, 62.5 kHz bandwidth, CR5.</li>
+</ul>
+<h2 id="acceptance-tests">Acceptance tests</h2>
+<p>The detailed execution sequence, device roles, logging/evidence requirements and result sheet are maintained in <a href="../THREE_DEVICE_LAB_PROTOCOL/">THREE_DEVICE_LAB_PROTOCOL.md</a>. The protocol explicitly separates source/build verification from physical interoperability evidence and does not authorize RF transmission or firmware flashing.</p>
+<ol>
+<li>Unmodified MeshCore clients discover and connect to the Repeater identity.</li>
+<li>Existing repeaters forward through the combined device exactly as through the unmodified Repeater.</li>
+<li>Unmodified MeshCore clients discover and connect to the Room identity.</li>
+<li>Standard Room login, post submission, reply, ACK and post synchronization work.</li>
+<li>Both identities receive traffic continuously; no identity swapping or packet loss caused by advert alternation.</li>
+<li>Repeater forwarding remains under the Repeater identity.</li>
+<li>Repeater and Room traffic coexist without starving Repeater forwarding/control.</li>
+<li>ACLs, both identities and Room posts survive normal reboot; power-loss recovery preserves all valid journal records.</li>
+<li>Deliberately colliding short identity hashes do not cause wrong-service delivery or duplicate dispatch.</li>
+<li>Corrupt/missing Room storage does not damage Repeater identity, contacts or forwarding.</li>
+<li>Build both the untouched upstream Repeater baseline and the combined target reproducibly before any device flash.</li>
+<li>Back up existing device firmware/data and verify a documented recovery path before hardware flashing.</li>
+</ol>
+<h2 id="implementation-progress-2026-11-27">Implementation progress (2026-11-27)</h2>
+<p>Implemented on the feature branch:
+- Core Mesh now enumerates local identities and tries each matching destination identity; authenticated MAC validation selects the service. Short-hash collisions are tried without duplicate dispatch.
+- Packet construction has explicit sender-identity overloads. Existing APIs continue to use the Repeater identity by default.
+- The Repeater application loads the existing <code>_main.id</code> unchanged and a separate <code>_room.id</code>.
+- Room and Repeater use independent ACL instances and files. Repeater ACL remains on InternalFS at <code>/s_contacts</code>; Room ACL is on the dedicated ExtraFS at <code>/room_contacts</code>.
+- Both standard advert types are signed by their respective identities; Room discovery responses are supported and Room advertisements are staggered from Repeater advertisements.
+- Room login, standard request handling, text posts, ACK handling, CLI replies and post synchronization have been integrated into the Repeater application.
+- Room peer-route changes and flood-login route invalidations are now debounced into the independent Room ACL journal; unused route-buffer bytes are zero-normalized before change detection and persistence.
+- All Room service transmissions, including ACKs, use queue priority 4, below normal Repeater forwarding/control traffic (priorities 0–3). The shared packet manager and Dispatcher remain the only TX scheduler.
+- Room outbound enqueue is capped when the shared queue has four or more packets or fewer than four packet buffers remain free. The SenseCAP target pool is increased from 32 to 36, preserving the Repeater's original 32-buffer capacity while reserving a small bounded allowance for Room traffic.
+- Room post storage and Room contacts use the dedicated 100 KiB ExtraFS; Repeater settings, Repeater contacts and both identity files remain on the original InternalFS.
+- Room posts use a two-slot LittleFS journal on ExtraFS with per-record checksums, generation selection, bounded compaction at 48 KiB, recovery of valid records before a corrupt/truncated tail, and no ACK until the new post has been written, flushed, closed, reopened and read back with its record checksum and identity fields verified. The service retains the latest 32 posts for client synchronization.
+- The SenseCAP Solar Repeater target reserves and mounts the 100 KiB ExtraFS region at <code>0xD4000</code>–<code>0xED000</code>, using <code>nrf52840_s140_v7_extrafs.ld</code>. The existing 28 KiB InternalFS at <code>0xED000</code> remains available for the Repeater's existing settings and identities. Room contacts and posts use ExtraFS.
+- The SenseCAP Solar target uses the selected MeshCore North American interoperability preset: 910.525 MHz, SF7, 62.5 kHz bandwidth, CR5. Keep this preset consistent across the combined Repeater and lab clients.</p>
+<p>Storage source audit:
+- Adafruit InternalFS reserves seven 4 KiB pages (28,672 bytes).
+- MeshCore's nRF52 ExtraFS configuration reserves 0x19000 bytes (102,400 bytes) at 0xD4000, with 128-byte blocks.
+- The pinned CustomLFS 0.2.3 library normally erases/formats its entire region on any mount failure. The SenseCAP firmware now wraps it with SafeRoomExtraFS: mount first; if mounting fails, scan the entire 100 KiB region in 128-byte chunks; format only if every byte is erased (0xFF); if any existing data is present or a read fails, refuse to format and let the Repeater start without Room. The ExtraFS region is excluded from the application image by the alternate linker script.
+- The ExtraFS region is a reserved portion of the nRF52840 internal flash. It is not the separate 2 MB onboard flash listed in Seeed's board specification.
+- If ExtraFS is nonblank but fails to mount, or the blank-region scan/read fails, the firmware starts as a Repeater only; the Room identity is not receive-active and existing Room storage bytes are not intentionally erased. A completely blank first-use partition is formatted and mounted.
+- Atomic Room ACL clearing now writes and verifies a newer empty ACL generation before removing the previous slot, preventing an interrupted clear from selecting an older contact snapshot. Room journal generation comparison is wrap-safe. This isolates Room storage faults from core Repeater availability.
+- Each new Room post append now performs a post-close read-back of the final record and verifies its checksum, sequence, timestamp and author before returning success/ACK. This is necessary because the Adafruit LittleFS <code>File::flush()</code> and <code>File::close()</code> APIs return no status to the caller; a full-length write alone cannot prove the record can be read back.
+- The SafeRoomExtraFS wrapper must pass the SenseCAP target build and be verified on hardware with both a blank first-use partition and a deliberately unmountable nonblank test partition before deployment.</p>
+<h2 id="preliminary-sensecap-resource-baseline">Preliminary SenseCAP resource baseline</h2>
+<p>The upstream stock SenseCAP Solar Repeater build from the pinned-baseline job in PR Build Check run <a href="https://github.com/BenBeg/MeshCore/actions/runs/46582492302">46582492302</a> produced:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Stock Repeater</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Firmware BIN</td>
+<td style="text-align: right;">365,396 bytes</td>
+</tr>
+<tr>
+<td>ELF text</td>
+<td style="text-align: right;">363,536 bytes</td>
+</tr>
+<tr>
+<td>ELF data</td>
+<td style="text-align: right;">1,860 bytes</td>
+</tr>
+<tr>
+<td>ELF BSS (including configured heap region)</td>
+<td style="text-align: right;">233,660 bytes</td>
+</tr>
+<tr>
+<td>ELF section <code>.bss</code></td>
+<td style="text-align: right;">33,016 bytes</td>
+</tr>
+<tr>
+<td>Configured ELF <code>.heap</code> section</td>
+<td style="text-align: right;">200,644 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>This is the stock baseline only. The combined fork and instrumented resource-audit image did not complete on that run because the shared USB Room settings compile error stopped those builds. Do not infer combined firmware headroom from this baseline; the current branch still needs a successful combined build and matching ELF/BIN report.</p>
+<h2 id="remaining-verification">Remaining verification</h2>
+<ul>
+<li>Confirm official Android/iOS clients can retain both identities from one physical device and validate Room discovery/login/post synchronization over the air.</li>
+<li>Execute the physical storage-recovery, reboot/persistence, and simultaneous Repeater/Room traffic scenarios in <a href="../THREE_DEVICE_LAB_PROTOCOL/">THREE_DEVICE_LAB_PROTOCOL.md</a> and <a href="../ROOM_STORAGE_FAILURE_INJECTION/">ROOM_STORAGE_FAILURE_INJECTION.md</a> only when explicitly authorized.</li>
+<li>Verify the P1-Pro original-firmware backup and M5 BLE Companion image before any P1-Pro flash. Do not flash hardware, transmit RF, perform physical power-interruption tests, or merge PR #1 without explicit user approval.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

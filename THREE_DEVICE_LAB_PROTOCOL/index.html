@@ -1,0 +1,2189 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the open source MeshCore firmware">
+      
+      
+      
+        <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/THREE_DEVICE_LAB_PROTOCOL/">
+      
+      
+        <link rel="prev" href="../STOCK_MESHCORE_COMPATIBILITY/">
+      
+      
+        <link rel="next" href="../USB_SERIAL_MANAGEMENT/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Three-Device Repeater + Room Server Lab Protocol - MeshCore Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../_stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#three-device-repeater-room-server-lab-protocol" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MeshCore Docs" class="md-header__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MeshCore Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Three-Device Repeater + Room Server Lab Protocol
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MeshCore Docs" class="md-nav__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    MeshCore Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PREFS_PERSISTENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repeater NodePrefs persistence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../REMOTE_ADMIN_CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RESOURCE_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROOM_STORAGE_FAILURE_INJECTION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SENSECAP_REPEATER_ROOM_INTEGRATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STOCK_MESHCORE_COMPATIBILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stock MeshCore interoperability contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-test-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Test objectives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-hardware-and-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Hardware and roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-north-american-radio-preset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. North American radio preset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-software-and-bench-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Software and bench setup
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Software and bench setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#host-computer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host computer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pre-flash-backup-both-thinknode-m5-devices-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pre-flash backup — both ThinkNode M5 devices (Windows)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serial-capture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serial capture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resource-audit-serial-capture-diagnostic-image-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resource-audit serial capture (diagnostic image only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#record-before-each-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record before each run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-network-layout-and-avoiding-false-repeater-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Network layout and avoiding false repeater results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5a-quantified-scenario-benchmark-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5A. Quantified scenario benchmark matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-phase-a-stock-meshcore-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Phase A — stock MeshCore baseline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Phase A — stock MeshCore baseline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#firmware-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Firmware baseline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#baseline-procedure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Baseline procedure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#baseline-expected-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Baseline expected behavior
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-phase-b-combined-repeater-room-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Phase B — combined Repeater + Room firmware
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Phase B — combined Repeater + Room firmware">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#b1-boot-and-dual-discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B1. Boot and dual discovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b2-repeater-regression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B2. Repeater regression
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b3-room-service-and-interoperability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B3. Room service and interoperability
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b4-identity-and-acl-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B4. Identity and ACL isolation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b5-persistence-and-reboot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B5. Persistence and reboot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b6-solar-sleepwake-and-coexistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B6. Solar sleep/wake and coexistence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-logging-and-evidence-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Logging and evidence rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-simple-passfail-scorecard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Simple pass/fail scorecard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-copypaste-run-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Copy/paste run record
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-stop-conditions-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Stop conditions and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-current-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Current readiness
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. Current readiness">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verified-software-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified software checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#physical-status-and-next-operator-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physical status and next operator gate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-windows-one-click-log-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Windows one-click log collection
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../USB_SERIAL_MANAGEMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli_commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequently Asked Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiss_modem_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshCore KISS Modem Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nrf52_power_management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nRF52 Power Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../number_allocations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Number Allocations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packet_format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packet Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../payloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Payload Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qr_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR Codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../radio_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_binary_frames/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats Binary Frame Structures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal_chat_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal Chat CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-test-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Test objectives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-hardware-and-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Hardware and roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-north-american-radio-preset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. North American radio preset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-software-and-bench-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Software and bench setup
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Software and bench setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#host-computer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host computer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pre-flash-backup-both-thinknode-m5-devices-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pre-flash backup — both ThinkNode M5 devices (Windows)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serial-capture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serial capture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resource-audit-serial-capture-diagnostic-image-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resource-audit serial capture (diagnostic image only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#record-before-each-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record before each run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-network-layout-and-avoiding-false-repeater-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Network layout and avoiding false repeater results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5a-quantified-scenario-benchmark-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5A. Quantified scenario benchmark matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-phase-a-stock-meshcore-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Phase A — stock MeshCore baseline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Phase A — stock MeshCore baseline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#firmware-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Firmware baseline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#baseline-procedure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Baseline procedure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#baseline-expected-behavior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Baseline expected behavior
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-phase-b-combined-repeater-room-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Phase B — combined Repeater + Room firmware
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Phase B — combined Repeater + Room firmware">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#b1-boot-and-dual-discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B1. Boot and dual discovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b2-repeater-regression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B2. Repeater regression
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b3-room-service-and-interoperability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B3. Room service and interoperability
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b4-identity-and-acl-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B4. Identity and ACL isolation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b5-persistence-and-reboot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B5. Persistence and reboot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b6-solar-sleepwake-and-coexistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B6. Solar sleep/wake and coexistence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-logging-and-evidence-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Logging and evidence rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-simple-passfail-scorecard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Simple pass/fail scorecard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-copypaste-run-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Copy/paste run record
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-stop-conditions-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Stop conditions and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-current-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Current readiness
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. Current readiness">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verified-software-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified software checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#physical-status-and-next-operator-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physical status and next operator gate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-windows-one-click-log-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Windows one-click log collection
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/meshcore-dev/meshcore/edit/main/docs/THREE_DEVICE_LAB_PROTOCOL.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="three-device-repeater-room-server-lab-protocol">Three-Device Repeater + Room Server Lab Protocol</h1>
+<p><strong>Current status (2026-12-16):</strong> physical three-device lab validation passed on commit <code>06029b88360003094b5ad09f08074ef4c4758e5f</code> in <a href="https://github.com/BenBeg/MeshCore/actions/runs/49731877097">PR Build Check #469</a> (<strong>21/21 jobs</strong>), with <code>SenseCAP-P1-Pro-combined-repeater-room</code> downloaded and SHA-256 verified in <code>C:\Dev\artifacts\ci-49731877097\</code>. Both ThinkNode M5 units ran unmodified <code>ThinkNode_M5_companion_radio_ble</code> (with local Meshtastic backups verified in <code>M5-A_20261214_230903</code> and <code>M5-B_20261214_231609</code>), and all Repeater + Room Server functional, storage, clock-persistence, and guardrail checks passed on <strong>910.525 MHz, 62.5 kHz, SF7, CR5</strong>. See <a href="../Current%20Project%20Status%20and%20Plan.md">Current Project Status and Plan.md</a> for the single current project checkpoint.</p>
+<p>Target: Seeed SenseCAP P1-Pro / SenseCAP Solar combined Repeater + Room Server.
+Control devices: two ThinkNode M5 units.
+Purpose: compare the stock MeshCore Repeater behavior with the combined firmware while keeping both client devices on unmodified MeshCore firmware.</p>
+<h2 id="1-test-objectives">1. Test objectives</h2>
+<p>Prove with repeatable evidence that:</p>
+<ol>
+<li>The SenseCAP's original Repeater identity and ordinary Repeater behavior remain intact.</li>
+<li>The combined firmware also exposes a separate standard MeshCore Room identity.</li>
+<li>Both ThinkNode clients can discover and use the Repeater and Room services with unmodified MeshCore client firmware.</li>
+<li>Room traffic shares the radio/dispatcher without starving or corrupting Repeater forwarding.</li>
+<li>Room posts, contacts/ACL state and sync progress survive reboot.</li>
+<li>A Room storage/service failure does not take down the Repeater.</li>
+<li>Sleep/wake behavior remains functional on the solar device.</li>
+</ol>
+<p>This protocol distinguishes source/build checks from actual over-the-air evidence. A successful build is not proof of radio interoperability.</p>
+<h2 id="2-hardware-and-roles">2. Hardware and roles</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Hardware</th>
+<th>Role in both phases</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>SenseCAP P1-Pro / SenseCAP Solar</td>
+<td>First stock Repeater, then combined Repeater + Room Server</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>ThinkNode M5 #1</td>
+<td>MeshCore client A; originates test messages and Room posts</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>ThinkNode M5 #2</td>
+<td>MeshCore client B; receives/forwards test messages and reads Room posts</td>
+</tr>
+</tbody>
+</table>
+<p>D2 and D3 use the official, unmodified MeshCore ThinkNode M5 BLE companion-radio firmware (<code>ThinkNode_M5_companion_radio_ble</code>) for the clean vanilla interoperability baseline and final acceptance run. Build it with <code>pio run -e ThinkNode_M5_companion_radio_ble</code>; verify the M5 hardware revision first. The current factory Meshtastic 2.7+ firmware is not a valid MeshCore interoperability control. Record firmware version, build date, device identity prefix and radio settings for each. The standard M5 BLE target sets <code>BLE_PIN_CODE=123456</code>; confirm the pairing prompt against the exact binary and do not treat this development default as a secure long-term credential.</p>
+<p>For targeted diagnostics, the repository also provides a separate <code>ThinkNode_M5_companion_radio_ble_debug</code> image. It retains the same BLE companion role and radio/device configuration while enabling <code>MESH_DEBUG</code>, <code>MESH_PACKET_LOGGING</code> and <code>BLE_DEBUG_LOGGING</code>, removing <code>DISABLE_DIAGNOSTIC_OUTPUT</code>, and enabling native USB CDC on boot so <code>Serial</code> diagnostics can be captured over USB-C. CI publishes it as <code>ThinkNode-M5-diagnostic-companion</code>. This is a diagnostic build only: it adds serial output and can change timing. Do not use it as the clean vanilla acceptance image. If deeper M5 evidence is needed, use the same diagnostic image on both M5s and repeat equivalent scenarios in both phases; label those runs diagnostic and keep them separate from clean acceptance results. Return to the standard companion image for final acceptance. The debug image has not been flashed or hardware-validated.</p>
+<p>Use the same D2/D3 firmware, region, frequency, bandwidth, spreading factor, coding rate, transmit-power setting and antenna arrangement in both phases. Do not change client settings between baseline and combined-firmware runs.</p>
+<p>A phone running the official MeshCore app is the user interface. Connect it to D2 or D3 using the supported BLE/USB method. One phone can be used sequentially; two phones make simultaneous A/B interaction easier but are optional.</p>
+<h2 id="3-north-american-radio-preset">3. North American radio preset</h2>
+<p>Use the project's selected North American MeshCore interoperability preset on D1, D2 and D3, unchanged between stock and combined phases:</p>
+<ul>
+<li>Frequency: <strong>910.525 MHz</strong></li>
+<li>Bandwidth: <strong>62.5 kHz</strong></li>
+<li>Spreading factor: <strong>SF7</strong></li>
+<li>Coding rate: <strong>5</strong></li>
+</ul>
+<p>Keep the radio profile identical across all three devices and both test phases. Record the effective compiled frequency, bandwidth, spreading factor, coding rate and transmit-power setting for each firmware image. Do not infer a transmit-power value from the frequency preset; use and record the actual target configuration.</p>
+<p>The user has selected this North American preset as the project's fixed interoperability configuration. Keep it identical across devices and test phases.</p>
+<p>Hardware flashing and over-the-air bench testing remain separate operator actions and are not authorized merely by this protocol.</p>
+<h2 id="4-software-and-bench-setup">4. Software and bench setup</h2>
+<h3 id="host-computer">Host computer</h3>
+<ul>
+<li>Laptop/desktop with current PlatformIO Core and the repository cloned.</li>
+<li>USB data cable for the SenseCAP and each M5 (one at a time is acceptable).</li>
+<li>Official MeshCore mobile app.</li>
+<li>Three labelled USB ports/cables if available; avoid charging-only cables.</li>
+<li>A text editor and a folder for raw logs, screenshots and result sheets.</li>
+</ul>
+<p>Create a dated evidence folder, for example:</p>
+<p><code>lab/2026-11-27/</code>
+- <code>00_inventory.md</code>
+- <code>01_stock_sensecap_serial.txt</code>
+- <code>02_m5_a_serial.txt</code>
+- <code>03_m5_b_serial.txt</code>
+- <code>10_stock_app_screenshots/</code>
+- <code>20_combined_sensecap_serial.txt</code>
+- <code>21_combined_m5_a_serial.txt</code>
+- <code>22_combined_m5_b_serial.txt</code>
+- <code>30_combined_app_screenshots/</code>
+- <code>results.csv</code>
+- <code>notes.md</code></p>
+<p>Do not publish private keys, QR codes containing secrets, admin passwords, full identity exports or unredacted contact databases. Identity prefixes are sufficient for correlating logs.</p>
+<h3 id="pre-flash-backup-both-thinknode-m5-devices-windows">Pre-flash backup — both ThinkNode M5 devices (Windows)</h3>
+<p>Do this separately for M5-A and M5-B before converting either device. Keep the two backups in separate folders; each full-flash dump contains device-specific identity and configuration data.</p>
+<p>Install the CLI tools once:</p>
+<pre><code class="language-powershell">py -m pip install --upgrade &quot;meshtastic[cli]&quot; esptool
+</code></pre>
+<p>For each M5, connect only that device, close MeshCoreLabCapture and other serial monitors, then set the correct COM port and label:</p>
+<pre><code class="language-powershell">$Port = &quot;COM7&quot;       # replace with this M5's COM port
+$Label = &quot;M5-A&quot;      # use M5-B for the second device
+$BackupRoot = &quot;$env:USERPROFILE\Documents\MeshCoreBackups\$Label&quot;
+New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
+
+meshtastic --port $Port --export-config | Set-Content -Encoding utf8 &quot;$BackupRoot\meshtastic-config.yaml&quot;
+if ($LASTEXITCODE -ne 0) { throw &quot;Meshtastic config export failed&quot; }
+
+py -m esptool --chip esp32s3 --port $Port flash-id
+if ($LASTEXITCODE -ne 0) { throw &quot;ESP32-S3 flash identification failed; stop here&quot; }
+py -m esptool --chip esp32s3 --port $Port read-flash 0 ALL &quot;$BackupRoot\full-flash.bin&quot;
+if ($LASTEXITCODE -ne 0) { throw &quot;Full-flash read failed; do not erase or force the device&quot; }
+
+Get-FileHash &quot;$BackupRoot\meshtastic-config.yaml&quot; -Algorithm SHA256 | Out-File &quot;$BackupRoot\SHA256.txt&quot;
+Get-FileHash &quot;$BackupRoot\full-flash.bin&quot; -Algorithm SHA256 | Out-File &quot;$BackupRoot\SHA256.txt&quot; -Append
+Get-Item &quot;$BackupRoot\full-flash.bin&quot; | Select-Object Name,Length | Out-File &quot;$BackupRoot\file-info.txt&quot;
+</code></pre>
+<p><code>read-flash</code> is a read-only operation; esptool attempts its default serial reset into the ESP32-S3 ROM downloader. If it cannot connect, or reports flash encryption/secure-download restrictions, stop and investigate the exact board revision—do not use <code>--force</code>, erase, or write commands. A SHA-256 verifies the backup file's integrity, not that restoration has been tested. Keep the YAML and raw flash dump private and offline; they may contain private keys, channel PSKs and other secrets. Never upload them to chat or commit them to GitHub. The P1-Pro's original-firmware backup must also be verified before any flashing. Official references: <a href="https://meshtastic.org/docs/software/python/cli/">Meshtastic Python CLI</a> and <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html">Espressif esptool basic commands</a>.</p>
+<h3 id="serial-capture">Serial capture</h3>
+<p>The repository's PlatformIO configuration specifies <code>monitor_speed = 115200</code>. Use 115200 baud, 8 data bits, no parity, 1 stop bit unless the specific device firmware documentation says otherwise. Capture raw serial output with timestamps if the terminal supports them. Record the selected COM/tty port and device ID at the top of each log.</p>
+<p>The standard SenseCAP target and standard M5 BLE companion target do not provide the full diagnostic stream. The M5 diagnostic target above was added after inspecting the BLE debug hooks and diagnostic-output suppression. It writes BLE diagnostics through <code>Serial.printf</code>; USB CDC on boot is enabled in that target to expose this stream through the M5 USB-C port. It also enables MeshCore debug and packet logging. Capture at 115200 baud, 8-N-1. Expect increased log volume and possible timing perturbation; if output becomes too heavy, reduce the test traffic or narrow the debug macros rather than treating missing lines as missing packets. The normal M5 firmware remains the clean interoperability control. Capture the SenseCAP's own serial output and official-app evidence independently.</p>
+<p>If a device exposes no useful serial output, capture the app's event/status screens and note that the corresponding serial evidence is unavailable. Never invent or infer packet events from an app screenshot.</p>
+<h3 id="resource-audit-serial-capture-diagnostic-image-only">Resource-audit serial capture (diagnostic image only)</h3>
+<p>The exact-source diagnostic image is built by the opt-in PlatformIO environment <code>SenseCap_Solar_repeater_resource_audit</code> with <code>RESOURCE_AUDIT=1</code>. Obtain the <code>sensecap-fork-resource-reports</code> artifact from the current exact-head PR Build Check run linked in <a href="../Current%20Project%20Status%20and%20Plan.md">Current Project Status and Plan.md</a> (Section 12 lists the latest verified run). This is a diagnostic image, not production firmware.</p>
+<p>At 115200 baud, save the complete boot output and periodic <code>RESOURCE_RUNTIME</code> lines. The first sample is scheduled around 10 seconds after boot; subsequent samples are approximately 60 seconds apart. Fields include uptime, packet-pool and queue peaks, dispatcher/Room timing, aggregate heap arena/used/free totals, and minimum-ever free stack bytes for the loop, BLE, deferred callback and SOC tasks (<code>loop_stack_min_free_bytes</code>, <code>ble_stack_min_free_bytes</code>, <code>callback_stack_min_free_bytes</code>, <code>soc_stack_min_free_bytes</code>). Check <code>task_count</code> against <code>task_status_count</code>; if the status count is zero or smaller, task-stack values are unavailable and the audit needs adjustment.</p>
+<p>The pinned Adafruit nRF52 framework configures the loop task with 4,096 bytes, the BLE task with 5,120 bytes, the deferred callback task with 3,072 bytes, and the SOC task with 800 bytes. These are configured stack capacities, not measured free space. The compiler audit also found a linked 1,000-byte static frame in <code>BLESecurity::_eventHandler</code>; the new runtime task high-water fields are intended to show actual remaining BLE-task margin under exercised traffic.</p>
+<p>Run and label separate captures for:
+- idle after boot, with no client traffic;
+- Repeater forwarding only;
+- Room discovery/login and low-rate post/sync;
+- concurrent Repeater forwarding plus repeated Room posts/sync;
+- storage compaction and reboot/recovery scenarios;
+- BLE connect/disconnect and security/pairing activity, so the BLE task's stack high-water mark is exercised.</p>
+<p>Retain at least 10 minutes of samples per steady-state scenario and note every induced event with a timestamp. <code>heap_free_total_bytes</code> is aggregate free allocator space, not the largest contiguous allocatable block. The task-status snapshot adds diagnostic-only static memory; the resource-audit image is therefore not a production memory-equivalent image. These diagnostics do not measure current consumption, RF latency or packet loss; collect those independently. The image has passed CI compilation/linking but has not been run on hardware. Do not flash it or transmit until the user explicitly authorizes hardware testing.</p>
+<h3 id="record-before-each-run">Record before each run</h3>
+<ul>
+<li>Date/time and operator.</li>
+<li>Board model/revision and printed hardware identifiers (redact serial numbers before sharing publicly).</li>
+<li>Firmware source commit, environment name and binary SHA-256.</li>
+<li>Radio profile and antenna.</li>
+<li>Device identity prefix for each device.</li>
+<li>App version and phone OS version.</li>
+<li>Power source, battery state and approximate device temperature.</li>
+<li>Physical positions/distances and whether the two M5s can hear each other directly.</li>
+<li>Any configuration changes, resets or unexpected events.</li>
+</ul>
+<h2 id="5-network-layout-and-avoiding-false-repeater-results">5. Network layout and avoiding false repeater results</h2>
+<p>A three-node test only proves that D1 repeated a packet if D2 and D3 cannot communicate directly during that test. If D2 and D3 hear each other, a successful message may have travelled directly and does not prove D1 forwarding.</p>
+<p>Preferred setup:
+- Place D1 between D2 and D3.
+- Establish and record a repeatable geometry where D2-to-D3 direct communication fails but D2-to-D1 and D1-to-D3 work.
+- Confirm the direct-path failure with D1 powered off, then restore D1 and repeat.
+- Do not rely on walls, distance or RSSI assumptions alone; record the actual negative control.
+- Do not use illegal power levels, antenna disconnection or unqualified RF attenuation to force the topology.</p>
+<p>If the test location cannot create a reliable one-hop relay path, mark repeater-forwarding validation <strong>NOT TESTED</strong>, not PASS. A separate compliant RF-isolated setup or a fourth relay/client device would then be required for definitive forwarding proof.</p>
+<h2 id="5a-quantified-scenario-benchmark-matrix">5A. Quantified scenario benchmark matrix</h2>
+<p>For the vanilla baseline and combined-firmware phase, run three complete repetitions with identical device placement, antennas, power source, radio settings and traffic order. Keep raw captures from D1, D2 and D3 separate and preserve their ZIP manifests.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Repeatable workload</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cold start/discovery</td>
+<td>3 cold starts; observe 10 minutes after each</td>
+<td>Time to first advertisement and all-peer discovery; duplicate/missing peers; resets</td>
+</tr>
+<tr>
+<td>Direct client traffic</td>
+<td>100 messages D2→D3 and 100 D3→D2; 64-byte payload; 2-second spacing</td>
+<td>Unique delivery and ACK counts, duplicates, retries, latency if clock alignment permits</td>
+</tr>
+<tr>
+<td>Repeater relay</td>
+<td>100 messages each direction through D1 using a verified D2↔D3 direct-path negative control</td>
+<td>Delivery/ACK rate, forwarding evidence, retry/latency; a direct path invalidates the relay claim</td>
+</tr>
+<tr>
+<td>Room sync/persistence</td>
+<td>25 unique posts from each M5 (50 total); normal D1 reboot; sync history again</td>
+<td>Accepted/stored/synced/retrieved counts, order, author, duplicates and persistence</td>
+</tr>
+<tr>
+<td>Concurrent clients</td>
+<td>20 posts/messages per M5 with starts aligned within 1 second</td>
+<td>Delivery/ACK, queue drops, ordering, contention and resets</td>
+</tr>
+<tr>
+<td>Peer loss/recovery</td>
+<td>3 cycles: isolate one M5 for 2 minutes, restore, observe 5 minutes</td>
+<td>Peer disappearance/reappearance and route recovery time; missed/duplicate messages</td>
+</tr>
+<tr>
+<td>Sustained traffic</td>
+<td>30 minutes; each M5 sends one 64-byte message every 10 seconds</td>
+<td>Delivery/ACK, latency distribution if valid timestamps exist, queue/drop evidence, resets</td>
+</tr>
+<tr>
+<td>Room history boundary</td>
+<td>Reach 32 retained posts, add further posts, reboot and sync</td>
+<td>Retention behavior, sequence ordering, no corrupt history or duplicate replay</td>
+</tr>
+</tbody>
+</table>
+<p>Calculate delivery rate as received unique application messages divided by sent messages; report ACK rate separately. Report median/p95 latency only when sender and receiver timestamps are comparable and clock offset is known. Otherwise mark latency unavailable. A run with missing raw logs, changed topology/configuration, or unexplained traffic changes is not comparable and must be repeated.</p>
+<p>The 32-post boundary checks the in-memory history/cache behavior; it does not imply that the persisted journal is limited to 32 records. Host fake-filesystem benchmarks are not substitutes for device flash or RF measurements.</p>
+<h2 id="6-phase-a-stock-meshcore-baseline">6. Phase A — stock MeshCore baseline</h2>
+<h3 id="firmware-baseline">Firmware baseline</h3>
+<ul>
+<li>D1: upstream/vanilla MeshCore SenseCAP Solar Repeater source at the PR base commit <code>75b04ef06def54b348400cb1b138afb6749ffd4f</code>, built with the selected North American radio preset.</li>
+<li>D2 and D3: official, unmodified MeshCore ThinkNode M5 BLE companion-radio firmware, target <code>ThinkNode_M5_companion_radio_ble</code>.</li>
+<li>No Room Server service on D1.</li>
+<li>The user reports that both M5 pre-flash backups completed and both devices now boot a recent vanilla MeshCore image. Confirm locally that the separate backup folders contain the expected config, full-flash dump, hashes, and file sizes; do not ask the user to repeat a successful backup without cause. Confirm the installed image is the BLE Companion target before app discovery. The P1-Pro original backup was previously reported to exist but is not independently verified here; verify its files, hashes, board match, and recovery procedure before any P1 flash. Preserve P1 InternalFS/ExtraFS and the Repeater identity when moving from stock to combined firmware.</li>
+</ul>
+<p>The CI artifacts are the preferred reproducible images:
+- <code>SenseCAP-P1-Pro-vanilla-repeater</code>: upstream baseline P1-Pro firmware; use <code>firmware.zip</code> for the nRF52 OTA custom-firmware path or <code>firmware.uf2</code> for UF2 drag-and-drop.
+- <code>ThinkNode-M5-vanilla-companion</code>: upstream baseline M5 BLE companion; use the merged ESP32-S3 <code>.bin</code> image for a clean install.
+- <code>SenseCAP-P1-Pro-combined-repeater-room</code>: feature-branch combined P1-Pro image, with OTA ZIP and UF2 formats.
+- <code>ThinkNode-M5-standard-companion</code>: branch-built standard M5 BLE companion, diagnostics disabled. D2/D3 should remain on the exact vanilla images used in Phase A unless the build/hash comparison shows a required client-side change.
+- <code>ThinkNode-M5-diagnostic-companion</code>: optional diagnostics-only M5 image; never use it for clean baseline or final acceptance.
+- <code>MeshCoreLabCapture-win-x64</code>: Windows serial capture utility.</p>
+<p>Each firmware artifact contains <code>BUILD-INFO.txt</code> with the source commit and SHA-256 values. Verify the selected file with PowerShell <code>Get-FileHash -Algorithm SHA256</code> before flashing. Do not substitute the raw P1-Pro <code>.bin</code> for the OTA <code>.zip</code> or UF2 file. The official MeshCore Flasher accepts <code>.zip</code> for nRF52 custom firmware and merged <code>.bin</code> for ESP32 flash-wipe installs. See the official <a href="https://flasher.meshcore.io/">MeshCore Flasher</a> and <a href="https://wiki.seeedstudio.com/get_started_with_meshcore_solar_node/">Seeed SenseCAP Solar MeshCore guide</a>.</p>
+<p>The base-branch target is <code>SenseCap_Solar_repeater</code>; the M5 client target is <code>ThinkNode_M5_companion_radio_ble</code>. The combined SenseCAP target is also <code>SenseCap_Solar_repeater</code> on the feature branch. Apply the selected 910.525 MHz / 62.5 kHz / SF7 / CR5 preset consistently to all three devices. On each M5, inspect <code>get radio</code>; if needed, set <code>set radio 910.525,62.5,7,5</code> and reboot, then verify <code>get radio</code> again. D1's SenseCAP build flags compile the selected preset; still record the effective <code>get radio</code> result where available. Do not assume duplicate compiler definitions resolve safely.</p>
+<h3 id="baseline-procedure">Baseline procedure</h3>
+<ol>
+<li>Boot D1 and record its serial startup log, Repeater identity prefix, firmware commit and RF configuration.</li>
+<li>Boot D2 and D3. Record their firmware versions, identity prefixes and radio settings.</li>
+<li>Connect the official app to D2. Confirm D1 appears as a Repeater using its expected identity.</li>
+<li>Connect to D1's Repeater service using the normal MeshCore workflow. Record discovery, connection and any route/path details exposed by the app.</li>
+<li>Send uniquely labelled messages in both directions: <code>BASE-A-TO-B-001</code> and <code>BASE-B-TO-A-001</code>.</li>
+<li>For a relay claim, establish the direct-path negative control: power D1 off and confirm the same D2/D3 message fails; power D1 on and confirm it succeeds. Repeat at least three times.</li>
+<li>Observe for 15 minutes with ordinary low-rate traffic. Record resets, lost messages, unexpected queueing and any abnormal power behavior.</li>
+<li>Reboot D1 normally. Confirm the Repeater identity and ordinary Repeater service return.</li>
+<li>Record the stock behavior as the reference. Room discovery/login/post tests are <strong>not applicable</strong> in this phase.</li>
+</ol>
+<h3 id="baseline-expected-behavior">Baseline expected behavior</h3>
+<ul>
+<li>Exactly the stock Repeater role is advertised by D1.</li>
+<li>D2 and D3 discover the Repeater and exchange ordinary MeshCore traffic.</li>
+<li>With a verified no-direct-path topology, traffic succeeds only when D1 is online and forwarding.</li>
+<li>No Room Server identity/service is advertised.</li>
+<li>Reboot returns D1 to the same Repeater identity, assuming its identity store was not deliberately erased.</li>
+</ul>
+<h2 id="7-phase-b-combined-repeater-room-firmware">7. Phase B — combined Repeater + Room firmware</h2>
+<p>Only proceed after the baseline is complete, backed up and reviewed. Flashing is a separate operator decision; this document does not authorize flashing.</p>
+<ul>
+<li>D1: combined firmware from the feature branch, target <code>SenseCap_Solar_repeater</code>.</li>
+<li>D2 and D3: unchanged official MeshCore client firmware from Phase A.</li>
+<li>Preserve the exact same RF profile, physical positions, antennas, app version and traffic patterns as Phase A.</li>
+</ul>
+<h3 id="b1-boot-and-dual-discovery">B1. Boot and dual discovery</h3>
+<ol>
+<li>Capture D1's complete boot log.</li>
+<li>Record both identity prefixes. Confirm the Repeater identity matches the baseline identity; confirm the Room identity is distinct.</li>
+<li>From the official app, discover the Repeater and Room roles separately.</li>
+<li>Confirm the Repeater is advertised as a Repeater and Room as a Room Server; record the identity prefix associated with each.</li>
+<li>Repeat discovery after a normal reboot.</li>
+</ol>
+<p>Expected:
+- Both roles are discoverable using standard MeshCore discovery.
+- The Repeater identity is unchanged from baseline.
+- Room has a separate identity.
+- No repeated reboot, storage-format loop or Room failure that disables the Repeater.
+- Two advert roles do not imply two independent radios; D1 remains one physical radio and one shared scheduler.</p>
+<h3 id="b2-repeater-regression">B2. Repeater regression</h3>
+<p>Repeat the Phase A ordinary messaging and direct-path negative-control tests without changing D2/D3 firmware or RF setup.</p>
+<p>Expected:
+- Repeater discovery, connection and ordinary messages behave as in Phase A.
+- The same verified D2-to-D3 relay path works with D1 on and fails with D1 off.
+- Flood forwarding remains associated with the Repeater identity.
+- Room adverts and Room activity do not cause measurable loss of ordinary Repeater traffic.
+- No unexpected identity changes, packet duplication, reboot or watchdog reset.</p>
+<h3 id="b3-room-service-and-interoperability">B3. Room service and interoperability</h3>
+<p>Use the official MeshCore app and unmodified clients; do not use a custom test client.</p>
+<ol>
+<li>From D2, discover and connect to D1's Room identity.</li>
+<li>Complete the standard Room login/authentication flow.</li>
+<li>Submit a unique post: <code>ROOM-A-POST-001</code>.</li>
+<li>Confirm the post is acknowledged only after the server has accepted/persisted it; record the visible result and any serial evidence.</li>
+<li>From D3, connect to the same Room identity and synchronize/read the post.</li>
+<li>Submit a reply or second unique post from D3: <code>ROOM-B-POST-001</code>.</li>
+<li>Return to D2 and synchronize; confirm the second post is visible.</li>
+<li>Disconnect/reconnect each client and repeat sync. Confirm no duplicate replay and no missing accepted post.</li>
+<li>Leave both clients idle for at least five minutes; record whether normal Repeater traffic remains responsive.</li>
+</ol>
+<p>Expected:
+- Both unmodified clients discover and use the Room Server.
+- Login succeeds only for authorized contacts.
+- A valid post appears on the other client after synchronization.
+- ACK is not falsely issued for a post that was not durably accepted.
+- Reconnect/sync does not create duplicate posts or lose previously accepted posts.
+- Repeater discovery and ordinary messaging continue throughout.</p>
+<h3 id="b4-identity-and-acl-isolation">B4. Identity and ACL isolation</h3>
+<ol>
+<li>Record Repeater and Room identity prefixes before and after reboot.</li>
+<li>Add one test contact through the Room workflow if supported by the official app.</li>
+<li>Wait at least 6 seconds after Room login or ACL changes so the 5-second debounced ACL save can complete; capture any save warning in the serial log.</li>
+<li>Verify the Room contact/ACL state survives reboot.</li>
+<li>Verify the Repeater's pre-existing contacts/configuration remain intact.</li>
+<li>Confirm Room identity/ACL actions do not replace or mutate the Repeater identity or Repeater contact list.</li>
+</ol>
+<p>Expected:
+- <code>_main.id</code> remains the Repeater identity; <code>_room.id</code> is independent.
+- Room ACL state is separate from Repeater contacts.
+- Room storage changes do not erase or rewrite Repeater settings.</p>
+<p>Do not deliberately corrupt flash or interrupt writes during this user-device test. Power-loss and corruption injection should first be covered by automated/sacrificial hardware tests with a recovery image available.</p>
+<h3 id="b5-persistence-and-reboot">B5. Persistence and reboot</h3>
+<ol>
+<li>Create at least two uniquely identifiable Room posts and one Room contact/ACL entry.</li>
+<li>Record the latest visible post and identity prefixes.</li>
+<li>Perform a normal software reboot.</li>
+<li>Confirm both identities return and the Repeater remains discoverable.</li>
+<li>Reconnect a client to Room and synchronize; confirm posts and ACL state remain.</li>
+<li>Repeat once more to catch first-reboot-only behavior.</li>
+</ol>
+<p>Expected:
+- Repeater and Room identities persist.
+- Accepted Room posts and Room ACL/contact state persist.
+- Sync resumes without replaying already-synchronized content.
+- Repeater configuration and contacts remain intact.</p>
+<p>This is a normal-reboot persistence check, not proof of power-failure atomicity.</p>
+<h3 id="b6-solar-sleepwake-and-coexistence">B6. Solar sleep/wake and coexistence</h3>
+<ol>
+<li>With Room idle and no pending work, observe D1's documented sleep/low-power behavior using serial logs and, if available, a USB power meter.</li>
+<li>Trigger a Room request/post and observe wake, processing and return to idle.</li>
+<li>Repeat with normal Repeater traffic.</li>
+<li>Run a mixed test: alternate one ordinary Repeater message and one Room post/sync request for 15 minutes.</li>
+</ol>
+<p>Expected:
+- Future Room timers do not hold the device continuously awake.
+- Due Room work wakes/executes when required.
+- Room traffic uses the shared queue at lower priority; ordinary Repeater forwarding/control remains responsive.
+- No persistent wake loop, starvation, reset or unexplained battery drain.</p>
+<p>A USB power meter can affect power delivery; use a stable supply and compare identical wiring between stock and combined runs. A bench test does not replace outdoor solar validation.</p>
+<h2 id="8-logging-and-evidence-rules">8. Logging and evidence rules</h2>
+<p>For every test, preserve:
+- Raw serial text, not only screenshots.
+- App screenshots or short screen recordings showing discovery, message/post contents, ACK/sync outcome and timestamps.
+- Firmware commit and binary SHA-256.
+- Test geometry and direct-path negative-control result.
+- A one-line result: PASS / FAIL / NOT TESTED / INCONCLUSIVE.
+- If a failure occurs, preserve the first failing log before rebooting or reflashing.</p>
+<p>Suggested event labels to use in your own notes (these are test annotations, <strong>not firmware log strings</strong>):
+- <code>BOOT_D1</code>, <code>REPEATER_DISCOVERED</code>, <code>ROOM_DISCOVERED</code>
+- <code>A_TO_B_SENT</code>, <code>A_TO_B_RECEIVED</code>, <code>DIRECT_PATH_NEGATIVE_CONTROL</code>
+- <code>ROOM_LOGIN_OK</code>, <code>ROOM_POST_SUBMITTED</code>, <code>ROOM_POST_VISIBLE_ON_PEER</code>
+- <code>REBOOT_START</code>, <code>REBOOT_COMPLETE</code>, <code>POSTS_RESTORED</code>, <code>ACL_RESTORED</code>
+- <code>SLEEP_OBSERVED</code>, <code>WAKE_ON_ROOM_WORK</code>, <code>MIXED_TRAFFIC_COMPLETE</code></p>
+<p>Do not treat the suggested labels as machine-parsed events; enter them as annotations beside the actual log timestamps.</p>
+<h2 id="9-simple-passfail-scorecard">9. Simple pass/fail scorecard</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Test</th>
+<th>PASS means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-01</td>
+<td>Stock Repeater discovery</td>
+<td>D1 stock Repeater discovered by both vanilla clients</td>
+</tr>
+<tr>
+<td>A-02</td>
+<td>Stock direct messaging</td>
+<td>Bidirectional messages work</td>
+</tr>
+<tr>
+<td>A-03</td>
+<td>Stock relay proof</td>
+<td>D2/D3 direct path fails with D1 off and works with D1 on</td>
+</tr>
+<tr>
+<td>B-01</td>
+<td>Dual discovery</td>
+<td>Repeater and Room roles both discoverable</td>
+</tr>
+<tr>
+<td>B-02</td>
+<td>Repeater identity</td>
+<td>Repeater identity unchanged from baseline</td>
+</tr>
+<tr>
+<td>B-03</td>
+<td>Repeater regression</td>
+<td>Baseline messaging/relay behavior preserved</td>
+</tr>
+<tr>
+<td>B-04</td>
+<td>Room login</td>
+<td>Vanilla client completes standard Room login</td>
+</tr>
+<tr>
+<td>B-05</td>
+<td>Room post</td>
+<td>Post from D2 appears on D3</td>
+</tr>
+<tr>
+<td>B-06</td>
+<td>Room reverse post</td>
+<td>Post from D3 appears on D2</td>
+</tr>
+<tr>
+<td>B-07</td>
+<td>Room sync</td>
+<td>Reconnect/sync has no missing or duplicate accepted posts</td>
+</tr>
+<tr>
+<td>B-08</td>
+<td>ACL isolation</td>
+<td>Room ACL and Repeater contacts remain separate</td>
+</tr>
+<tr>
+<td>B-09</td>
+<td>Reboot persistence</td>
+<td>Both identities, posts and Room ACL survive normal reboot</td>
+</tr>
+<tr>
+<td>B-10</td>
+<td>Mixed traffic</td>
+<td>Room activity does not break/starve Repeater traffic</td>
+</tr>
+<tr>
+<td>B-11</td>
+<td>Sleep/wake</td>
+<td>Idle sleep and due-work wake behavior are correct</td>
+</tr>
+<tr>
+<td>B-12</td>
+<td>Failure isolation</td>
+<td>Room storage/service failure does not disable Repeater (requires controlled fault test)</td>
+</tr>
+<tr>
+<td>B-13</td>
+<td>Existing unreadable journal</td>
+<td>On a sacrificial device/flash image, an existing unreadable Room journal is preserved, Room disables itself, and Repeater remains operational; it must not initialize an empty journal over the files</td>
+</tr>
+</tbody>
+</table>
+<p>Overall status is <strong>NOT READY</strong> until A-01 through A-03 and B-01 through B-11 have evidence. B-12 and B-13 require separate controlled fault-injection tests on a sacrificial device or verified restorable flash image; never corrupt the user's only device.</p>
+<h2 id="10-copypaste-run-record">10. Copy/paste run record</h2>
+<pre><code class="language-text">Run ID:
+Date/time:
+Operator:
+Phase: STOCK / COMBINED
+D1 hardware revision:
+D1 firmware commit:
+D1 binary SHA-256:
+D1 Repeater identity prefix:
+D1 Room identity prefix (combined only):
+D2 hardware revision / firmware / identity prefix:
+D3 hardware revision / firmware / identity prefix:
+App version / phone OS:
+RF profile (frequency / BW / SF / CR / TX power):
+
+Antennas:
+Power source / battery state:
+D1-D2 distance:
+D1-D3 distance:
+D2-D3 direct path verified unavailable? YES / NO
+Serial log filenames:
+App evidence filenames:
+
+Test ID:
+Expected:
+Observed:
+Result: PASS / FAIL / NOT TESTED / INCONCLUSIVE
+Evidence:
+Notes:
+</code></pre>
+<h2 id="11-stop-conditions-and-recovery">11. Stop conditions and recovery</h2>
+<p>Stop the run immediately if:
+- The effective radio profile differs between devices or phases.
+- Device identity changes unexpectedly or a key/ACL store appears to be overwritten.
+- The device repeatedly reboots, overheats, reports flash errors or enters a format loop.
+- Repeater forwarding stops when Room activity begins.
+- A firmware image's board target, commit or SHA-256 is unknown.</p>
+<p>Before any flash:
+1. Confirm the exact hardware revision and correct target.
+2. Save the currently installed firmware and all recoverable configuration/identity data using a verified method.
+3. Confirm a known-good official recovery image and physical recovery procedure.
+4. Verify the test binary's board target, source commit, RF flags and SHA-256.
+5. Keep the original M5 client firmware images and known-good SenseCAP recovery image offline.
+6. Do not erase InternalFS/ExtraFS unless the test specifically requires it and the data backup/recovery has been validated.</p>
+<h2 id="12-current-readiness">12. Current readiness</h2>
+<h3 id="verified-software-checkpoint">Verified software checkpoint</h3>
+<ul>
+<li>Exact-head CI: <a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964">PR Build Check #460</a> passed <strong>21/21 jobs</strong> on <code>f01eecd1883d122747901595f7f01d4c2e81a2bb</code>: 17 firmware targets, native tests, stock and fork SenseCAP resource audits, vanilla M5 companion, and host benchmarks. All 8 artifacts were downloaded to <code>C:\Dev\artifacts\ci-49709057964\</code> and every firmware payload SHA-256 was verified locally against <code>BUILD-INFO.txt</code>:</li>
+<li><code>SenseCAP-P1-Pro-combined-repeater-room</code> (<a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16959536141">16959536141</a>): <code>firmware.bin</code> 397,816 B (<code>91e45dde541d7ebcc77c49633845b0d7180d7a62564e2ecdf2735633eaead1c4</code>), <code>firmware.uf2</code> 795,648 B (<code>92e0f3ccf89e7ffc594a2564a3e811e3aaca991a9f2d7ee56c4dc23681c33be9</code>).</li>
+<li><code>SenseCAP-P1-Pro-vanilla-repeater</code> (<a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16959002389">16959002389</a>, pinned upstream <code>75b04ef0</code>): <code>firmware.bin</code> 365,396 B (<code>3c92d957dc3c71cbab6561d8d3c82c20a9efa54d6a9f5b0fd49c4e4c092c4168</code>), <code>firmware.uf2</code> 731,136 B (<code>ac04138a5fb2433947055f3ecce16250a499d58470d6bc4677dc0fe3e73158e3</code>).</li>
+<li><code>ThinkNode-M5-vanilla-companion</code> (<a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16958382846">16958382846</a>, pinned upstream <code>75b04ef0</code>): <code>firmware-merged.bin</code> 1,299,216 B (<code>22bab0b29fc54ed22c914add32c7e7e840ec7b5e92855b06d68e1dfb73e2531c</code>).</li>
+<li><code>ThinkNode-M5-standard-companion</code> (<a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16957299902">16957299902</a>): <code>firmware-merged.bin</code> 1,301,008 B (<code>e737c35b97673650b42952d5276f17992e704f37fca2f166ca4ae9778812e006</code>) — differs from vanilla (+1,792 B) due to fork <code>Mesh</code> updates; use <code>ThinkNode-M5-vanilla-companion</code> in both acceptance phases.</li>
+<li><code>ThinkNode-M5-diagnostic-companion</code> (<a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16958991009">16958991009</a>): <code>firmware-merged.bin</code> 1,310,640 B (<code>46f2f662f19b84ca291ecd9a3639c179e3167f5c52b76960fc37e8c3be9173ab</code>).</li>
+<li>Reports &amp; benchmarks: <code>sensecap-fork-resource-reports</code> (<code>16957904371</code>), <code>sensecap-stock-repeater-resource-report</code> (<code>16959271539</code>), <code>MeshCore-host-benchmarks</code> (<code>16957763589</code>).</li>
+<li>Combined production SenseCAP ELF/BIN (<code>#460</code>): RAM <code>.data+.bss</code> <strong>48,532 / 235,520 B</strong> (<code>.bss</code> 46,668 B, <code>.heap</code> reserve 186,988 B), BIN <strong>397,816 / 708,608 B</strong>. Diagnostic: RAM <strong>49,164 / 235,520 B</strong>, BIN <strong>401,256 / 708,608 B</strong>.</li>
+<li>Local M5 backup verification (file presence, sizes, and SHA-256 manifests only; YAML/bin contents not read):</li>
+<li><code>C:\Dev\MeshCoreBackups\M5-A_20261214_230903\full-flash.bin</code> (4,194,304 B, SHA-256 <code>E67F322D2D288812FE74B4615CF9491AF51E8EF5D7BA2A0A4E571938E8C568F0</code>) + <code>meshtastic-config.yaml</code> (1,442 B).</li>
+<li><code>C:\Dev\MeshCoreBackups\M5-B_20261214_231609\full-flash.bin</code> (4,194,304 B, SHA-256 <code>97C2A60E89A4C921495D3133F477B589FCB1D6B7EFCEB564234716ADBDF289CD</code>) + <code>meshtastic-config.yaml</code> (1,466 B).</li>
+</ul>
+<h3 id="physical-status-and-next-operator-gate">Physical status and next operator gate</h3>
+<p>No physical or RF test result has been confirmed. User-reported M5 flash/boot progress is not independent verification of the target variant (<code>ThinkNode_M5_companion_radio_ble</code> vs USB-only companion). Confirm BLE discovery on both M5s using the vanilla BLE companion target before proceeding.</p>
+<p>Before any P1-Pro flash, verify the P1-Pro original-firmware recovery backup and the exact-head <code>BUILD-INFO.txt</code> target/payload SHA-256 from the latest CI run. Preserve the existing Repeater identity and programmed storage; never erase or format storage as a routine upgrade step.</p>
+<p><strong>Required ExtraFS initialization on previously flashed P1-Pro units:</strong> when upgrading a device that previously ran Meshtastic or stock MeshCore Repeater, <code>0xD4000–0xED000</code> contains non-<code>0xFF</code> data, so <code>SafeRoomExtraFS</code> will fail closed (<code>WARNING: Room ExtraFS unavailable; Repeater will run without Room service</code>) while keeping the Repeater running. After flashing the combined firmware, connect over local USB serial (115200 8-N-1) and run <code>room.format confirm</code> followed by <code>reboot</code> to format <strong>only</strong> <code>RoomExtraFS</code> (<code>0xD4000–0xED000</code>) while preserving <code>InternalFS</code> (<code>_main.id</code>, <code>/prefs.json</code>, <code>/s_contacts</code>).</p>
+<p>After first combined boot with Room active, authenticate separately to both Repeater and Room identities and set distinct administrator/guest passwords. Keep the selected radio preset fixed at <strong>910.525 MHz, 62.5 kHz, SF7, CR5</strong> across devices and phases.</p>
+<p>Codex must not flash devices or transmit RF. Do not conduct physical power-interruption testing. Stop immediately on the recovery, identity, storage, power, or radio-profile conditions in Section 11.</p>
+<h2 id="9-windows-one-click-log-collection">9. Windows one-click log collection</h2>
+<p>Use the companion utility in <code>tools/MeshCoreLabCapture/</code>. The GitHub Actions workflow publishes a self-contained Windows x64 executable as the artifact <code>MeshCoreLabCapture-win-x64</code>.</p>
+<ol>
+<li>Download and extract the artifact; run <code>MeshCoreLabCapture.exe</code>.</li>
+<li>Connect one device at a time with a USB data cable. Select its COM port, device, phase (Vanilla baseline or Combined fork), and scenario.</li>
+<li>Enter the firmware commit/version if known. The utility defaults to 115200 baud, 8-N-1.</li>
+<li>Press <strong>Start capture</strong>, run the scenario, then press <strong>Stop + create ZIP</strong>.</li>
+<li>Upload the generated ZIP from Documents\MeshCoreLabCaptures for analysis. Keep the original ZIP unchanged.</li>
+</ol>
+<p>Each capture includes an exact raw byte stream, a readable timestamped rendering, a JSON manifest, and SHA-256 checksums. Timestamps are host receive-chunk timestamps, not per-packet or per-event timestamps. The raw binary is authoritative; the text rendering is a convenience.</p>
+<p>Capture each device/scenario separately and use the same labels in baseline and combined phases. The utility is passive: it does not flash firmware, send serial commands, change radio settings or transmit RF. It cannot manufacture serial diagnostics that a firmware build does not emit. In particular, current ThinkNode M5 companion firmware may provide little or no useful serial debug output; use official-app evidence for client-visible behavior and label missing serial evidence honestly.</p>
+<p>Never include private keys, QR codes containing secrets, admin passwords or unredacted contact databases in shared evidence. See <code>tools/MeshCoreLabCapture/README.md</code> for details.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

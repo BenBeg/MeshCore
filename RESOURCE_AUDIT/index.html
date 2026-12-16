@@ -1,0 +1,3056 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the open source MeshCore firmware">
+      
+      
+      
+        <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/RESOURCE_AUDIT/">
+      
+      
+        <link rel="prev" href="../REMOTE_ADMIN_CONFIGURATION/">
+      
+      
+        <link rel="next" href="../ROOM_STORAGE_FAILURE_INJECTION/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>SenseCAP Firmware Resource Audit - MeshCore Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../_stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sensecap-firmware-resource-audit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MeshCore Docs" class="md-header__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MeshCore Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SenseCAP Firmware Resource Audit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MeshCore Docs" class="md-nav__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    MeshCore Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PREFS_PERSISTENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repeater NodePrefs persistence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../REMOTE_ADMIN_CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#purpose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Purpose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-memory-regions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target memory regions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-time-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build-time measurements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#source-level-ram-inventory-preliminary-not-a-measurement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source-level RAM inventory (preliminary, not a measurement)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Source-level RAM inventory (preliminary, not a measurement)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#packet-manager-allocation-detail-source-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packet-manager allocation detail (source-verified)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#opt-in-target-compiler-object-size-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opt-in target-compiler object-size diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runtime-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime measurements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#three-device-runtime-scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three-device runtime scenarios
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acceptance-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Acceptance gates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runtime-diagnostic-implementation-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime diagnostic implementation notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latest-diagnostic-artifact-verification-2026-11-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Latest diagnostic artifact verification (2026-11-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#allocator-snapshot-synchronization-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Allocator snapshot synchronization (2026-11-30)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#previous-production-build-comparison-2026-12-01-superseded-by-3fe0ed8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Previous production build comparison (2026-12-01; superseded by 3fe0ed8)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latest-production-build-comparison-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Latest production build comparison (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latest-production-build-comparison-2026-12-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Latest production build comparison (2026-12-08)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-firmware-resource-optimization-phase-initial-source-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Firmware resource optimization phase (initial source audit)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2026-12-08 — Firmware resource optimization phase (initial source audit)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#exact-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact baseline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#first-optimization-peer-index-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First optimization: peer-index tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ranked-candidates-for-further-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ranked candidates for further review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optimization-acceptance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimization acceptance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ci-launch-and-exact-head-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI launch and exact-head verification
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-room-post-commit-stack-optimization-candidate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Room post commit stack optimization candidate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-room-post-cache-optimization-responsiveness-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Room post cache optimization: responsiveness gate
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2026-12-08 — Room post cache optimization: responsiveness gate">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#current-scheduler-finding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current scheduler finding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-a-lazy-journal-backed-cache-is-rejected-for-now" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why a lazy journal-backed cache is rejected for now
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#re-entry-criteria-for-a-future-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-entry criteria for a future design
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#next-resource-optimization-direction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Next resource-optimization direction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bench-only-responsiveness-instrumentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bench-only responsiveness instrumentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optimization-priority-clarification-2026-12-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimization priority clarification — 2026-12-08
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-exact-head-resource-audit-and-measured-stack-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Exact-head resource audit and measured stack optimization
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2026-12-08 — Exact-head resource audit and measured stack optimization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compiler-stack-frame-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compiler stack-frame verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-08-f246b91" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-08 (f246b91)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-revision-ci-verification-2026-12-08-62c9a5d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation revision CI verification — 2026-12-08 (62c9a5d)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-08-b5e2953" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-08 (b5e2953)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-09-811e400" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-09 (811e400)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resource-attribution-exact-elf-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resource attribution — exact ELF comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-09-63c2629" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-09 (63c2629)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-and-stack-audit-run-404-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource and stack audit — run #404 (2026-12-13)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exact-head resource and stack audit — run #404 (2026-12-13)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#production-firmware-size-and-ram-sections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production firmware size and RAM sections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#correctly-sorted-project-owned-static-stack-frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correctly sorted project-owned static stack frames
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#runtime-task-stack-instrumentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime task-stack instrumentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#host-benchmark-snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host benchmark snapshot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deterministic-build-timestamps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deterministic build timestamps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-and-stack-audit-run-460-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource and stack audit — run #460 (2026-12-16)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROOM_STORAGE_FAILURE_INJECTION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SENSECAP_REPEATER_ROOM_INTEGRATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STOCK_MESHCORE_COMPATIBILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stock MeshCore interoperability contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREE_DEVICE_LAB_PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../USB_SERIAL_MANAGEMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli_commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequently Asked Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiss_modem_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshCore KISS Modem Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nrf52_power_management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nRF52 Power Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../number_allocations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Number Allocations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packet_format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packet Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../payloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Payload Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qr_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR Codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../radio_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_binary_frames/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats Binary Frame Structures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal_chat_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal Chat CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#purpose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Purpose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-memory-regions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target memory regions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-time-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build-time measurements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#source-level-ram-inventory-preliminary-not-a-measurement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source-level RAM inventory (preliminary, not a measurement)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Source-level RAM inventory (preliminary, not a measurement)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#packet-manager-allocation-detail-source-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packet-manager allocation detail (source-verified)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#opt-in-target-compiler-object-size-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opt-in target-compiler object-size diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runtime-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime measurements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#three-device-runtime-scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three-device runtime scenarios
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acceptance-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Acceptance gates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runtime-diagnostic-implementation-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime diagnostic implementation notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latest-diagnostic-artifact-verification-2026-11-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Latest diagnostic artifact verification (2026-11-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#allocator-snapshot-synchronization-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Allocator snapshot synchronization (2026-11-30)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#previous-production-build-comparison-2026-12-01-superseded-by-3fe0ed8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Previous production build comparison (2026-12-01; superseded by 3fe0ed8)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latest-production-build-comparison-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Latest production build comparison (2026-12-01)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#latest-production-build-comparison-2026-12-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Latest production build comparison (2026-12-08)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-firmware-resource-optimization-phase-initial-source-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Firmware resource optimization phase (initial source audit)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2026-12-08 — Firmware resource optimization phase (initial source audit)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#exact-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact baseline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#first-optimization-peer-index-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First optimization: peer-index tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ranked-candidates-for-further-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ranked candidates for further review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optimization-acceptance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimization acceptance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ci-launch-and-exact-head-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI launch and exact-head verification
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-room-post-commit-stack-optimization-candidate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Room post commit stack optimization candidate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-room-post-cache-optimization-responsiveness-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Room post cache optimization: responsiveness gate
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2026-12-08 — Room post cache optimization: responsiveness gate">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#current-scheduler-finding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current scheduler finding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-a-lazy-journal-backed-cache-is-rejected-for-now" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why a lazy journal-backed cache is rejected for now
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#re-entry-criteria-for-a-future-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-entry criteria for a future design
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#next-resource-optimization-direction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Next resource-optimization direction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bench-only-responsiveness-instrumentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bench-only responsiveness instrumentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optimization-priority-clarification-2026-12-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimization priority clarification — 2026-12-08
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-exact-head-resource-audit-and-measured-stack-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Exact-head resource audit and measured stack optimization
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2026-12-08 — Exact-head resource audit and measured stack optimization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compiler-stack-frame-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compiler stack-frame verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-08-f246b91" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-08 (f246b91)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-revision-ci-verification-2026-12-08-62c9a5d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation revision CI verification — 2026-12-08 (62c9a5d)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-08-b5e2953" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-08 (b5e2953)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-09-811e400" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-09 (811e400)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resource-attribution-exact-elf-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resource attribution — exact ELF comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-audit-2026-12-09-63c2629" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource audit — 2026-12-09 (63c2629)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-and-stack-audit-run-404-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource and stack audit — run #404 (2026-12-13)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exact-head resource and stack audit — run #404 (2026-12-13)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#production-firmware-size-and-ram-sections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production firmware size and RAM sections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#correctly-sorted-project-owned-static-stack-frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correctly sorted project-owned static stack frames
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#runtime-task-stack-instrumentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime task-stack instrumentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#host-benchmark-snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host benchmark snapshot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deterministic-build-timestamps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deterministic build timestamps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exact-head-resource-and-stack-audit-run-460-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact-head resource and stack audit — run #460 (2026-12-16)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/meshcore-dev/meshcore/edit/main/docs/RESOURCE_AUDIT.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="sensecap-firmware-resource-audit">SenseCAP Firmware Resource Audit</h1>
+<h2 id="purpose">Purpose</h2>
+<p>Establish whether the combined SenseCAP Solar Repeater + Room Server image fits the nRF52840 target with defensible flash, RAM, stack and runtime headroom. A successful compile alone is not a resource-safety result.</p>
+<h2 id="build-comparison">Build comparison</h2>
+<p>The GitHub Actions workflow <code>.github/workflows/pr-build-check.yml</code> (resource-audit jobs) builds three images:</p>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th>Source revision</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock SenseCAP Repeater</td>
+<td>Pinned upstream baseline <code>75b04ef06def54b348400cb1b138afb6749ffd4f</code></td>
+<td>Reference cost of the original Repeater</td>
+</tr>
+<tr>
+<td>SenseCAP Room Server</td>
+<td>Current fork PR revision</td>
+<td>Reference cost of the standalone Room application</td>
+</tr>
+<tr>
+<td>Combined Repeater + Room</td>
+<td>Current fork PR revision</td>
+<td>Actual production target image under evaluation</td>
+</tr>
+<tr>
+<td>Instrumented combined image</td>
+<td>Current fork PR revision, <code>RESOURCE_AUDIT=1</code></td>
+<td>Prints target-compiler object sizes at boot; diagnostic only, not the production image</td>
+</tr>
+</tbody>
+</table>
+<p>The upstream baseline is intentionally pinned so results remain reproducible. If the project rebases or changes its baseline, update this document and the workflow together.</p>
+<h2 id="target-memory-regions">Target memory regions</h2>
+<p>The nRF52840 has 256 KB physical RAM and 1 MB internal flash. The actual ExtraFS linker script, <code>boards/nrf52840_s140_v7_extrafs.ld</code>, defines an application FLASH region at origin <code>0x27000</code> with length <code>0xAD000</code> (708,608 bytes), and an application RAM region at origin <code>0x20006000</code> with length <code>0x3A000</code> (237,568 bytes). The lower RAM range is reserved outside this application region for the SoftDevice/system configuration. The PlatformIO upload ceiling matches the FLASH region. It is a limit, not a measurement of the linked image or remaining headroom. External QSPI flash is persistent storage and does not add working RAM.</p>
+<h2 id="build-time-measurements">Build-time measurements</h2>
+<p>For every image, retain the exact source SHA, PlatformIO build log, ELF, available BIN/HEX/MAP files, and ELF section report.</p>
+<p>Record:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">Stock Repeater</th>
+<th style="text-align: right;">Room-only</th>
+<th style="text-align: right;">Combined production</th>
+<th style="text-align: right;">Combined diagnostic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build result</td>
+<td style="text-align: right;">PASS</td>
+<td style="text-align: right;">PASS</td>
+<td style="text-align: right;">PASS</td>
+<td style="text-align: right;">PASS</td>
+</tr>
+<tr>
+<td>Firmware BIN bytes</td>
+<td style="text-align: right;">365,396</td>
+<td style="text-align: right;">361,108</td>
+<td style="text-align: right;">391,160</td>
+<td style="text-align: right;">392,856</td>
+</tr>
+<tr>
+<td>ELF <code>.text</code> + <code>.ARM.exidx</code></td>
+<td style="text-align: right;">363,536</td>
+<td style="text-align: right;">359,264</td>
+<td style="text-align: right;">389,296</td>
+<td style="text-align: right;">390,992</td>
+</tr>
+<tr>
+<td><code>.data</code></td>
+<td style="text-align: right;">1,860</td>
+<td style="text-align: right;">1,844</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">1,864</td>
+</tr>
+<tr>
+<td><code>.bss</code></td>
+<td style="text-align: right;">33,016</td>
+<td style="text-align: right;">36,752</td>
+<td style="text-align: right;">46,676</td>
+<td style="text-align: right;">46,716</td>
+</tr>
+<tr>
+<td>Linker <code>.heap</code> reservation</td>
+<td style="text-align: right;">200,644</td>
+<td style="text-align: right;">196,924</td>
+<td style="text-align: right;">186,980</td>
+<td style="text-align: right;">186,940</td>
+</tr>
+<tr>
+<td><code>.data</code> + <code>.bss</code> (PlatformIO RAM use)</td>
+<td style="text-align: right;">34,876</td>
+<td style="text-align: right;">38,596</td>
+<td style="text-align: right;">48,540</td>
+<td style="text-align: right;">48,580</td>
+</tr>
+<tr>
+<td>Total <code>.data</code> + <code>.bss</code> + <code>.heap</code> region</td>
+<td style="text-align: right;">235,520</td>
+<td style="text-align: right;">235,520</td>
+<td style="text-align: right;">235,520</td>
+<td style="text-align: right;">235,520</td>
+</tr>
+<tr>
+<td>Flash ceiling</td>
+<td style="text-align: right;">811,008</td>
+<td style="text-align: right;">708,608</td>
+<td style="text-align: right;">708,608</td>
+<td style="text-align: right;">708,608</td>
+</tr>
+<tr>
+<td>BIN-based flash headroom</td>
+<td style="text-align: right;">445,612</td>
+<td style="text-align: right;">347,500</td>
+<td style="text-align: right;">317,448</td>
+<td style="text-align: right;">315,752</td>
+</tr>
+<tr>
+<td>Target <code>sizeof</code> inventory</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">Built; serial capture pending</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Artifact source:</strong> PR Build Check run <a href="https://github.com/BenBeg/MeshCore/actions/runs/46575116994">46575116994</a>, exact source revision <code>7ec429474abc31eb551666aab023c796bba1552c</code>. All 16 firmware targets and both stock/fork resource-audit jobs passed (18/18 jobs); both resource report archives were downloaded and inspected. Native tests passed 113/113 in run <a href="https://github.com/BenBeg/MeshCore/actions/runs/46575116997">46575116997</a>. The stock report is from the pinned upstream baseline; the other images are from the fork. The runner did not have <code>arm-none-eabi-readelf</code> on PATH, so the archived reports contain <code>arm-none-eabi-size</code> ELF section data and raw BINs but no program-header/load-segment report. BIN-based headroom is linker-region length minus BIN size and remains a first estimate, not a substitute for checking bootloader reservations or deployment packaging.</p>
+<p><strong>Interpretation:</strong> the combined production image is 25,764 bytes (7.05%) larger than the stock Repeater BIN. Its linked <code>.data</code> + <code>.bss</code> rises by 13,664 bytes, from 34,876 to 48,540 bytes. The linker correspondingly reserves 13,664 fewer bytes for <code>.heap</code>, leaving the total RAM region allocation unchanged at 235,520 bytes. This does <strong>not</strong> prove runtime heap sufficiency: it means the integration consumes more of the RAM region that the linker previously made available as heap. Combined BIN flash headroom is 317,448 bytes (about 44.8% of the fork's 708,608-byte application region).</p>
+<p>The simple NodePrefs save/load restoration reduced the combined production BIN by 3,584 bytes versus the preceding two-slot build (394,744 to 391,160 bytes). Static <code>.data</code> + <code>.bss</code> decreased by 16 bytes and linker heap reserve increased by 16 bytes; the main saving is flash/code size, not RAM.</p>
+<p>The stock and fork flash ceilings differ because their linker layouts differ; compare absolute bytes and the actual image-specific region, not percentages against a shared assumed ceiling. The generated raw BIN is useful for image size/headroom, but ELF section and linker data remain authoritative for understanding RAM.</p>
+<p><strong>Current-head qualification:</strong> the subsequent Room TX-priority and idle-only storage changes are on a newer branch head. Current-head CI/resource audit is pending and must supersede these figures when it completes.</p>
+<h2 id="source-level-ram-inventory-preliminary-not-a-measurement">Source-level RAM inventory (preliminary, not a measurement)</h2>
+<p>A first source inspection identifies the main fixed-memory costs that the ELF report must confirm:</p>
+<ul>
+<li><strong>Second Room ACL:</strong> <code>MyMesh</code> owns both the original <code>ClientACL acl</code> and a separate <code>ClientACL room_acl</code>. Each ACL contains <code>ClientInfo clients[MAX_CLIENTS]</code>; the default <code>MAX_CLIENTS</code> is 32. The additional fixed storage is therefore <code>32 × sizeof(ClientInfo)</code>, before the Room ACL's own runtime allocations.</li>
+<li><strong>Room post cache:</strong> <code>MyMesh</code> contains <code>RoomPostInfo room_posts[ROOM_MAX_UNSYNCED_POSTS]</code>; the default is 32. Each entry contains an author identity, two 32-bit values plus a 32-bit timestamp, and a 152-byte text array. The exact footprint is <code>32 × sizeof(RoomPostInfo)</code>; compiler padding and the exact identity layout must be taken from the target ELF.</li>
+<li><strong>Second peer-index array:</strong> the Room service adds <code>room_matching_peer_indexes[MAX_CLIENTS]</code> alongside the existing Repeater matching array. Both arrays use <code>uint8_t</code> indexes (with a compile-time <code>MAX_CLIENTS &lt;= 255</code> guard), so the additional Room array costs 32 bytes at the default 32-client capacity, not 128 bytes. The two arrays together occupy 64 bytes; using 32-bit indexes for both would have occupied 256 bytes.</li>
+<li><strong>Packet pool increase:</strong> when <code>ROOM_EXTRA_FS</code> is enabled, the Repeater's <code>StaticPoolPacketManager</code> is constructed with 36 packets instead of 32. Each packet has fixed path and payload arrays (<code>MAX_PATH_SIZE=64</code>, <code>MAX_PACKET_PAYLOAD=184</code>). The four additional packet objects plus their three queue-table entries increase dynamic pool/queue memory; exact target <code>sizeof(mesh::Packet)</code>, allocator overhead and total heap impact still need build/runtime confirmation.</li>
+</ul>
+<p>These observations show why the resource audit must not look only at firmware flash size. The Room service adds meaningful fixed RAM and heap pressure even though it shares the Repeater's radio and packet manager. Do not treat the formulas above as final byte counts; use the target compiler's ELF section report and runtime measurements for acceptance.</p>
+<h3 id="packet-manager-allocation-detail-source-verified">Packet-manager allocation detail (source-verified)</h3>
+<p><code>StaticPoolPacketManager</code> does not embed its packet objects or queue tables inside the manager object. Its constructor creates <code>pool_size</code> individual <code>mesh::Packet</code> objects with <code>new</code>, and each of its three <code>PacketQueue</code> instances allocates three parallel arrays with <code>new</code>: packet pointers, 8-bit priorities and 32-bit scheduled times. With the combined target's pool size of 36, the payload bytes requested by these allocations are therefore:</p>
+<ul>
+<li>Packet objects: <code>36 × sizeof(mesh::Packet)</code>.</li>
+<li>Queue arrays: <code>3 queues × 36 entries × (sizeof(mesh::Packet*) + sizeof(uint8_t) + sizeof(uint32_t))</code>.</li>
+</ul>
+<p>Consequently, <code>sizeof(StaticPoolPacketManager)</code> reports only the manager and queue-object members; it does <strong>not</strong> include these heap allocations. The diagnostic prints both heap payload formulas separately. Allocator metadata, alignment overhead, fragmentation and other dynamic allocations remain additional costs. This distinction is important when reconciling ELF <code>.bss</code> with runtime free-heap measurements.</p>
+<h2 id="opt-in-target-compiler-object-size-diagnostics">Opt-in target-compiler object-size diagnostics</h2>
+<p>A bench-only PlatformIO environment named <code>SenseCap_Solar_repeater_resource_audit</code> enables <code>RESOURCE_AUDIT=1</code>. On boot it prints target-compiler <code>sizeof</code> values for <code>MyMesh</code>, <code>ClientInfo</code>, <code>ClientACL</code>, <code>RoomPostInfo</code>, <code>mesh::Packet</code> and <code>StaticPoolPacketManager</code>, plus the Room post cache, one ACL client array, all 36 packet objects and the three packet-queue backing arrays.</p>
+<p>These are compiler-derived object sizes, not estimates. They exclude allocator metadata, heap fragmentation and stack use. The diagnostic build is not the production firmware. At 115200 baud, capture the complete boot output beginning with <code>=== SENSECAP RESOURCE AUDIT: COMPILE-TIME FOOTPRINT ===</code> and record the exact firmware SHA and build artifact. This is a static inventory, not a free-heap measurement. The diagnostic target also compiles with GCC <code>-fstack-usage</code>; the workflow archives the generated <code>.su</code> files so we can rank individual function stack-frame estimates. These per-function figures are not a complete worst-case call-chain or interrupt-stack measurement and must be validated against runtime stack use.</p>
+<h2 id="runtime-measurements">Runtime measurements</h2>
+<p>Build-time section sizes do not reveal heap fragmentation, worst-case stack use, or queue pressure. These require runtime instrumentation and hardware tests.</p>
+<p>Capture the following on the SenseCAP P1-Pro:</p>
+<ul>
+<li>Minimum free heap and largest allocatable block, if the selected allocator exposes both reliably.</li>
+<li>Main-loop/task stack high-water mark, plus any separate task/callback stack that can execute Room code.</li>
+<li>Peak packet-pool occupancy and TX queue occupancy.</li>
+<li>Maximum simultaneous Room records/buffers and temporary storage buffers.</li>
+<li>Repeater forwarding latency and packet loss while Room posts/synchronization are active.</li>
+<li>Wake frequency, time spent awake/asleep, and current consumption in idle and loaded states.</li>
+<li>Behavior during journal compaction, ACL save/recovery, ExtraFS mount failure, and repeated reboot/power interruption.</li>
+</ul>
+<p>Do not add allocator-specific or RTOS-specific APIs until the actual nRF52 runtime and allocator used by this firmware have been confirmed from the pinned framework/toolchain. Instrumentation must be low-overhead and disabled or bounded in production builds.</p>
+<h2 id="three-device-runtime-scenarios">Three-device runtime scenarios</h2>
+<p>Use the existing <a href="../THREE_DEVICE_LAB_PROTOCOL/">Three-Device Lab Protocol</a>. Keep both ThinkNode M5 clients on identical unmodified official Companion firmware throughout baseline and combined phases.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Repeater requirement</th>
+<th>Room requirement</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle / sleep</td>
+<td>Remains available and enters expected sleep state</td>
+<td>No unnecessary wakeups</td>
+<td>Serial timestamps and current draw</td>
+</tr>
+<tr>
+<td>Repeater forwarding only</td>
+<td>Baseline throughput/latency</td>
+<td>Room inactive</td>
+<td>Client observations and logs</td>
+</tr>
+<tr>
+<td>Room discovery/login</td>
+<td>Forwarding remains responsive</td>
+<td>Discovery and authentication succeed</td>
+<td>Serial logs and app captures</td>
+</tr>
+<tr>
+<td>Room post + sync</td>
+<td>No starvation of essential forwarding</td>
+<td>Post persisted and synchronized</td>
+<td>Client captures, journal state</td>
+</tr>
+<tr>
+<td>Concurrent load</td>
+<td>No unexplained forwarding regression</td>
+<td>Room work remains bounded</td>
+<td>Queue/heap/stack peaks</td>
+</tr>
+<tr>
+<td>Storage recovery</td>
+<td>Repeater remains operational</td>
+<td>Valid data recovered or Room fails closed</td>
+<td>Fault-injection logs</td>
+</tr>
+<tr>
+<td>Reboot / wake</td>
+<td>Repeater identity and forwarding recover</td>
+<td>Room identity, ACL and journal recover</td>
+<td>Before/after logs</td>
+</tr>
+</tbody>
+</table>
+<p>Record every case as <strong>PASS</strong>, <strong>FAIL</strong>, <strong>NOT TESTED</strong>, or <strong>INCONCLUSIVE</strong>. A client-visible success alone is not proof that a record was durably committed; correlate it with server logs and post-reboot state where practical.</p>
+<h2 id="acceptance-gates">Acceptance gates</h2>
+<p>Do not claim resource suitability until all of the following are satisfied:</p>
+<ol>
+<li>All three comparison builds complete and their exact artifacts are retained.</li>
+<li>Combined image fits the actual linker/upload region with an explicit flash reserve.</li>
+<li>Static RAM and measured worst-case runtime heap/stack leave explicit reserves.</li>
+<li>Packet pool and TX queue remain bounded during concurrent Repeater and Room activity.</li>
+<li>Essential Repeater forwarding remains responsive under Room load and storage recovery.</li>
+<li>Sleep/wake behavior remains compatible with the solar power objective.</li>
+<li>Results are repeated after material changes to the integration, packet scheduling, storage, or framework.</li>
+</ol>
+<p>The team must choose numerical reserve thresholds after seeing the first build and runtime measurements; do not invent a threshold before the baseline is known.</p>
+<h2 id="current-status">Current status</h2>
+<ul>
+<li>Exact current firmware source revision: <code>3fe0ed8b732afbe8060b865171736ac200d8f595</code>.</li>
+<li>Native unit tests: <a href="https://github.com/BenBeg/MeshCore/actions/runs/46569900893">run 46569900893</a> passed <strong>124/124 test cases</strong>. The dedicated NodePrefs slot suite passed <strong>11/11</strong>; native job wall time was approximately <strong>1m19s</strong>.</li>
+<li>Full firmware matrix/resource audit: <a href="https://github.com/BenBeg/MeshCore/actions/runs/46569900920">run 46569900920</a> passed <strong>18/18 jobs</strong> in approximately <strong>4m15s</strong>: all 16 firmware targets plus both stock/fork resource-audit jobs.</li>
+<li>Both current-head resource archives were downloaded and inspected. Combined production BIN: <strong>394,744 bytes</strong>; <code>.data</code> + <code>.bss</code>: <strong>48,556 bytes</strong>; linker <code>.heap</code>: <strong>186,964 bytes</strong>; configured application flash headroom: <strong>313,864 bytes</strong>. The diagnostic BIN is <strong>396,456 bytes</strong>.</li>
+<li>The diagnostic <code>.su</code> files show a largest individual frame of <strong>2,352 bytes</strong> in <code>ge_double_scalarmult_vartime</code>; <code>CommonCLI::loadPrefs</code> and the full slot reader each have <strong>768-byte</strong> individual frames. These are per-function static estimates, not a call-chain or runtime stack high-water measurement.</li>
+<li>Runtime heap fragmentation, actual stack high-water, BLE callback stack, forwarding latency, sleep current and mixed-load queue behavior remain unmeasured pending authorized target testing.</li>
+<li>Hardware has not been flashed and no RF transmission/testing has been performed.</li>
+</ul>
+<h2 id="runtime-diagnostic-implementation-notes">Runtime diagnostic implementation notes</h2>
+<p>The diagnostic build tracks packet-manager high-water values in StaticPoolPacketManager only when RESOURCE_AUDIT is defined. It reports:
+- current unused packet count;
+- peak number of packets checked out of the pool since boot;
+- current and peak outbound queue depth;
+- peak delayed inbound queue depth.</p>
+<p>The diagnostic serial sample is emitted at 115200 baud every 60 seconds, starting after 10 seconds. These counters add a small amount of diagnostic-only state and branch work; they are absent from the production build. Peak values are cumulative since boot and reset only on reboot. They expose packet-pool pressure and queue pressure, but do not measure allocator fragmentation, free heap, largest allocatable block, call-chain stack high-water or interrupt stack use. Do not infer those values from packet counts.</p>
+<p>The loop-task stack high-water value is reported in bytes (FreeRTOS stack words multiplied by sizeof(StackType_t)). It is the minimum free stack observed since task creation, and is therefore more useful than a one-time stack-pointer snapshot. The BLE callback task has a separate stack and must be measured separately before a whole-device stack reserve can be claimed.</p>
+<p>The heap fields are aggregate newlib allocator statistics. <code>heap_free_total_bytes</code> must not be presented as the largest available allocation. A fragmented heap can have substantial total free bytes but no sufficiently large contiguous block for a particular request. The allocator's current arena size is not the full theoretical RAM headroom up to the linker heap limit.</p>
+<h2 id="latest-diagnostic-artifact-verification-2026-11-28">Latest diagnostic artifact verification (2026-11-28)</h2>
+<p>The updated diagnostic artifact from PR Build Check run <a href="https://github.com/BenBeg/MeshCore/actions/runs/46101835937">46101835937</a>, branch SHA <code>5f202e9a65733157014da08eedcb86660f7b0edf</code>, was downloaded and inspected. Its measured values are: BIN 386,408 bytes; <code>.text</code> + <code>.ARM.exidx</code> 384,544 bytes; <code>.data</code> 1,864 bytes; <code>.bss</code> 45,740 bytes; linker <code>.heap</code> 187,916 bytes. The <code>.data</code> + <code>.bss</code> total is 47,604 bytes, 40 bytes above the production image. The diagnostic BIN is 1,712 bytes above production. The application RAM accounting remains exactly 235,520 bytes (<code>.data</code> + <code>.bss</code> + <code>.heap</code>); the linker reserve falls by 40 bytes for the diagnostic-only state. BIN-based flash headroom is 322,200 bytes.</p>
+<p>The archived target-compiler <code>.su</code> files were rechecked: the largest individual frame remains 2,352 bytes in <code>ge_double_scalarmult_vartime</code>. The <code>MyMesh::printResourceRuntimeStats()</code> frame is 48 bytes; <code>loop()</code> is 192 bytes. These are individual static frames only and cannot be summed or treated as the maximum call-chain depth. The diagnostic ELF contains the expected <code>RESOURCE_RUNTIME</code>, loop-stack and heap-stat labels, confirming the relevant telemetry is linked into the artifact.</p>
+<p>Both latest workflows completed successfully: native unit tests run <code>46101835967</code> and PR Build Check run <code>46101835937</code>. All 16 firmware matrix targets and all resource-audit jobs passed. Runtime heap/stack/queue readings, allocator fragmentation, BLE callback stack, RF performance, sleep current and forwarding latency remain unmeasured until authorized bench testing. No hardware has been flashed and no RF test has been performed.</p>
+<h2 id="allocator-snapshot-synchronization-2026-11-30">Allocator snapshot synchronization (2026-11-30)</h2>
+<p>The exact pinned framework source uses <code>heap_3</code> and routes task-context allocation through <code>pvPortMalloc</code>/<code>vPortFree</code>, which suspend FreeRTOS scheduling around the underlying newlib <code>malloc</code>/<code>free</code> operations. The diagnostic now suspends task scheduling for the <code>mallinfo()</code> call as well, then resumes scheduling before serial output. This prevents another task from entering the wrapped allocator while its aggregate counters are sampled, provided allocator use is not occurring from an ISR. The framework config sets <code>configUSE_NEWLIB_REENTRANT=0</code>; do not assume separate per-task newlib state.</p>
+<p>This does <strong>not</strong> turn <code>mallinfo()</code> into a largest-free-block measurement. It remains aggregate allocator accounting, and it does not establish that any particular future allocation will succeed. The runtime target capture is still required.</p>
+<p>The packet queues and diagnostic peak counters are not mutex-protected. The inspected Dispatcher path processes receive callbacks and queue operations synchronously in the Arduino loop task. This supports the current single-loop access model for that path, but any future task/ISR caller must be reviewed before reusing these structures concurrently.</p>
+<h2 id="previous-production-build-comparison-2026-12-01-superseded-by-3fe0ed8">Previous production build comparison (2026-12-01; superseded by 3fe0ed8)</h2>
+<p><strong>Source revision:</strong> <code>a191905bd2c74cdc0a07910a0b4e0cf1b43e0b6a</code><br />
+<strong>CI:</strong> <a href="https://github.com/BenBeg/MeshCore/actions/runs/46568515346">PR Build Check run 46568515346</a> — completed successfully. All 16 firmware matrix targets and both resource-audit jobs passed. Native unit tests run <a href="https://github.com/BenBeg/MeshCore/actions/runs/46568515364">46568515364</a> passed 123/123.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN bytes</th>
+<th style="text-align: right;">ELF text</th>
+<th style="text-align: right;">data</th>
+<th style="text-align: right;">bss</th>
+<th style="text-align: right;">linker .heap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream stock Repeater</td>
+<td style="text-align: right;">365,396</td>
+<td style="text-align: right;">363,536</td>
+<td style="text-align: right;">1,860</td>
+<td style="text-align: right;">33,016</td>
+<td style="text-align: right;">200,644</td>
+</tr>
+<tr>
+<td>Fork Room-only</td>
+<td style="text-align: right;">364,356</td>
+<td style="text-align: right;">362,512</td>
+<td style="text-align: right;">1,844</td>
+<td style="text-align: right;">36,760</td>
+<td style="text-align: right;">196,916</td>
+</tr>
+<tr>
+<td>Fork combined Repeater + Room</td>
+<td style="text-align: right;">394,472</td>
+<td style="text-align: right;">392,608</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,692</td>
+<td style="text-align: right;">186,964</td>
+</tr>
+<tr>
+<td>Combined diagnostic audit image</td>
+<td style="text-align: right;">396,184</td>
+<td style="text-align: right;">394,320</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,732</td>
+<td style="text-align: right;">186,924</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Combined-image delta versus upstream stock:</strong>
+- Firmware BIN: +29,076 bytes (+7.96%).
+- ELF text: +29,072 bytes.
+- Static data + BSS: +13,680 bytes (34,876 → 48,556 bytes).
+- Linker-reserved heap: −13,680 bytes (200,644 → 186,964 bytes).</p>
+<p>The SenseCAP application FLASH region is 708,608 bytes, giving 314,136 bytes of BIN-based headroom for the combined production image. The diagnostic image leaves 312,424 bytes. The application RAM accounting remains 235,520 bytes (.data + .bss + .heap); the combined image shifts 13,680 bytes from the linker heap reserve into static data/BSS. The menu navigation increment adds 1,936 bytes to the combined production BIN relative to the prior 392,536-byte build, with no additional <code>.bss</code> growth. The diagnostic-only state adds 40 bytes of <code>.bss</code> and reduces linker heap by 40 bytes.</p>
+<p>The archived target-compiler <code>.su</code> files report a largest individual frame of 2,352 bytes in <code>ge_double_scalarmult_vartime</code>; the new USB menu handler itself uses a 56-byte stack frame. This is not a worst-case call-chain or runtime stack high-water measurement. Runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior and power consumption remain unmeasured. Runtime serial captures and the three-device lab protocol remain necessary before declaring the target resource-qualified. Hardware was not flashed and no RF test was performed.</p>
+<h2 id="latest-production-build-comparison-2026-12-01">Latest production build comparison (2026-12-01)</h2>
+<p><strong>Exact source revision:</strong> <code>3fe0ed8b732afbe8060b865171736ac200d8f595</code><br />
+<strong>CI:</strong> <a href="https://github.com/BenBeg/MeshCore/actions/runs/46569900920">PR Build Check run 46569900920</a> — <strong>18/18 jobs succeeded</strong> (16 firmware targets plus two resource-audit jobs), approximately <strong>4m15s</strong>. Native tests: <a href="https://github.com/BenBeg/MeshCore/actions/runs/46569900893">run 46569900893</a> — <strong>124/124 passed</strong>, approximately <strong>1m19s</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN bytes</th>
+<th style="text-align: right;"><code>.text</code> + <code>.ARM.exidx</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">linker <code>.heap</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream stock Repeater</td>
+<td style="text-align: right;">365,396</td>
+<td style="text-align: right;">363,536</td>
+<td style="text-align: right;">1,860</td>
+<td style="text-align: right;">33,016</td>
+<td style="text-align: right;">200,644</td>
+</tr>
+<tr>
+<td>Fork Room-only</td>
+<td style="text-align: right;">364,644</td>
+<td style="text-align: right;">362,800</td>
+<td style="text-align: right;">1,844</td>
+<td style="text-align: right;">36,760</td>
+<td style="text-align: right;">196,916</td>
+</tr>
+<tr>
+<td>Fork combined Repeater + Room</td>
+<td style="text-align: right;">394,744</td>
+<td style="text-align: right;">392,880</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,692</td>
+<td style="text-align: right;">186,964</td>
+</tr>
+<tr>
+<td>Combined diagnostic audit image</td>
+<td style="text-align: right;">396,456</td>
+<td style="text-align: right;">394,592</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,732</td>
+<td style="text-align: right;">186,924</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Combined-image delta versus upstream stock:</strong>
+- Firmware BIN: <strong>+29,348 bytes (+8.03%)</strong>.
+- <code>.text</code> + <code>.ARM.exidx</code>: <strong>+29,344 bytes</strong>.
+- Static data + BSS: <strong>+13,680 bytes</strong> (34,876 → 48,556 bytes).
+- Linker-reserved heap: <strong>−13,680 bytes</strong> (200,644 → 186,964 bytes).</p>
+<p>The SenseCAP application FLASH region is 708,608 bytes, giving <strong>313,864 bytes</strong> of BIN-based headroom for the combined production image. The diagnostic image leaves <strong>312,152 bytes</strong>. Application RAM accounting remains 235,520 bytes (<code>.data</code> + <code>.bss</code> + <code>.heap</code>); the combined image shifts 13,680 bytes from linker heap reserve into static data/BSS. The diagnostic-only state adds 40 bytes of <code>.bss</code> and reduces linker heap by 40 bytes.</p>
+<p>The archived target-compiler <code>.su</code> files report a largest individual frame of <strong>2,352 bytes</strong> in <code>ge_double_scalarmult_vartime</code>. The NodePrefs persistence path reports <strong>768-byte</strong> frames for both <code>CommonCLI::loadPrefs</code> and <code>readPrefsSlot</code>; <code>CommonCLI::savePrefs</code> is 248 bytes. These are individual frames only and cannot be treated as a complete worst-case call-chain or runtime stack high-water measurement. Runtime heap/stack safety, fragmentation tolerance, BLE callback stack reserve, radio forwarding latency, sleep behavior and power consumption remain unmeasured. The resource audit captured ELF sections and BIN artifacts, but no ELF program-header report because <code>arm-none-eabi-readelf</code> was not available on the runner PATH. Hardware was not flashed and no RF test was performed.</p>
+<h2 id="latest-production-build-comparison-2026-12-08">Latest production build comparison (2026-12-08)</h2>
+<p><strong>Exact source revision:</strong> c0895018c87f07cc741905fbf3ae1ed3bf3d2742<br />
+<strong>CI:</strong> <a href="https://github.com/BenBeg/MeshCore/actions/runs/47976194622">PR Build Check run 47976194622</a> — <strong>18/18 jobs succeeded</strong>, including all 16 firmware targets and both resource-audit jobs.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN bytes</th>
+<th style="text-align: right;">.text</th>
+<th style="text-align: right;">.data</th>
+<th style="text-align: right;">.bss</th>
+<th style="text-align: right;">linker .heap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream stock Repeater</td>
+<td style="text-align: right;">365,396</td>
+<td style="text-align: right;">363,528</td>
+<td style="text-align: right;">1,860</td>
+<td style="text-align: right;">33,016</td>
+<td style="text-align: right;">200,644</td>
+</tr>
+<tr>
+<td>Fork Room-only</td>
+<td style="text-align: right;">360,948</td>
+<td style="text-align: right;">359,096</td>
+<td style="text-align: right;">1,844</td>
+<td style="text-align: right;">36,752</td>
+<td style="text-align: right;">196,924</td>
+</tr>
+<tr>
+<td>Fork combined Repeater + Room</td>
+<td style="text-align: right;">403,240</td>
+<td style="text-align: right;">401,368</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,932</td>
+<td style="text-align: right;">186,724</td>
+</tr>
+<tr>
+<td>Combined diagnostic audit image</td>
+<td style="text-align: right;">404,952</td>
+<td style="text-align: right;">403,080</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,972</td>
+<td style="text-align: right;">186,684</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Combined-image delta versus upstream stock:</strong>
+- Firmware BIN: <strong>+37,844 bytes (+10.36%)</strong>.
+- .text: <strong>+37,840 bytes</strong>.
+- Static data + BSS: <strong>+13,920 bytes</strong> (34,876 → 48,796 bytes).
+- Linker-reserved heap: <strong>−13,920 bytes</strong> (200,644 → 186,724 bytes).</p>
+<p>The fork SenseCAP application FLASH region is <strong>708,608 bytes</strong>, leaving <strong>305,368 bytes</strong> of BIN-based headroom for the combined production image. Application RAM accounting remains <strong>235,520 bytes</strong> (.data + .bss + .heap); the combined image shifts 13,920 bytes from linker heap reserve into static data/BSS. PlatformIO reports <strong>48,796 bytes RAM used (20.7%)</strong> and <strong>403,240 bytes flash used (56.9%)</strong> for the combined production image. The stock baseline uses a different linker FLASH region (811,008 bytes), so compare absolute BIN bytes and each image's own configured headroom rather than comparing the percentages alone.</p>
+<p>The archived instrumented .su files report a largest individual frame of <strong>2,352 bytes</strong> in ge_double_scalarmult_vartime; MyMesh::handleUsbMenuCommand is <strong>640 bytes</strong>, MyMesh::saveRoomSettings is <strong>440 bytes</strong>, and MyMesh::verifyRoomPostFile is <strong>432 bytes</strong>. These are individual compiler-reported frames only; they do not establish worst-case call-chain depth or runtime stack high-water. The runner did not have arm-none-eabi-readelf available, so ELF program headers were not captured. Runtime heap fragmentation, task/BLE stack high-water, packet/queue peaks, radio forwarding latency, sleep behavior and power consumption remain unmeasured. No hardware was flashed and no RF test was performed.</p>
+<h2 id="2026-12-08-firmware-resource-optimization-phase-initial-source-audit">2026-12-08 — Firmware resource optimization phase (initial source audit)</h2>
+<h3 id="exact-baseline">Exact baseline</h3>
+<p>The latest completed full resource build is PR Build Check run <a href="https://github.com/BenBeg/MeshCore/actions/runs/47977429552">47977429552</a>, on exact source SHA <code>69a0dd9523c27a2d39d8b64810a68b3c156ad110</code>. All 19 jobs passed. The combined production SenseCAP image reported ELF <code>.text</code> 401,368 bytes, <code>.data</code> 1,864 bytes, <code>.bss</code> 46,932 bytes and linker <code>.heap</code> reservation 186,724 bytes. The diagnostic image reported <code>.text</code> 403,080, <code>.data</code> 1,864, <code>.bss</code> 46,972 and <code>.heap</code> 186,684 bytes. The fork Room-only image reported <code>.text</code> 359,096, <code>.data</code> 1,844, <code>.bss</code> 36,752 and <code>.heap</code> 196,924 bytes. These are exact linker/ELF section measurements from the run log; they are not runtime free-heap measurements.</p>
+<h3 id="first-optimization-peer-index-tables">First optimization: peer-index tables</h3>
+<p>Source inspection found two fixed lookup arrays in <code>MyMesh</code>: <code>matching_peer_indexes[MAX_CLIENTS]</code> and <code>room_matching_peer_indexes[MAX_CLIENTS]</code>. They store only indexes into ACL arrays. With the default <code>MAX_CLIENTS=32</code>, every stored value is in the range 0–31, so a 32-bit <code>int</code> is unnecessary. Changed both arrays to <code>uint8_t</code> and added a compile-time guard requiring <code>MAX_CLIENTS &lt;= 255</code>.</p>
+<ul>
+<li>Expected static RAM reduction on the SenseCAP target: <strong>192 bytes</strong> (2 arrays × 32 entries × 3 bytes saved per entry).</li>
+<li>No protocol, persistence, queueing, ACL capacity, or peer ordering behavior is intentionally changed.</li>
+<li>This is a source-derived expected saving, <strong>not yet a measured result</strong>. The change must pass the native suite and full firmware matrix, and the next exact-head resource report must confirm the <code>.bss</code> delta. If compiler layout or another change obscures the delta, compare target <code>sizeof(MyMesh)</code> and map/section outputs before claiming the saving.</li>
+</ul>
+<h3 id="ranked-candidates-for-further-review">Ranked candidates for further review</h3>
+<ol>
+<li><strong>Room post cache (<code>room_posts[32]</code>)</strong> — likely a substantial fixed-RAM cost because each cached entry retains author, timestamps, sequence and a maximum-length text buffer. Do not reduce the 32-post history or text limit without proving client sync semantics and persistence compatibility. Investigate whether the cache representation can be compacted without unaligned accesses or duplicate state.</li>
+<li><strong>Separate Room ACL (<code>room_acl</code>)</strong> — required for credential/identity isolation, but duplicates a fixed <code>ClientInfo[MAX_CLIENTS]</code> array. Explore a capacity-specific ACL template or a smaller Room-only capacity only if it can be done without changing the public MeshCore behavior or unexpectedly reducing supported clients. No global <code>MAX_CLIENTS</code> reduction.</li>
+<li><strong>Packet pool (36 versus 32)</strong> — four additional packets support combined traffic. Do not lower the pool based only on average load; use observed peak occupancy and forwarding/Room concurrency data first.</li>
+<li><strong>USB diagnostics/menu and staged configuration state</strong> — inspect flash and fixed-RAM costs, while preserving the requested simple on-device menu and visible password entry.</li>
+<li><strong>Flash-only candidates</strong> — inspect duplicate helpers, format strings and unused feature paths in the SenseCAP target build. Preserve debug capability and stock client compatibility.</li>
+</ol>
+<h3 id="optimization-acceptance">Optimization acceptance</h3>
+<p>Every candidate must have a baseline and post-change comparison on the same target/toolchain. Record <code>.text</code>, <code>.data</code>, <code>.bss</code>, linker heap reserve, BIN size and target object sizes where available. Run native tests and all firmware builds. Reject changes that trade away Room durability, Repeater forwarding priority, stock-client compatibility, debuggability needed for lab work, or maintainability for trivial savings. Runtime heap/stack and packet-pool limits still require authorized physical testing; compile-time savings alone do not qualify runtime safety.</p>
+<h2 id="ci-launch-and-exact-head-verification">CI launch and exact-head verification</h2>
+<p>For this integration branch, a pull-request <code>synchronize</code> event runs the complete 16-target firmware matrix plus both resource-audit jobs, even while PR #1 remains a draft. The workflow's pull-request path filters include <code>docs/**</code>, so a documentation-only commit on this branch can be used to request a fresh exact-head validation without changing firmware behavior. Native unit tests run in the same workflow.</p>
+<p>For a manual run outside a PR update, use GitHub Actions <code>workflow_dispatch</code> with <code>full_matrix=true</code>. After either trigger, verify the run's tested head SHA matches the PR head before treating its results as current. Do not flash hardware, transmit RF, or merge the PR as part of CI verification.</p>
+<h2 id="2026-12-08-room-post-commit-stack-optimization-candidate">2026-12-08 — Room post commit stack optimization candidate</h2>
+<ul>
+<li>Refactored <code>MyMesh::roomStorePost()</code> to build the journal record directly from the caller's text and, only after verified durable append, copy the record's bounded text into the retained Room post cache.</li>
+<li>Removed the additional local <code>RoomPostInfo</code> object and the later redundant text staging buffer. The journal record already owns the bounded text bytes, so the extra copy was unnecessary.</li>
+<li>The source-level reduction in simultaneous local storage is approximately one <code>RoomPostInfo</code> object (expected 196 bytes on the target layout) compared with the original implementation. The intermediate text staging buffer was also eliminated; the final implementation does not allocate a second 152-byte text array.</li>
+<li>This is a stack-footprint optimization only; it does not reduce static <code>.bss</code>, change the Room post cache capacity, alter journal format, or change ACK/durability ordering. The cache slot is still updated only after the journal append is verified.</li>
+<li>Exact-head compiler <code>.su</code> output and the full native + firmware/resource matrix are required to measure the actual frame change and validate all target builds. No hardware flashing or RF testing.</li>
+</ul>
+<h2 id="2026-12-08-room-post-cache-optimization-responsiveness-gate">2026-12-08 — Room post cache optimization: responsiveness gate</h2>
+<h3 id="current-scheduler-finding">Current scheduler finding</h3>
+<p>The proposed journal-backed, metadata-only post cache is <strong>not approved for implementation under the current cooperative scheduler</strong>.</p>
+<p>The source call path is:</p>
+<ol>
+<li><code>MyMesh::loop()</code> calls <code>mesh::Mesh::loop()</code> first, then calls <code>roomLoop()</code>.</li>
+<li><code>mesh::Mesh::loop()</code> delegates to <code>Dispatcher::loop()</code>.</li>
+<li><code>Dispatcher::loop()</code> polls the radio, drains one eligible inbound packet, checks receive state, and schedules outbound traffic.</li>
+<li><code>roomLoop()</code> then performs Room work synchronously on the same main-loop thread.</li>
+</ol>
+<p>The existing <code>roomStorageWindowOpen()</code> check requires RX mode and empty inbound/outbound queues before Room storage work begins. This is useful scheduling discipline, but it is only a point-in-time check: a packet can arrive after the check, while a filesystem operation is running. A synchronous journal read, write, or compaction therefore delays the next call to <code>Dispatcher::loop()</code> and can delay radio polling/packet processing.</p>
+<p>The current Room post queue correctly avoids filesystem writes inside the synchronous packet receive callback. It does not make the later storage operation non-blocking.</p>
+<h3 id="why-a-lazy-journal-backed-cache-is-rejected-for-now">Why a lazy journal-backed cache is rejected for now</h3>
+<p>Replacing 32 full post entries with metadata and journal offsets would save several KB of fixed RAM, but it would introduce journal reads into Room operations that currently use in-memory text:</p>
+<ul>
+<li>Sending a retained post to a Room client.</li>
+<li>Comparing a new/retried post against retained content to enforce timestamp/content replay rules.</li>
+<li>Rebuilding or compacting the journal from retained history.</li>
+</ul>
+<p>Even if each read were limited to one record per loop pass, it would still be synchronous work on the same thread that must call the Repeater Dispatcher again. A full duplicate scan could require multiple record reads. The current code does not provide an independent storage worker, asynchronous filesystem API, or demonstrated concurrency-safe access model that would isolate those reads from radio scheduling.</p>
+<p><strong>Decision:</strong> keep the existing in-memory Room post cache. Do not add journal-backed reads to the live Room loop merely to reduce static RAM.</p>
+<h3 id="re-entry-criteria-for-a-future-design">Re-entry criteria for a future design</h3>
+<p>Revisit this optimization only if one of these architectures is proven on the SenseCAP target:</p>
+<ul>
+<li>A dedicated storage worker can perform bounded journal operations independently of the Dispatcher, with a documented thread-safe filesystem/flash access model and bounded queueing; or</li>
+<li>A storage design can supply all Room post text without synchronous journal access in the Dispatcher/Room main-loop thread.</li>
+</ul>
+<p>Any future implementation must preserve the 32-post history, 151-byte text limit, author/sequence/timestamp/origin metadata, duplicate/replay checks, v1 journal migration, valid-tail recovery, two-slot compaction semantics, and durable-write-before-ACK ordering.</p>
+<p>Acceptance must include measured worst-case Dispatcher loop gaps and packet-forwarding latency under concurrent Room history, post commits, and compaction, plus native fault-injection and the full firmware/resource matrix. Build-time success alone is not proof of responsiveness. No RF or hardware testing is authorized by this documentation change.</p>
+<h3 id="next-resource-optimization-direction">Next resource-optimization direction</h3>
+<p>Continue only with low-risk candidates that do not introduce filesystem reads into the Repeater scheduling path. The upstream integration audit found no meaningful low-risk fixed-memory duplication left to remove. In particular, do not specialize the Room ACL or change the shared <code>ClientInfo</code> representation: both Repeater and Room ACLs must continue using the same structure and implementation. Keep the two 32-byte peer-index arrays separate; merging them saves too little to justify coupling their lifetimes. Packet-pool sizing requires measured peak occupancy and is not to be reduced speculatively.</p>
+<h3 id="bench-only-responsiveness-instrumentation">Bench-only responsiveness instrumentation</h3>
+<p>The SenseCAP <code>RESOURCE_AUDIT</code> build now reports three additional lifetime maxima:</p>
+<ul>
+<li><code>dispatcher_gap_max_us</code>: maximum elapsed time between successive entries to the Repeater Dispatcher from the cooperative main loop. This includes Room work and the rest of the main-loop interval, so it directly exposes how long radio polling can be delayed between dispatcher passes.</li>
+<li><code>room_loop_max_us</code>: maximum total duration of one <code>roomLoop()</code> pass.</li>
+<li><code>room_storage_max_us</code>: maximum duration of one deferred Room post-queue/storage operation or Room ACL save. Post-queue timing includes journal append and any compaction invoked by that operation.</li>
+</ul>
+<p>These counters are compiled only for <code>RESOURCE_AUDIT &amp;&amp; NRF52_PLATFORM</code>; they add no production-build instrumentation. They are software timing observations, not proof of RF packet loss or forwarding latency. A controlled hardware test would still be required to correlate dispatcher gaps with actual packet reception/forwarding under traffic, and requires separate authorization.</p>
+<p>For any future storage-backed cache experiment, capture these metrics with an idle baseline, sustained Repeater traffic, Room history pushes, post commits, and compaction. Compare maxima and distributions across identical test conditions. Do not accept a cache change if it materially increases dispatcher gaps or degrades packet forwarding.</p>
+<h3 id="optimization-priority-clarification-2026-12-08">Optimization priority clarification — 2026-12-08</h3>
+<p>Do not pursue the temporary <code>RegionMap temp_map</code> duplication as a RAM optimization target. It is used only during administrator-driven region configuration/loading, not steady-state Repeater operation. Its temporary memory cost is acceptable and is not a normal-use resource bottleneck.</p>
+<p>Prioritize measurable savings in steady-state operation: fixed RAM, stack, flash, and recurring CPU cost. Configuration-only savings are low priority unless they also improve normal runtime behavior or resolve a demonstrated failure.</p>
+<h2 id="2026-12-08-exact-head-resource-audit-and-measured-stack-optimization">2026-12-08 — Exact-head resource audit and measured stack optimization</h2>
+<p><strong>Source revision:</strong> <code>7ab3c5d18f3b80d270f24daae52cb363a242666a</code><br />
+<strong>CI:</strong> <a href="https://github.com/BenBeg/MeshCore/actions/runs/47988905928">PR Build Check run 47988905928</a> — <strong>19/19 jobs passed</strong>, including all 16 firmware targets, both resource-audit jobs, and native tests. Native tests passed <strong>129/129</strong>; KISS modem tests passed <strong>8/8</strong>.</p>
+<p>Both resource archives were downloaded and inspected. Exact-head measurements:</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN bytes</th>
+<th style="text-align: right;">ELF <code>.text</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">linker <code>.heap</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream stock Repeater</td>
+<td style="text-align: right;">365,396</td>
+<td style="text-align: right;">363,536</td>
+<td style="text-align: right;">1,860</td>
+<td style="text-align: right;">33,016</td>
+<td style="text-align: right;">200,644</td>
+</tr>
+<tr>
+<td>Fork Room-only</td>
+<td style="text-align: right;">360,948</td>
+<td style="text-align: right;">359,096</td>
+<td style="text-align: right;">1,844</td>
+<td style="text-align: right;">36,752</td>
+<td style="text-align: right;">196,924</td>
+</tr>
+<tr>
+<td>Fork combined Repeater + Room</td>
+<td style="text-align: right;">403,368</td>
+<td style="text-align: right;">401,504</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,740</td>
+<td style="text-align: right;">186,916</td>
+</tr>
+<tr>
+<td>Combined diagnostic audit image</td>
+<td style="text-align: right;">405,656</td>
+<td style="text-align: right;">403,792</td>
+<td style="text-align: right;">1,864</td>
+<td style="text-align: right;">46,796</td>
+<td style="text-align: right;">186,860</td>
+</tr>
+</tbody>
+</table>
+<p>The combined production image is <strong>37,972 bytes (+10.39%)</strong> larger than stock. Its static <code>.data</code> + <code>.bss</code> is <strong>48,604 bytes</strong>, an increase of <strong>13,728 bytes</strong> over stock. The configured 708,608-byte application flash region leaves <strong>305,240 bytes</strong> of BIN-based headroom. The linker heap reserve is <strong>186,916 bytes</strong>. The room-only image's <code>.data</code> + <code>.bss</code> is 38,596 bytes. These are build/linker measurements; the heap figure is a linker reservation, not measured free heap or proof of allocation success.</p>
+<h3 id="compiler-stack-frame-verification">Compiler stack-frame verification</h3>
+<p>The target compiler <code>.su</code> artifact reports:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th style="text-align: right;">Individual frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MyMesh::roomStorePost()</code></td>
+<td style="text-align: right;"><strong>24 B</strong></td>
+</tr>
+<tr>
+<td><code>MyMesh::processRoomPostQueue()</code></td>
+<td style="text-align: right;"><strong>80 B</strong></td>
+</tr>
+<tr>
+<td><code>MyMesh::handleRoomCommand()</code></td>
+<td style="text-align: right;"><strong>112 B</strong></td>
+</tr>
+<tr>
+<td><code>MyMesh::onRoomPeerDataRecv()</code></td>
+<td style="text-align: right;"><strong>272 B</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The earlier direct-record refactor of <code>roomStorePost()</code> increased its measured frame to 368–408 bytes despite a smaller-looking source-level staging path. It was therefore rejected and the compiler-friendlier <code>RoomPostInfo post = {}</code> staging implementation was restored. The restored implementation measures <strong>24 B</strong>, matching the earlier baseline. This is a concrete example of why compiler artifacts, not source-level object counting, decide whether a stack optimization is accepted.</p>
+<p>The chunked 32-byte journal readback verifier remains in place: after restoring the staging implementation, <code>roomStorePost()</code> returned to 24 B, while the queue-processing frame remains 80 B. The diagnostic BIN is 2,288 bytes larger than production and its <code>.bss</code> is 56 bytes larger; diagnostic-only state is excluded from production.</p>
+<p>Per-function <code>.su</code> figures are individual static frame estimates, not complete call-chain or runtime stack high-water measurements. Runtime heap fragmentation, BLE callback stack, forwarding latency, queue peaks under real RF load, sleep current and power consumption remain unmeasured. No hardware was flashed and no RF testing was performed.</p>
+<h2 id="exact-head-resource-audit-2026-12-08-f246b91">Exact-head resource audit — 2026-12-08 (f246b91)</h2>
+<p>The latest exact-head artifacts are from <a href="https://github.com/BenBeg/MeshCore/actions/runs/47998317932">PR Build Check run 47998317932</a>, commit <code>f246b9126c4c36ea00aa207ba67d43fc038b2c84</code>. Both resource-audit jobs and all 16 firmware matrix targets passed; native tests passed 127/127 and KISS modem tests 8/8.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN</th>
+<th style="text-align: right;"><code>.text</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">Linker <code>.heap</code> reserve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock Repeater</td>
+<td style="text-align: right;">365,396 B</td>
+<td style="text-align: right;">363,528 B</td>
+<td style="text-align: right;">1,860 B</td>
+<td style="text-align: right;">33,016 B</td>
+<td style="text-align: right;">200,644 B</td>
+</tr>
+<tr>
+<td>Combined production</td>
+<td style="text-align: right;">402,296 B</td>
+<td style="text-align: right;">400,424 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,740 B</td>
+<td style="text-align: right;">186,916 B</td>
+</tr>
+<tr>
+<td>Combined diagnostic</td>
+<td style="text-align: right;">404,584 B</td>
+<td style="text-align: right;">402,712 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,796 B</td>
+<td style="text-align: right;">186,860 B</td>
+</tr>
+<tr>
+<td>Room-only</td>
+<td style="text-align: right;">360,884 B</td>
+<td style="text-align: right;">359,032 B</td>
+<td style="text-align: right;">1,844 B</td>
+<td style="text-align: right;">36,752 B</td>
+<td style="text-align: right;">196,924 B</td>
+</tr>
+</tbody>
+</table>
+<p>Combined production is <strong>36,900 B (+10.10%)</strong> larger than stock. Its static <code>.data + .bss</code> is <strong>48,604 B</strong>, an increase of <strong>13,728 B</strong>. Linker heap reservation is <strong>13,728 B smaller</strong> than stock; this is not runtime free-heap evidence. Diagnostic image adds 2,288 B of BIN and 56 B of BSS over production. The runner lacked <code>arm-none-eabi-readelf</code>, so load-segment reporting was unavailable. Runtime heap/stack, queue peaks, dispatcher delay under traffic, RF behavior and power remain unmeasured; no hardware or RF testing was performed.</p>
+<h2 id="documentation-revision-ci-verification-2026-12-08-62c9a5d">Documentation revision CI verification — 2026-12-08 (62c9a5d)</h2>
+<p><a href="https://github.com/BenBeg/MeshCore/actions/runs/47999329566">PR Build Check run 47999329566</a> passed <strong>19/19 jobs</strong> on exact source revision <code>62c9a5d34a667bbef1badc23ac9f55017559e777</code>: 16 firmware targets, both resource-audit jobs, native tests (127/127) and KISS modem tests (8/8). Exact-head artifacts <strong>16140812421</strong> (stock) and <strong>16139544135</strong> (fork) were downloaded and inspected. They reproduce the prior measurements exactly: stock BIN 365,396 B; combined production BIN 402,296 B; combined diagnostic BIN 404,584 B; Room-only BIN 360,884 B. No firmware-source changes were included in this documentation-only revision. Runtime resource and RF measurements remain outstanding.</p>
+<h2 id="exact-head-resource-audit-2026-12-08-b5e2953">Exact-head resource audit — 2026-12-08 (b5e2953)</h2>
+<p><a href="https://github.com/BenBeg/MeshCore/actions/runs/48000955809">PR Build Check run 48000955809</a> passed <strong>19/19 jobs</strong> on source revision <code>b5e2953ffe8cdb44228a099d3312243c59f557a1</code>. Exact-head artifacts: stock report <strong>16141541012</strong>, fork report <strong>16141781012</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN</th>
+<th style="text-align: right;"><code>.text</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">Linker <code>.heap</code> reserve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock Repeater</td>
+<td style="text-align: right;">365,396 B</td>
+<td style="text-align: right;">363,528 B</td>
+<td style="text-align: right;">1,860 B</td>
+<td style="text-align: right;">33,016 B</td>
+<td style="text-align: right;">200,644 B</td>
+</tr>
+<tr>
+<td>Combined production</td>
+<td style="text-align: right;">402,360 B</td>
+<td style="text-align: right;">400,488 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,740 B</td>
+<td style="text-align: right;">186,916 B</td>
+</tr>
+<tr>
+<td>Combined diagnostic</td>
+<td style="text-align: right;">404,648 B</td>
+<td style="text-align: right;">402,776 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,796 B</td>
+<td style="text-align: right;">186,860 B</td>
+</tr>
+<tr>
+<td>Room-only</td>
+<td style="text-align: right;">360,948 B</td>
+<td style="text-align: right;">359,096 B</td>
+<td style="text-align: right;">1,844 B</td>
+<td style="text-align: right;">36,752 B</td>
+<td style="text-align: right;">196,924 B</td>
+</tr>
+</tbody>
+</table>
+<p>Combined production is <strong>36,964 B (+10.12%)</strong> larger than stock. Static <code>.data + .bss</code> is <strong>48,604 B</strong>, +<strong>13,728 B</strong>. The linker heap reservation is 13,728 B lower than stock; it is not a runtime free-heap measurement. The identity selector adds 64 B to production BIN and does not change production <code>.data</code> or <code>.bss</code>. Runtime heap/stack, queue peaks, forwarding latency, RF behavior and power remain unmeasured.</p>
+<h2 id="exact-head-resource-audit-2026-12-09-811e400">Exact-head resource audit — 2026-12-09 (811e400)</h2>
+<p><strong>CI:</strong> <a href="https://github.com/BenBeg/MeshCore/actions/runs/48232867361">PR Build Check run 48232867361</a> passed <strong>19/19 jobs</strong> on exact source revision <code>811e4008d3f8a39023bae4a025e2b26767f3a661</code>: all 16 firmware targets, both resource-audit jobs, ordinary native tests (<strong>127/127</strong>), dedicated real-crypto receive/identity tests (<strong>16/16</strong>) and KISS modem tests (<strong>8/8</strong>).</p>
+<p>Exact-head artifacts: stock report <strong>16251175875</strong>, fork report <strong>16251516151</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN</th>
+<th style="text-align: right;">ELF <code>.text</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">Linker <code>.heap</code> reserve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream stock Repeater</td>
+<td style="text-align: right;"><strong>365,396 B</strong></td>
+<td style="text-align: right;">363,528 B</td>
+<td style="text-align: right;">1,860 B</td>
+<td style="text-align: right;">33,016 B</td>
+<td style="text-align: right;">200,644 B</td>
+</tr>
+<tr>
+<td>Fork Room-only</td>
+<td style="text-align: right;"><strong>361,028 B</strong></td>
+<td style="text-align: right;">359,176 B</td>
+<td style="text-align: right;">1,844 B</td>
+<td style="text-align: right;">36,752 B</td>
+<td style="text-align: right;">196,924 B</td>
+</tr>
+<tr>
+<td>Fork combined production</td>
+<td style="text-align: right;"><strong>402,440 B</strong></td>
+<td style="text-align: right;">400,568 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,740 B</td>
+<td style="text-align: right;">186,916 B</td>
+</tr>
+<tr>
+<td>Combined diagnostic audit image</td>
+<td style="text-align: right;"><strong>404,712 B</strong></td>
+<td style="text-align: right;">402,840 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,796 B</td>
+<td style="text-align: right;">186,860 B</td>
+</tr>
+</tbody>
+</table>
+<p>The combined production image is <strong>37,044 B (+10.14%)</strong> larger than stock. Its static <code>.data + .bss</code> is <strong>48,604 B</strong>, an increase of <strong>13,728 B</strong> over stock's 34,876 B. The linker heap reservation is <strong>13,728 B lower</strong> than stock (200,644 → 186,916 B); this is a linker accounting result, not measured runtime free heap. The configured 708,608-byte application flash region leaves <strong>306,168 B</strong> of BIN-based headroom for combined production and <strong>303,896 B</strong> for the diagnostic image.</p>
+<p>The linker <code>.bss + .heap</code> total is <strong>233,660 B</strong> for stock and <strong>233,656 B</strong> for combined production (4 B lower). The fork's additional static state therefore consumes approximately the same amount from the heap reservation; it does not establish actual runtime free-heap behavior.</p>
+<p>The peer-candidate selector adds <strong>80 B</strong> to the combined production BIN relative to the previous exact-head audit and does not change production static RAM. The diagnostic image adds <strong>2,272 B</strong> of BIN and <strong>56 B</strong> of <code>.bss</code> over production. Runtime heap/stack high-water, queue peaks under RF load, dispatcher delay, actual forwarding latency, physical interoperability and power remain unmeasured. No hardware was flashed and no RF test was performed.</p>
+<h2 id="resource-attribution-exact-elf-comparison">Resource attribution — exact ELF comparison</h2>
+<p>The linked <code>the_mesh</code> object grows from <strong>12,128 B</strong> in stock to <strong>25,384 B</strong> in the combined firmware (<strong>+13,256 B</strong>). Two additional global filesystem objects, <code>CustomFS</code> and <code>RoomExtraFS</code>, are <strong>236 B each</strong>. The largest intentional Room RAM consumers are the independent 32-client ACL table and the 32-entry Room post cache. The post cache is <strong>6,272 B</strong> from 32 records of 196 B each; diagnostics queue/history structures account for roughly <strong>0.55 KB</strong>, with the remaining increase in pending-post, identity, preference, and service state.</p>
+<p>An ELF symbol comparison found <strong>40 new symbols of at least 128 B</strong>, totaling <strong>28,998 B</strong>; the largest additions include:</p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th style="text-align: right;">Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MyMesh::handleUsbMenuCommand</code></td>
+<td style="text-align: right;">4,696 B</td>
+</tr>
+<tr>
+<td><code>MyMesh::onRoomPeerDataRecv</code></td>
+<td style="text-align: right;">2,352 B</td>
+</tr>
+<tr>
+<td><code>ClientACL::loadAtomic</code></td>
+<td style="text-align: right;">2,288 B</td>
+</tr>
+<tr>
+<td><code>CommonCLI::loadPrefsInt</code></td>
+<td style="text-align: right;">1,864 B</td>
+</tr>
+<tr>
+<td><code>MyMesh::handleRoomCommand</code></td>
+<td style="text-align: right;">1,728 B</td>
+</tr>
+<tr>
+<td><code>MyMesh::verifyRoomPostFile</code></td>
+<td style="text-align: right;">1,468 B</td>
+</tr>
+<tr>
+<td><code>MyMesh::processRoomPostQueue</code></td>
+<td style="text-align: right;">1,368 B</td>
+</tr>
+<tr>
+<td><code>MyMesh::compactRoomPosts</code></td>
+<td style="text-align: right;">1,272 B</td>
+</tr>
+<tr>
+<td><code>ClientACL::saveAtomic</code></td>
+<td style="text-align: right;">1,080 B</td>
+</tr>
+</tbody>
+</table>
+<p>The resource-audit compiler's static per-function stack reports show the largest relevant frames at <strong>640 B</strong> (<code>handleUsbMenuCommand</code>), <strong>600 B</strong> (<code>handleLoginReq</code>), <strong>592 B</strong> (<code>ClientACL::saveAtomic</code>), <strong>528 B</strong> (<code>ClientACL::loadAtomic</code>), <strong>520 B</strong> (<code>Mesh::onRecvPacket</code>), <strong>440 B</strong> (<code>saveRoomSettings</code> / <code>compactRoomPosts</code>), <strong>432 B</strong> (<code>verifyRoomPostFile</code>) and <strong>424 B</strong> (<code>handleRequest</code>). These are individual static frames, not a worst-case nested stack measurement.</p>
+<p>The SenseCAP build links the CryptoCell <code>CRYS_ECEDW_Verify</code> path for Ed25519 verification. The software verification implementation's larger stack helpers are not linked into this production image. Local Ed25519 signing and ECDH remain in use. No safe high-value RAM reduction was identified without changing the accepted 32-post cache, independent ACL capacity, or diagnostic behavior; retain these until hardware profiling demonstrates a real constraint.</p>
+<h2 id="exact-head-resource-audit-2026-12-09-63c2629">Exact-head resource audit — 2026-12-09 (63c2629)</h2>
+<p><strong>CI:</strong> <a href="https://github.com/BenBeg/MeshCore/actions/runs/48233751092">PR Build Check run 48233751092</a> passed <strong>19/19 jobs</strong> on branch head <code>63c262962aeb0d98f622c3c2891157d40cb833ea</code>: all 16 firmware targets, both resource-audit jobs, and native tests. Native tests passed <strong>131/131</strong>; KISS modem tests passed <strong>8/8</strong>.</p>
+<p>Exact-head artifacts: stock report <strong>16251096813</strong>, fork report <strong>16251631440</strong>. Both archives were downloaded and inspected.</p>
+<table>
+<thead>
+<tr>
+<th>SenseCAP image</th>
+<th style="text-align: right;">BIN</th>
+<th style="text-align: right;">ELF <code>.text</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">Linker <code>.heap</code> reserve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream stock Repeater</td>
+<td style="text-align: right;"><strong>365,396 B</strong></td>
+<td style="text-align: right;">363,536 B</td>
+<td style="text-align: right;">1,860 B</td>
+<td style="text-align: right;">33,016 B</td>
+<td style="text-align: right;">200,644 B</td>
+</tr>
+<tr>
+<td>Fork Room-only</td>
+<td style="text-align: right;"><strong>361,028 B</strong></td>
+<td style="text-align: right;">359,176 B</td>
+<td style="text-align: right;">1,844 B</td>
+<td style="text-align: right;">36,752 B</td>
+<td style="text-align: right;">196,924 B</td>
+</tr>
+<tr>
+<td>Fork combined production</td>
+<td style="text-align: right;"><strong>402,440 B</strong></td>
+<td style="text-align: right;">400,568 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,740 B</td>
+<td style="text-align: right;">186,916 B</td>
+</tr>
+<tr>
+<td>Combined diagnostic audit image</td>
+<td style="text-align: right;"><strong>404,712 B</strong></td>
+<td style="text-align: right;">402,840 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,796 B</td>
+<td style="text-align: right;">186,860 B</td>
+</tr>
+</tbody>
+</table>
+<p>The combined production image is <strong>37,044 B (+10.14%)</strong> larger than stock. Static <code>.data + .bss</code> is <strong>48,604 B</strong>, an increase of <strong>13,728 B</strong> over stock's 34,876 B. The configured 708,608-byte application FLASH region leaves <strong>306,168 B</strong> of BIN-based headroom for combined production and <strong>303,896 B</strong> for the diagnostic image. The combined <code>.bss + .heap</code> reservation is <strong>233,656 B</strong>, four bytes below stock's 233,660 B; the 13,728-byte increase in static data is therefore reflected almost one-for-one in the smaller linker heap reservation. This is not runtime free-heap evidence.</p>
+<p>The diagnostic image adds <strong>2,272 B</strong> of BIN and <strong>56 B</strong> of <code>.bss</code> over production. The runner still lacks <code>arm-none-eabi-readelf</code>, so ELF load-segment reporting is unavailable; the section report and raw BIN are retained in the artifacts.</p>
+<p>The current compiler <code>.su</code> files show several large individual frames, including <strong>712 B</strong> for <code>CommonCLI::loadPrefs</code>, <strong>640 B</strong> for <code>MyMesh::handleUsbMenuCommand</code>, <strong>592 B</strong> for <code>ClientACL::saveAtomic</code>, <strong>528 B</strong> for <code>ClientACL::loadAtomic</code>, <strong>520 B</strong> for <code>Mesh::onRecvPacket</code>, <strong>440 B</strong> for <code>MyMesh::compactRoomPosts</code> and <code>MyMesh::saveRoomSettings</code>, <strong>272 B</strong> for <code>MyMesh::onRoomPeerDataRecv</code>, <strong>80 B</strong> for <code>MyMesh::processRoomPostQueue</code>, and <strong>24 B</strong> for <code>MyMesh::roomStorePost</code>. These are individual static frame estimates, not nested call-chain or runtime stack high-water measurements. Some large frames are setup/configuration or operator-menu paths rather than steady-state radio work.</p>
+<p>The dedicated receive-path tests now exercise real MeshCore MAC/encryption behavior and Ed25519 signing/verification in the native harness. The production SenseCAP ELF uses the CryptoCell Ed25519 verification path; native cryptographic coverage does not replace target-side cryptographic or physical interoperability testing.</p>
+<p>No new safe, high-value steady-state RAM reduction was identified. Keep the independent Room ACL, 32-post cache, separate peer-index arrays and 36-packet pool unchanged until runtime profiling demonstrates a real bottleneck. Runtime heap fragmentation, task/callback stack high-water, queue peaks, dispatcher delay under traffic, actual RF forwarding latency, sleep current and power consumption remain unmeasured. No hardware was flashed and no RF test was performed.</p>
+<h2 id="exact-head-resource-and-stack-audit-run-404-2026-12-13">Exact-head resource and stack audit — run #404 (2026-12-13)</h2>
+<p>Source commit: <code>1ce24baf2bf29e0617d7a0c3c1cc5bd4217a59c7</code>. <a href="https://github.com/BenBeg/MeshCore/actions/runs/49047422669">GitHub Actions run #404</a> passed all 21 jobs, including 177/177 native cases and two Python stack-report parser tests. Full diagnostic/resource artifact: <a href="https://github.com/BenBeg/MeshCore/actions/runs/49047422669/artifacts/16647654548">sensecap-fork-resource-reports</a>.</p>
+<h3 id="production-firmware-size-and-ram-sections">Production firmware size and RAM sections</h3>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th style="text-align: right;">BIN</th>
+<th style="text-align: right;"><code>.text</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">reserved <code>.heap</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock P1-Pro Repeater</td>
+<td style="text-align: right;">365,396 B</td>
+<td style="text-align: right;">363,528 B</td>
+<td style="text-align: right;">1,860 B</td>
+<td style="text-align: right;">33,016 B</td>
+<td style="text-align: right;">200,644 B</td>
+</tr>
+<tr>
+<td>Combined Repeater + Room</td>
+<td style="text-align: right;">401,960 B</td>
+<td style="text-align: right;">400,088 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,740 B</td>
+<td style="text-align: right;">186,916 B</td>
+</tr>
+<tr>
+<td>Room-only</td>
+<td style="text-align: right;">361,028 B</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Combined resource-audit diagnostic</td>
+<td style="text-align: right;">405,416 B</td>
+<td style="text-align: right;">403,544 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">47,372 B</td>
+<td style="text-align: right;">186,284 B</td>
+</tr>
+</tbody>
+</table>
+<p>Combined versus stock adds 36,564 B to the BIN (+10.01%). <code>.bss</code> rises by 13,724 B while reserved <code>.heap</code> falls by 13,728 B; <code>.bss + .heap</code> remains effectively constant (233,656 B versus 233,660 B). The diagnostic image adds another 632 B of <code>.bss</code> and reserves 632 B less heap than the production combined image because it includes runtime instrumentation and the fixed task-status array. Do not use the diagnostic image's heap reserve as the production baseline.</p>
+<p>Production image hashes:
+- Stock P1-Pro BIN: <code>3c92d957dc3c71cbab6561d8d3c82c20a9efa54d6a9f5b0fd49c4e4c092c4168</code>.
+- Combined Repeater + Room BIN: <code>9b818a2bdff4f5fde1db35706ed338e7b3c97fa258adab85a3e4913597cf72ec</code>.
+- Room-only BIN: <code>5b57d41461e89876e91f8e9bfb6042638de13db2693b2e9914a8552e7ea5279f</code>.
+- Resource-audit diagnostic BIN: <code>a6b688ecd31da17aebf06f331bf233857d80003347063fe914ec0c2e16f66691</code>.</p>
+<h3 id="correctly-sorted-project-owned-static-stack-frames">Correctly sorted project-owned static stack frames</h3>
+<p>The new <code>tools/stack_usage_report.py</code> reads GCC <code>.su</code> records using the actual tab delimiters, sorts by numeric frame size and includes both <code>src/</code> and <code>examples/simple_repeater/</code>. Its parser tests passed in run #404. Largest reported frames:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th style="text-align: right;">Static frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CommonCLI::loadPrefs</code></td>
+<td style="text-align: right;">712 B</td>
+</tr>
+<tr>
+<td><code>ClientACL::saveAtomic</code></td>
+<td style="text-align: right;">592 B</td>
+</tr>
+<tr>
+<td><code>ClientACL::loadAtomic</code></td>
+<td style="text-align: right;">528 B</td>
+</tr>
+<tr>
+<td><code>Mesh::onRecvPacket</code></td>
+<td style="text-align: right;">520 B</td>
+</tr>
+<tr>
+<td><code>setup</code></td>
+<td style="text-align: right;">448 B</td>
+</tr>
+<tr>
+<td><code>compactRoomPosts</code></td>
+<td style="text-align: right;">440 B</td>
+</tr>
+<tr>
+<td><code>saveRoomSettings</code></td>
+<td style="text-align: right;">440 B</td>
+</tr>
+<tr>
+<td><code>verifyRoomPostFile</code></td>
+<td style="text-align: right;">432 B</td>
+</tr>
+<tr>
+<td><code>handleRequest</code></td>
+<td style="text-align: right;">424 B</td>
+</tr>
+<tr>
+<td>Room peer lambda</td>
+<td style="text-align: right;">416 B</td>
+</tr>
+</tbody>
+</table>
+<p>These are per-function compiler estimates. They are not call-chain sums, not runtime high-water marks and not evidence of stack exhaustion. The resource-audit ELF also links Bluefruit's <code>BLESecurity::_eventHandler</code> with a 1,000 B static frame (<code>BLESecurity::begin</code> is 904 B). This external-library frame is excluded from the project-owned top-40 report.</p>
+<h3 id="runtime-task-stack-instrumentation">Runtime task-stack instrumentation</h3>
+<p>The resource-audit image now calls <code>uxTaskGetSystemState</code> and reports minimum-ever free stack bytes for the loop, BLE, deferred callback and SOC tasks. It prints <code>task_count</code> and <code>task_status_count</code> so an undersized task-status array is detectable. The pinned Adafruit nRF52 framework configures the task stacks as follows: loop 4,096 B; BLE 5,120 B; Callback 3,072 B; SOC 800 B. These are configured capacities, not measured free space. Runtime high-water values will only exist after the diagnostic image is physically exercised; no hardware run has occurred.</p>
+<h3 id="host-benchmark-snapshot">Host benchmark snapshot</h3>
+<p>The run #404 host artifact reports Room journal scans at 1.014 µs (0 retained posts), 6.080 µs (8), and 21.820 µs (32); verified append at 2.718 µs; ACL whole-file validation at 0.08/0.30/1.66/5.78 µs for 0/1/16/32 contacts. These are single-run host/fake-storage measurements. They are useful for gross regression checks, not target flash timing or RF latency.</p>
+<h3 id="deterministic-build-timestamps">Deterministic build timestamps</h3>
+<p>CI fetches full source history and sets <code>SOURCE_DATE_EPOCH</code> from the latest firmware-source commit, preventing wall-clock <code>__DATE__</code>/<code>__TIME__</code> strings from changing firmware hashes on documentation-only commits. This was empirically confirmed by documentation-only run <a href="https://github.com/BenBeg/MeshCore/actions/runs/49047989299">#405</a>: stock P1-Pro, combined P1-Pro, Room-only, resource-audit, vanilla M5, branch-standard M5 and diagnostic M5 BIN payload hashes matched run #404 exactly; the combined UF2 hash also matched. Build metadata can still differ because it records the documentation commit SHA.</p>
+<p>No P1-Pro or M5 hardware has been flashed. No RF, power, thermal, field-range or runtime stack/heap test has been performed.</p>
+<h2 id="exact-head-resource-and-stack-audit-run-460-2026-12-16">Exact-head resource and stack audit — run #460 (2026-12-16)</h2>
+<p>Source commit: <code>f01eecd1883d122747901595f7f01d4c2e81a2bb</code> (source code <code>94ef6a54</code>). <a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964">PR Build Check #460</a> passed <strong>21/21 jobs</strong>. Downloaded and verified artifacts: <a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16957904371">sensecap-fork-resource-reports</a>, <a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16959271539">sensecap-stock-repeater-resource-report</a>, and <a href="https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16957763589">MeshCore-host-benchmarks</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th style="text-align: right;">BIN</th>
+<th style="text-align: right;"><code>.text</code> + <code>.ARM.exidx</code></th>
+<th style="text-align: right;"><code>.data</code></th>
+<th style="text-align: right;"><code>.bss</code></th>
+<th style="text-align: right;">reserved <code>.heap</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock P1-Pro Repeater (<code>75b04ef0</code>)</td>
+<td style="text-align: right;">365,396 B</td>
+<td style="text-align: right;">363,536 B</td>
+<td style="text-align: right;">1,860 B</td>
+<td style="text-align: right;">33,016 B</td>
+<td style="text-align: right;">200,644 B</td>
+</tr>
+<tr>
+<td>Room-only (<code>SenseCap_Solar_room_server</code>)</td>
+<td style="text-align: right;">362,868 B</td>
+<td style="text-align: right;">361,024 B</td>
+<td style="text-align: right;">1,844 B</td>
+<td style="text-align: right;">36,752 B</td>
+<td style="text-align: right;">196,924 B</td>
+</tr>
+<tr>
+<td>Combined Repeater + Room (<code>SenseCap_Solar_repeater</code>)</td>
+<td style="text-align: right;">397,816 B</td>
+<td style="text-align: right;">395,952 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">46,668 B</td>
+<td style="text-align: right;">186,988 B</td>
+</tr>
+<tr>
+<td>Combined resource-audit diagnostic</td>
+<td style="text-align: right;">401,256 B</td>
+<td style="text-align: right;">399,392 B</td>
+<td style="text-align: right;">1,864 B</td>
+<td style="text-align: right;">47,300 B</td>
+<td style="text-align: right;">186,356 B</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Combined production adds <strong>32,420 B</strong> BIN (+8.87%) and <strong>13,656 B</strong> static <code>.data + .bss</code> (<code>48,532</code> vs. <code>34,876 B</code>), leaving <strong>310,792 B</strong> BIN headroom against the <code>708,608 B</code> application flash region.</li>
+<li>Top project-owned static <code>.su</code> frames (<code>project-stack-usage-top.txt</code>): <code>CommonCLI::loadPrefs</code> (712 B), <code>ClientACL::saveAtomic</code> (592 B), <code>ClientACL::loadAtomic</code> (528 B), <code>Mesh::onRecvPacket</code> (520 B), <code>setup</code> (448 B), <code>MyMesh::compactRoomPosts</code> (440 B), <code>MyMesh::saveRoomSettings</code> (440 B), <code>MyMesh::verifyRoomPostFile</code> (432 B), <code>MyMesh::handleRequest</code> (424 B), Room peer lambda (416 B).</li>
+<li>Host benchmarks (<code>meshcore-host-benchmarks.txt</code>, fake in-memory storage): Room journal scans <code>0.885542 / 10.9918 / 41.2253 µs</code> (0 / 8 / 32 posts, 1,000 iterations), verified append <code>3.16492 µs</code> (1,000 records), ACL validation <code>0.104123 / 0.57117 / 7.46741 / 13.7801 µs</code> single-pass (<code>0.208245 / 1.14234 / 14.9348 / 27.5602 µs</code> two-pass) at 0 / 1 / 16 / 32 contacts (5,000 iterations). Runtime heap fragmentation, task stack high-water, queue peaks, RF latency, and sleep current remain unmeasured pending authorized physical bench testing.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

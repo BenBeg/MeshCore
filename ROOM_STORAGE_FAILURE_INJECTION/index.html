@@ -1,0 +1,1410 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the open source MeshCore firmware">
+      
+      
+      
+        <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/ROOM_STORAGE_FAILURE_INJECTION/">
+      
+      
+        <link rel="prev" href="../RESOURCE_AUDIT/">
+      
+      
+        <link rel="next" href="../SENSECAP_REPEATER_ROOM_INTEGRATION/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Room Storage Failure-Injection Plan - MeshCore Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../_stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#room-storage-failure-injection-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MeshCore Docs" class="md-header__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MeshCore Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Room Storage Failure-Injection Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MeshCore Docs" class="md-nav__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    MeshCore Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PREFS_PERSISTENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repeater NodePrefs persistence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../REMOTE_ADMIN_CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RESOURCE_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#required-instrumentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required instrumentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#journal-test-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Journal test matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acl-and-identity-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ACL and identity matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#saferoomextrafs-mount-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SafeRoomExtraFS mount matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-to-capture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence to capture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#execution-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execution order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-known-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current known limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acl-slot-load-fault-coverage-and-host-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ACL slot-load fault coverage and host benchmark
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SENSECAP_REPEATER_ROOM_INTEGRATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STOCK_MESHCORE_COMPATIBILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stock MeshCore interoperability contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREE_DEVICE_LAB_PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../USB_SERIAL_MANAGEMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli_commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequently Asked Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiss_modem_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshCore KISS Modem Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nrf52_power_management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nRF52 Power Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../number_allocations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Number Allocations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packet_format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packet Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../payloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Payload Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qr_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR Codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../radio_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_binary_frames/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats Binary Frame Structures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal_chat_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal Chat CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#required-instrumentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Required instrumentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#journal-test-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Journal test matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acl-and-identity-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ACL and identity matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#saferoomextrafs-mount-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SafeRoomExtraFS mount matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-to-capture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence to capture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#execution-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execution order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-known-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current known limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acl-slot-load-fault-coverage-and-host-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ACL slot-load fault coverage and host benchmark
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/meshcore-dev/meshcore/edit/main/docs/ROOM_STORAGE_FAILURE_INJECTION.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="room-storage-failure-injection-plan">Room Storage Failure-Injection Plan</h1>
+<p>Status: native tests exercise production-shared Room journal scanning/append/compaction, ACL inactive-slot write ordering, ACL clear ordering, ACL slot-selection/recovery policy, the fail-closed legacy-migration gate and migration transaction, erased-region scanning, and identity save/read-back verification. The production ClientACL migration path now calls the shared migration transaction; fake-storage tests cover load failure, truncated/oversized legacy files, successful commit, cleanup failure, and failed initial writes. A failed initial migration attempts to remove its partial first slot so the intact legacy source can be retried; if cleanup itself fails, the source remains and the invalid slot deliberately blocks automatic fallback. Production Repeater and Room identity provisioning use the shared save/read-back verification helper. This still does not execute the complete production ClientACL filesystem load/slot-selection path or the concrete IdentityStore/ExtraFS adapters. Full ACL reboot/load integration and physical power-loss tests remain outstanding. The native test source uses the repository's GoogleTest harness. No hardware fault injection has been performed.</p>
+<h2 id="scope">Scope</h2>
+<p>Exercise the dedicated SenseCAP ExtraFS Room data area without touching the Repeater's InternalFS. Use a sacrificial device or a reproducible flash-image backup/restore process. Never inject power loss into the only copy of valuable Room data.</p>
+<p>Test the two-slot Room post journal (<code>/room_posts.a</code>, <code>/room_posts.b</code>), the two-slot Room ACL store, identity-file preservation, and SafeRoomExtraFS mount behavior.</p>
+<h2 id="required-instrumentation">Required instrumentation</h2>
+<p>For automated tests, add compile-time-only fault hooks around the Room filesystem operations. Hooks must be disabled in production builds and must not change normal timing or persistence semantics when disabled.</p>
+<p>Each hook should support:
+- fail before an operation;
+- simulate a short write after N bytes;
+- fail a read or seek;
+- simulate reset immediately after an operation;
+- record operation name, path, byte count and return value.</p>
+<p>A host-side fake filesystem is preferred for deterministic tests. Hardware power-cut tests should follow only after the host fault matrix passes.</p>
+<h2 id="journal-test-matrix">Journal test matrix</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Injection point</th>
+<th>Expected recovery after restart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>J01</td>
+<td>Before creating inactive compaction slot</td>
+<td>Previous active journal remains authoritative</td>
+</tr>
+<tr>
+<td>J02</td>
+<td>During header write</td>
+<td>Incomplete target rejected; old slot remains usable</td>
+</tr>
+<tr>
+<td>J03</td>
+<td>During base-record copy</td>
+<td>Target rejected; old slot remains usable</td>
+</tr>
+<tr>
+<td>J04</td>
+<td>During header rewrite at offset zero</td>
+<td>Target checksum/header rejected; old slot remains usable</td>
+</tr>
+<tr>
+<td>J05</td>
+<td>After target flush/close, before read-back</td>
+<td>On reboot, select target only if its complete header/base records verify</td>
+</tr>
+<tr>
+<td>J06</td>
+<td>After read-back verification, before RAM active-slot switch</td>
+<td>Both slots may be valid; select newer generation</td>
+</tr>
+<tr>
+<td>J07</td>
+<td>After active-slot switch, before deleting old slot</td>
+<td>Select newer valid generation</td>
+</tr>
+<tr>
+<td>J08</td>
+<td>During/after old-slot deletion</td>
+<td>New active journal remains usable</td>
+</tr>
+<tr>
+<td>J09</td>
+<td>Short append write</td>
+<td>Do not ACK; recover valid prefix and compact damaged tail</td>
+</tr>
+<tr>
+<td>J10</td>
+<td>Full append write, then read-back failure</td>
+<td>Do not ACK; preserve previous valid records and compact before next append</td>
+</tr>
+<tr>
+<td>J11</td>
+<td>Corrupt final appended record checksum</td>
+<td>Recover preceding valid records; mark journal for compaction</td>
+</tr>
+<tr>
+<td>J12</td>
+<td>Truncate final appended record at every byte boundary</td>
+<td>Recover preceding valid records; do not expose partial record</td>
+</tr>
+<tr>
+<td>J13</td>
+<td>Corrupt one base record or base checksum</td>
+<td>Reject that slot and fall back to the other valid slot</td>
+</tr>
+<tr>
+<td>J14</td>
+<td>Both journal slots invalid or unreadable but at least one file exists</td>
+<td>Preserve both files and disable Room; do not initialize an empty journal. Repeater remains operational</td>
+</tr>
+<tr>
+<td>J18</td>
+<td>Read failure while a full appended record remains in the file</td>
+<td>Reject that slot and try the other validated generation; do not truncate the journal to a shorter prefix</td>
+</tr>
+<tr>
+<td>J19</td>
+<td>Both journal files absent on first-use ExtraFS</td>
+<td>Initialize an empty journal; if initialization fails, disable Room and keep Repeater operational</td>
+</tr>
+<tr>
+<td>J15</td>
+<td>Fill journal to compaction threshold / filesystem full</td>
+<td>Refuse new post without ACK; existing journal remains readable</td>
+</tr>
+<tr>
+<td>J16</td>
+<td>Generation rollover from 0xFFFFFFFF to 0</td>
+<td>Select generation 0 as newer than 0xFFFFFFFF</td>
+</tr>
+<tr>
+<td>J17</td>
+<td>Post sequence rollover from 0xFFFFFFFF to 0, including a journal whose first retained record is above 0x7FFFFFFF</td>
+<td>Recover the latest sequence using wrap-safe serial arithmetic and initialize from the first retained record; next post must not reuse a sequence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acl-and-identity-matrix">ACL and identity matrix</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Injection point</th>
+<th>Expected recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A01</td>
+<td>Interrupt inactive ACL slot write</td>
+<td>Previous valid ACL slot remains active</td>
+</tr>
+<tr>
+<td>A02</td>
+<td>Corrupt newest ACL slot checksum</td>
+<td>Fall back to previous valid slot</td>
+</tr>
+<tr>
+<td>A03</td>
+<td>Interrupt empty-generation ACL clear</td>
+<td>Never resurrect revoked contacts from an older slot once the empty generation was committed. Native tests cover transaction ordering and cleanup failures; actual reboot/slot-selection recovery remains outstanding</td>
+</tr>
+<tr>
+<td>A04</td>
+<td>Fail ACL read-back</td>
+<td>Do not report save success; retry according to service policy</td>
+</tr>
+<tr>
+<td>A05</td>
+<td>Fail inactive-slot remove/open, header/record write, flush, close or verification read during save</td>
+<td>Keep active slot/generation unchanged; report save failure</td>
+</tr>
+<tr>
+<td>I01</td>
+<td>Existing identity file unreadable/corrupt</td>
+<td>Preserve file; do not silently generate a replacement identity</td>
+</tr>
+<tr>
+<td>I02</td>
+<td>First-time identity write interrupted</td>
+<td>Do not activate identity unless write/read-back verification succeeds</td>
+</tr>
+<tr>
+<td>I03</td>
+<td>Existing valid identity</td>
+<td>Reboot retains exactly the same public identity</td>
+</tr>
+</tbody>
+</table>
+<h2 id="saferoomextrafs-mount-matrix">SafeRoomExtraFS mount matrix</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Partition state</th>
+<th>Expected behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F01</td>
+<td>Entire region erased (0xFF)</td>
+<td>First-use format and mount permitted</td>
+</tr>
+<tr>
+<td>F02</td>
+<td>Valid filesystem</td>
+<td>Mount without formatting</td>
+</tr>
+<tr>
+<td>F03</td>
+<td>Nonblank region with invalid filesystem metadata</td>
+<td>Do not format; disable Room and keep Repeater running</td>
+</tr>
+<tr>
+<td>F04</td>
+<td>Read failure during blank-region scan</td>
+<td>Do not format; disable Room and keep Repeater running</td>
+</tr>
+<tr>
+<td>F05</td>
+<td>Power interruption during first-use format</td>
+<td>On next boot, do not assume blank; preserve nonblank region and fail closed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-to-capture">Evidence to capture</h2>
+<p>For every test, retain:
+1. firmware commit SHA and build artifact;
+2. test ID and exact injected operation/byte offset;
+3. serial log from boot through recovery;
+4. journal/ACL slot filenames, sizes and checksums before and after;
+5. whether a client received a Room post ACK;
+6. whether previously committed posts/contacts remain available;
+7. whether ordinary Repeater discovery and forwarding still work.</p>
+<p>A test passes only when observed behavior matches the expected recovery and the Repeater remains operational. A client-visible ACK for a post that is missing after restart is an automatic failure.</p>
+<h2 id="execution-order">Execution order</h2>
+<ol>
+<li>Production-shared ACL whole-file validation now covers header read/format/hash, record validation, payload hash, exact EOF and second-pass fallback. Fake-file tests inject short header and payload reads, malformed headers/records, checksum failures and trailing bytes. Remaining work is testing the concrete platform File adapters and reboot/slot-selection behavior on actual filesystems.</li>
+<li>Extend native coverage around identity persistence and ExtraFS mount decisions; the shared identity verification and erased-region scan primitives are now covered, while concrete filesystem adapter integration remains outstanding.</li>
+<li>Run every automated J/A/I/F case under native CI; include short writes at each byte boundary for fixed-size journal/ACL records and headers.</li>
+<li>Add randomized reset/failure sequences and run them repeatedly.</li>
+<li>Do not perform physical power-interruption testing; it is outside the approved scope. Use software-only fake-storage fault injection for failure paths.</li>
+<li>Only after those pass, perform the three-device interoperability protocol.</li>
+</ol>
+<h2 id="current-known-limitations">Current known limitations</h2>
+<ul>
+<li>The current production code has read-back verification for new appended records and for compacted journal base records.</li>
+<li>The repository now shares journal append, compaction, slot verification, journal generation selection/fallback policy, ACL inactive-slot write, ACL whole-file read validation, ACL migration and ACL clear ordering transaction code between firmware and host tests. Fake storage/file adapters inject operation failures, short reads and short writes. The journal scanner treats an appended-record read error as a slot failure rather than a damaged tail; startup preserves existing invalid/unreadable journal files and disables Room instead of creating an empty replacement. Remaining gaps are concrete LittleFS/ExtraFS adapter behavior, physical reboot persistence, runtime resource high-water and RF/power behavior; physical power-cut testing is explicitly excluded.</li>
+<li>The CI green status verifies compilation and existing unit tests; it does not validate the failure matrix.</li>
+<li>Power-loss atomicity, flash-controller behavior, and LittleFS behavior under real supply collapse remain unverified.</li>
+</ul>
+<h2 id="acl-slot-load-fault-coverage-and-host-benchmark">ACL slot-load fault coverage and host benchmark</h2>
+<p>The production ACL slot reader now uses the shared <code>atomicSlotReadValidatedFile()</code> routine for the initial validation pass, including complete header validation, payload checksum, record semantics and exact EOF. The second-pass load uses the shared <code>atomicSlotReadPayload()</code> routine and discards all staged ACL entries on failure before trying the other validated generation. Fake-file tests inject short header reads, short payload reads at each record boundary, invalid magic/version/count/header hash, malformed records, payload checksum mismatch and trailing bytes. The output header is published only after the complete file validates.</p>
+<p>Legacy migration now checks the legacy file's exact record alignment and capacity before invoking the legacy loader. It migrates only when every expected record was recovered; a truncated, unreadable, or oversized legacy file is retained rather than silently migrating a partial contact list.</p>
+<p>The native ACL benchmark measures the production-shared whole-file validation path at 0, 1, 16 and 32 contacts, with 5,000 iterations per scenario and 136-byte records. The production two-pass validation/load sequence is timed. CI writes <code>[ACL_HOST_BENCH]</code> measurements to the <code>MeshCore-host-benchmarks</code> artifact. These are host-only timings, not flash-filesystem or nRF52 timing, RF throughput, or runtime heap/stack evidence.</p>
+<p>Remaining hardware-only measurements: real LittleFS/ExtraFS read/write behavior, flash wear/power-loss behavior, runtime stack and heap high-water, three-device RF delivery/ACK/latency, peer-loss recovery, Room persistence over actual reboot, and power consumption. These require the physical lab gate and are not simulated by host CI.</p>
+<p>The native Room journal benchmark also measures validated scans at 0, 8 and 32 retained posts (1,000 scans per scenario) and 1,000 verified append transactions. CI writes <code>[ROOM_HOST_BENCH]</code> measurements to the same host benchmark artifact for host microseconds per scan/append and verifies the final 1,000-record journal. These numbers measure the shared journal algorithm against an in-memory fake filesystem; they are comparative host baselines only, not flash latency, flash wear, or nRF52 runtime measurements.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1695 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the open source MeshCore firmware">
+      
+      
+      
+        <link rel="canonical" href="https://meshcore-dev.github.io/meshcore/REMOTE_ADMIN_CONFIGURATION/">
+      
+      
+        <link rel="prev" href="../PREFS_PERSISTENCE/">
+      
+      
+        <link rel="next" href="../RESOURCE_AUDIT/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>SenseCAP P1-Pro Remote Administration & Command Matrix - MeshCore Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../_stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sensecap-p1-pro-remote-administration-command-matrix" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MeshCore Docs" class="md-header__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MeshCore Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MeshCore Docs" class="md-nav__button md-logo" aria-label="MeshCore Docs" data-md-component="logo">
+      
+  <img src="../_assets/meshcore.svg" alt="logo">
+
+    </a>
+    MeshCore Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/meshcore-dev/meshcore/" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    meshcore-dev/meshcore
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PREFS_PERSISTENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repeater NodePrefs persistence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro Remote Administration &amp; Command Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#access-model-dispatch-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access model &amp; dispatch isolation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repeater-command-settings-matrix-mymeshhandlecommand-commoncli-commonradioprefs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeater command &amp; settings matrix (MyMesh::handleCommand + CommonCLI + CommonRadioPrefs)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repeater command &amp; settings matrix (MyMesh::handleCommand + CommonCLI + CommonRadioPrefs)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#identity-credentials-and-acl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity, credentials, and ACL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#radio-profile-rf-tunables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Radio profile &amp; RF tunables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repeater-forwarding-adverts-identity-metadata-and-power" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeater forwarding, adverts, identity metadata, and power
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#room-server-command-settings-matrix-mymeshhandleroomcommand-onroompeerdatarecv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Room Server command &amp; settings matrix (MyMesh::handleRoomCommand + onRoomPeerDataRecv)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Room Server command &amp; settings matrix (MyMesh::handleRoomCommand + onRoomPeerDataRecv)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#room-binary-requests-plain-post-durability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Room binary requests &amp; plain post durability
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#usb-serial-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USB serial configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remaining-lab-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remaining lab validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RESOURCE_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Firmware Resource Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROOM_STORAGE_FAILURE_INJECTION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Room Storage Failure-Injection Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SENSECAP_REPEATER_ROOM_INTEGRATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP Solar Repeater + Room Server Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STOCK_MESHCORE_COMPATIBILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stock MeshCore interoperability contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREE_DEVICE_LAB_PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Device Repeater + Room Server Lab Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../USB_SERIAL_MANAGEMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SenseCAP P1-Pro USB-C management and laboratory diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli_commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../companion_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Companion Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Documentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequently Asked Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiss_modem_protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshCore KISS Modem Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nrf52_power_management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nRF52 Power Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../number_allocations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Number Allocations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packet_format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packet Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../payloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Payload Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qr_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR Codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../radio_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_binary_frames/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats Binary Frame Structures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal_chat_cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal Chat CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#access-model-dispatch-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access model &amp; dispatch isolation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repeater-command-settings-matrix-mymeshhandlecommand-commoncli-commonradioprefs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeater command &amp; settings matrix (MyMesh::handleCommand + CommonCLI + CommonRadioPrefs)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repeater command &amp; settings matrix (MyMesh::handleCommand + CommonCLI + CommonRadioPrefs)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#identity-credentials-and-acl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity, credentials, and ACL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#radio-profile-rf-tunables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Radio profile &amp; RF tunables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repeater-forwarding-adverts-identity-metadata-and-power" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeater forwarding, adverts, identity metadata, and power
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#room-server-command-settings-matrix-mymeshhandleroomcommand-onroompeerdatarecv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Room Server command &amp; settings matrix (MyMesh::handleRoomCommand + onRoomPeerDataRecv)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Room Server command &amp; settings matrix (MyMesh::handleRoomCommand + onRoomPeerDataRecv)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#room-binary-requests-plain-post-durability" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Room binary requests &amp; plain post durability
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#usb-serial-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USB serial configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remaining-lab-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remaining lab validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/meshcore-dev/meshcore/edit/main/docs/REMOTE_ADMIN_CONFIGURATION.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="sensecap-p1-pro-remote-administration-command-matrix">SenseCAP P1-Pro Remote Administration &amp; Command Matrix</h1>
+<p>This document records the complete command and settings surface for the combined SenseCAP P1-Pro Repeater + Room Server firmware (<code>examples/simple_repeater/MyMesh.cpp</code>, <code>src/helpers/CommonCLI.cpp</code>, <code>src/helpers/CommonRadioPrefs.cpp</code>, <code>src/helpers/RemoteAdminCore.h</code>). Remote administration uses the existing MeshCore encrypted administrator channel over LoRa (<code>PAYLOAD_TYPE_TXT_MSG</code> with <code>TXT_TYPE_CLI_DATA</code> / <code>TXT_TYPE_CLI_COMMAND</code>, plus <code>PAYLOAD_TYPE_REQ</code> binary requests); it does not add a BLE service or modify the official companion app.</p>
+<h2 id="access-model-dispatch-isolation">Access model &amp; dispatch isolation</h2>
+<ol>
+<li>Connect the official MeshCore app to a ThinkNode M5 running BLE Companion firmware (<code>ThinkNode_M5_companion_radio_ble</code>).</li>
+<li>Reach the P1-Pro over LoRa using the app's standard remote administration flow.</li>
+<li>Authenticate separately against the <strong>Repeater</strong> identity (<code>_main.id</code>, <code>/s_contacts</code>) and the <strong>Room Server</strong> identity (<code>_room.id</code>, <code>/room_contacts</code>).</li>
+<li>Packet decryption (<code>Mesh::onRecvPacket</code>) authenticates each candidate local identity and dispatches only the matching service (<code>onPeerDataRecv</code> vs. <code>onRoomPeerDataRecv</code>).</li>
+<li>Remote CLI packets with <code>sender_timestamp == 0</code> are rejected (<code>isRemoteCommandTimestampValid</code>), reserving timestamp <code>0</code> exclusively for local USB serial / Ethernet CLI input.</li>
+<li>Room CLI commands (<code>handleRoomCommand</code>) never fall through to Repeater <code>CommonCLI</code>; unsupported Room commands fail closed with <code>Unknown Room command</code>. Both Repeater and Room CLI handlers reflect an optional <code>XX|</code> companion command prefix.</li>
+</ol>
+<p>BLE is only the phone-to-M5 link. P1-Pro administration travels over LoRa.</p>
+<hr />
+<h2 id="repeater-command-settings-matrix-mymeshhandlecommand-commoncli-commonradioprefs">Repeater command &amp; settings matrix (<code>MyMesh::handleCommand</code> + <code>CommonCLI</code> + <code>CommonRadioPrefs</code>)</h2>
+<p>Authenticated remote access requires <code>client-&gt;isAdmin()</code> on <code>/s_contacts</code> and <code>sender_timestamp != 0</code>. Local USB serial (<code>sender_timestamp == 0</code>) bypasses remote-only restrictions.</p>
+<h3 id="identity-credentials-and-acl">Identity, credentials, and ACL</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Remote Admin</th>
+<th>Local USB</th>
+<th>Validation &amp; Persistence</th>
+<th>Secrets in Reply</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>password &lt;new&gt;</code></td>
+<td>Write</td>
+<td>Write</td>
+<td>1–15 printable non-space ASCII (<code>isValidPassword</code>); <code>savePrefsNow()</code>, restores prior password on save failure</td>
+<td>Never</td>
+<td>Changes Repeater admin password only</td>
+</tr>
+<tr>
+<td><code>get guest.password</code></td>
+<td>Read</td>
+<td>Read</td>
+<td>Reports <code>&gt; configured</code> or <code>&gt; not set</code> (<code>credentialState</code>)</td>
+<td>Redacted</td>
+<td>Never reveals Repeater guest password</td>
+</tr>
+<tr>
+<td><code>set guest.password &lt;pw&gt;</code></td>
+<td>Write</td>
+<td>Write</td>
+<td>1–15 printable non-space ASCII; <code>savePrefsNow()</code>, restores prior password on save failure</td>
+<td>Never</td>
+<td>Repeater guest login credential (<code>_prefs.guest_password</code>)</td>
+</tr>
+<tr>
+<td><code>get public.key</code></td>
+<td>Read</td>
+<td>Read</td>
+<td>Hex-encoded Repeater public key</td>
+<td>Public only</td>
+<td>Safe</td>
+</tr>
+<tr>
+<td><code>get prv.key</code></td>
+<td><strong>Rejected</strong></td>
+<td>Read</td>
+<td><code>sender_timestamp == 0</code> required</td>
+<td>Local USB only</td>
+<td>Never exposed over RF</td>
+</tr>
+<tr>
+<td><code>set prv.key &lt;hex&gt;</code></td>
+<td><strong>Rejected</strong></td>
+<td>Write</td>
+<td><code>isLocalConsoleOnlyCommand</code> blocks when <code>sender_timestamp != 0</code>; validates key</td>
+<td>Local USB only</td>
+<td>Preserves Repeater identity remotely</td>
+</tr>
+<tr>
+<td><code>setperm &lt;hex&gt; &lt;perms&gt;</code></td>
+<td>Write</td>
+<td>Write</td>
+<td>Applies permissions to Repeater <code>acl</code> (<code>_fs</code>); deferred ACL save (<code>LAZY_CONTACTS_WRITE_DELAY</code>)</td>
+<td>None</td>
+<td>Separate from Room ACL</td>
+</tr>
+<tr>
+<td><code>get acl</code></td>
+<td><strong>Rejected</strong></td>
+<td>Read</td>
+<td><code>sender_timestamp == 0</code> required; prints to <code>Serial</code></td>
+<td>Local USB only</td>
+<td>Never sent over RF</td>
+</tr>
+</tbody>
+</table>
+<h3 id="radio-profile-rf-tunables">Radio profile &amp; RF tunables</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Remote Admin</th>
+<th>Local USB</th>
+<th>Validation &amp; Persistence</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>get radio</code> / <code>get freq</code></td>
+<td>Read</td>
+<td>Read</td>
+<td>Formats current <code>freq,bw,sf,cr</code> / <code>freq</code></td>
+<td>Safe read-only diagnostic</td>
+</tr>
+<tr>
+<td><code>set radio &lt;f&gt;,&lt;bw&gt;,&lt;sf&gt;,&lt;cr&gt;</code></td>
+<td><strong>Rejected</strong></td>
+<td>Write</td>
+<td>Blocked remotely by <code>isLocalConsoleOnlyCommand</code></td>
+<td>Prevents remote off-frequency lockout; keep <code>910.525,62.5,7,5</code></td>
+</tr>
+<tr>
+<td><code>set freq &lt;f&gt;</code></td>
+<td><strong>Rejected</strong></td>
+<td>Write</td>
+<td>Blocked remotely by <code>isLocalConsoleOnlyCommand</code></td>
+<td>Prevents remote off-frequency lockout</td>
+</tr>
+<tr>
+<td><code>tempradio &lt;f&gt; &lt;bw&gt; &lt;sf&gt; &lt;cr&gt; &lt;m&gt;</code></td>
+<td><strong>Rejected</strong></td>
+<td>Write</td>
+<td>Blocked remotely by <code>isLocalConsoleOnlyCommand</code></td>
+<td>Local temporary RF bench tests only</td>
+</tr>
+<tr>
+<td><code>get/set tx</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Integer TX power dBm; <code>savePrefs()</code></td>
+<td>Standard MeshCore remote RF power control</td>
+</tr>
+<tr>
+<td><code>get/set af</code>, <code>get/set dutycycle</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>af</code> 0–9 (<code>dutycycle</code> 1–100%); <code>savePrefs()</code></td>
+<td>Standard MeshCore airtime budget control</td>
+</tr>
+<tr>
+<td><code>get/set cad</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>on</code> / <code>off</code> (<code>memcmp</code> in <code>CommonRadioPrefs</code>); <code>savePrefs()</code></td>
+<td>Standard CAD toggle</td>
+</tr>
+<tr>
+<td><code>get/set radio.rxgain</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>on</code> / <code>off</code>; applies via <code>radio_driver.setRxBoostedGainMode</code>; <code>savePrefs()</code></td>
+<td>Standard RX boost toggle</td>
+</tr>
+<tr>
+<td><code>get/set int.thresh</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Integer interference threshold; <code>savePrefs()</code></td>
+<td>Standard interference threshold</td>
+</tr>
+<tr>
+<td><code>get/set rxdelay</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Float 0–20; <code>savePrefs()</code></td>
+<td>Standard RX delay base</td>
+</tr>
+<tr>
+<td><code>get/set agc.reset.interval</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Clamped 0–1020 s (4 s steps); <code>savePrefs()</code></td>
+<td>Standard AGC reset</td>
+</tr>
+<tr>
+<td><code>get/set path.hash.mode</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>0, 1, or 2; <code>savePrefs()</code></td>
+<td>Standard path-hash width</td>
+</tr>
+<tr>
+<td><code>get/set multi.acks</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Integer; <code>savePrefs()</code></td>
+<td>Standard extra ACK setting</td>
+</tr>
+<tr>
+<td><code>get/set txdelay</code>, <code>get/set direct.txdelay</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Float 0–2.0; <code>savePrefs()</code></td>
+<td>Standard TX delay factors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="repeater-forwarding-adverts-identity-metadata-and-power">Repeater forwarding, adverts, identity metadata, and power</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Remote Admin</th>
+<th>Local USB</th>
+<th>Validation &amp; Persistence</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>get/set name</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>isValidName</code> character filter; <code>savePrefs()</code></td>
+<td>Node advert name (Room appends <code>Room</code> at advert time)</td>
+</tr>
+<tr>
+<td><code>get/set repeat</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Exact <code>on</code> / <code>off</code> (<code>parseOnOff</code>); <code>savePrefsNow()</code>, restores prior <code>disable_fwd</code> on save failure</td>
+<td>Controls packet forwarding</td>
+</tr>
+<tr>
+<td><code>get/set advert.interval</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Strict uint (<code>parseUint32Strict</code>): <code>0</code> or <code>60–240</code> min; <code>savePrefsNow()</code>, restores prior value on save failure</td>
+<td>Lab minimum 60 min</td>
+</tr>
+<tr>
+<td><code>get/set flood.advert.interval</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Strict uint (<code>parseUint32Strict</code>): <code>0</code> or <code>3–168</code> hr; <code>savePrefsNow()</code>, restores prior value on save failure</td>
+<td>Periodic flood advert</td>
+</tr>
+<tr>
+<td><code>get/set powersaving</code>, <code>powersaving [on\|off]</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td>Exact <code>on</code> / <code>off</code> (<code>parseOnOff</code>); <code>savePrefsNow()</code>, restores prior value on save failure</td>
+<td>Immediate on nRF52</td>
+</tr>
+<tr>
+<td><code>get/set lat</code>, <code>get/set lon</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>atof</code>; <code>savePrefs()</code></td>
+<td>Coordinates</td>
+</tr>
+<tr>
+<td><code>get/set flood.max</code>, <code>.unscoped</code>, <code>.advert</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>0–64</code>; <code>savePrefs()</code></td>
+<td>Hop limits</td>
+</tr>
+<tr>
+<td><code>get/set loop.detect</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>off\|minimal\|moderate\|strict</code>; <code>savePrefs()</code></td>
+<td>Flood loop filter</td>
+</tr>
+<tr>
+<td><code>get/set owner.info</code></td>
+<td>Read / Write</td>
+<td>Read / Write</td>
+<td><code>\|</code> translated to <code>\n</code>; <code>savePrefs()</code></td>
+<td>Owner metadata</td>
+</tr>
+<tr>
+<td><code>get/set allow.read.only</code></td>
+<td><strong>Rejected</strong></td>
+<td><strong>Rejected</strong></td>
+<td>Returns <code>Error : Please set on the Room Server</code> when <code>ROOM_EXTRA_FS</code> is enabled</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>get role</code>, <code>get bootloader.ver</code>, <code>ver</code>, <code>board</code>, <code>power</code>, <code>get pwrmgt.*</code>, <code>get/set adc.multiplier</code></td>
+<td>Read (+<code>adc.multiplier</code> Write)</td>
+<td>Same</td>
+<td>Read-only status except <code>adc.multiplier</code>; <code>savePrefs()</code></td>
+<td>Standard diagnostics</td>
+</tr>
+<tr>
+<td><code>advert</code>, <code>advert.zerohop</code>, <code>discover.neighbors</code>, <code>neighbors</code>, <code>neighbor.remove</code>, <code>clock</code>, <code>clock sync</code>, <code>time</code>, <code>region ...</code>, <code>gps ...</code>, <code>sensor ...</code>, <code>clear stats</code>, <code>log start/stop/erase</code></td>
+<td>Allowed</td>
+<td>Allowed</td>
+<td>Upstream <code>CommonCLI</code> behavior</td>
+<td>Standard Repeater operations</td>
+</tr>
+<tr>
+<td><code>reboot</code>, <code>clkreboot</code>, <code>poweroff</code>, <code>shutdown</code>, <code>start ota</code></td>
+<td>Allowed</td>
+<td>Allowed</td>
+<td>Upstream <code>CommonCLI</code> power/OTA actions</td>
+<td>Use with care over RF</td>
+</tr>
+<tr>
+<td><code>room.post ...</code></td>
+<td><strong>Rejected</strong></td>
+<td>Allowed (local queue)</td>
+<td>Blocked remotely on Repeater identity (<code>Error : Please set on the Room Server</code>)</td>
+<td>Must target Room identity remotely</td>
+</tr>
+<tr>
+<td><code>room.format confirm</code></td>
+<td><strong>Rejected</strong></td>
+<td>Write</td>
+<td><code>sender_timestamp == 0</code> and exact <code>confirm</code> token required; <code>isLocalConsoleOnlyCommand</code> blocks remotely</td>
+<td>Formats <strong>only</strong> <code>RoomExtraFS</code> (<code>0xD4000–0xED000</code>); preserves <code>InternalFS</code> (<code>_main.id</code>, <code>/prefs.json</code>); reboot required</td>
+</tr>
+<tr>
+<td><code>erase</code></td>
+<td><strong>Rejected</strong></td>
+<td>Write</td>
+<td><code>sender_timestamp == 0</code> required</td>
+<td>Formats <code>InternalFS</code> (+ <code>RoomExtraFS</code> if enabled)</td>
+</tr>
+<tr>
+<td><code>log</code>, <code>stats-packets</code>, <code>stats-radio</code>, <code>stats-core</code></td>
+<td><strong>Rejected</strong></td>
+<td>Read</td>
+<td><code>sender_timestamp == 0</code> required</td>
+<td>Local serial telemetry/log dump</td>
+</tr>
+<tr>
+<td><code>diag &lt;on\|off\|level\|filter\|status\|history\|clear&gt;</code></td>
+<td><strong>Rejected</strong></td>
+<td>Read / Write</td>
+<td>Dispatched in <code>main.cpp</code> before <code>handleCommand</code>; never network-dispatched</td>
+<td>USB serial diagnostics only</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="room-server-command-settings-matrix-mymeshhandleroomcommand-onroompeerdatarecv">Room Server command &amp; settings matrix (<code>MyMesh::handleRoomCommand</code> + <code>onRoomPeerDataRecv</code>)</h2>
+<p>Authenticated remote access requires <code>client-&gt;isAdmin()</code> on <code>/room_contacts</code> and <code>sender_timestamp != 0</code>. Non-admin <code>TXT_TYPE_CLI_DATA</code> / <code>TXT_TYPE_CLI_COMMAND</code> packets update <code>last_timestamp</code> and receive no reply and no ACK.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Remote Admin</th>
+<th>Local USB</th>
+<th>Validation &amp; Persistence</th>
+<th>Secrets in Reply</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>password &lt;new&gt;</code></td>
+<td>Write</td>
+<td>Write (if local)</td>
+<td>1–15 printable non-space ASCII (<code>roomPasswordIsValid</code>); <code>saveRoomSettings()</code> (<code>.tmp</code> verify + <code>.bak</code> + final verify), rolls back <code>room_prefs</code> on failure; replies <code>OK</code></td>
+<td>Never</td>
+<td>Changes Room admin password only</td>
+</tr>
+<tr>
+<td><code>set guest.password &lt;pw\|none&gt;</code></td>
+<td>Write</td>
+<td>N/A</td>
+<td><code>none</code> clears; otherwise 1–15 printable non-space ASCII; <code>saveRoomSettings()</code> with rollback; replies <code>OK</code></td>
+<td>Never</td>
+<td>Changes Room guest password only; unset password never matches empty login</td>
+</tr>
+<tr>
+<td><code>get guest.password</code></td>
+<td>Read</td>
+<td>N/A</td>
+<td>Reports <code>&gt; configured</code> or <code>&gt; not set</code> (<code>credentialState</code>)</td>
+<td>Redacted</td>
+<td>Never reveals Room guest password</td>
+</tr>
+<tr>
+<td><code>set allow.read.only on\|off</code></td>
+<td>Write</td>
+<td>N/A</td>
+<td>Exact <code>on</code> / <code>off</code> (<code>parseOnOff</code>); <code>saveRoomSettings()</code> with rollback; replies <code>OK</code></td>
+<td>None</td>
+<td>Controls unauthenticated read-only Room login (<code>PERM_ACL_GUEST</code>)</td>
+</tr>
+<tr>
+<td><code>get allow.read.only</code></td>
+<td>Read</td>
+<td>N/A</td>
+<td>Reports <code>&gt; on</code> or <code>&gt; off</code></td>
+<td>None</td>
+<td></td>
+</tr>
+<tr>
+<td><code>get status</code> / <code>status</code></td>
+<td>Read</td>
+<td>N/A</td>
+<td>Reports Room ready/disabled, settings ready/unavailable, admin/guest <code>configured</code>|<code>not set</code>, read-only <code>on</code>|<code>off</code></td>
+<td>Redacted</td>
+<td>Safe summary</td>
+</tr>
+<tr>
+<td><code>get name</code>, <code>set name &lt;name&gt;</code>, <code>get public.key</code>, <code>get role</code></td>
+<td>Read / Write (<code>name</code>)</td>
+<td>N/A</td>
+<td><code>set name</code> validates <code>isValidNodeName</code>, saves <code>room_prefs.room_name</code> via <code>saveRoomSettings()</code> with rollback, replies <code>OK</code>; <code>get name</code> defaults to <code>&lt;node_name&gt; Room</code> until set</td>
+<td>Public only</td>
+<td>Independent Room advert/display name</td>
+</tr>
+<tr>
+<td><code>get radio</code>, <code>get freq</code>, <code>get tx</code>, <code>get af</code>, <code>get dutycycle</code>, <code>get int.thresh</code>, <code>get cad</code>, <code>get radio.rxgain</code>, <code>get rxdelay</code>, <code>get agc.reset.interval</code>, <code>get path.hash.mode</code>, <code>get multi.acks</code>, <code>get txdelay</code>, <code>get direct.txdelay</code>, <code>get lat</code>, <code>get lon</code>, <code>get owner.info</code>, <code>get advert.interval</code>, <code>get flood.advert.interval</code>, <code>get repeat</code>, <code>get loop.detect</code>, <code>get powersaving</code>, <code>get bootloader.ver</code>, <code>ver</code>, <code>board</code>, <code>power</code>, <code>clock</code></td>
+<td>Read</td>
+<td>N/A</td>
+<td>Read-only queries delegated to <code>CommonCLI</code></td>
+<td>None</td>
+<td>Supports app Remote Management Refresh without mutating Repeater state</td>
+</tr>
+<tr>
+<td><code>advert</code>, <code>advert.zerohop</code></td>
+<td>Op</td>
+<td>N/A</td>
+<td>Sends Room flood / zero-hop advert via <code>sendRoomSelfAdvertisement</code></td>
+<td>None</td>
+<td>Room identity only</td>
+</tr>
+<tr>
+<td><code>clock sync</code>, <code>time &lt;epoch&gt;</code>, <code>reboot</code></td>
+<td>Op</td>
+<td>N/A</td>
+<td>Syncs shared RTC / reboots device</td>
+<td>None</td>
+<td>Authenticated Room Admin only</td>
+</tr>
+<tr>
+<td><code>set lat &lt;v&gt;</code>, <code>set lon &lt;v&gt;</code>, <code>set advert.interval &lt;m&gt;</code>, <code>set flood.advert.interval &lt;h&gt;</code></td>
+<td>Write</td>
+<td>N/A</td>
+<td>Updates shared physical coordinates / advert timers (strict uint32 + rollback on advert intervals)</td>
+<td>None</td>
+<td>Shared device schedule &amp; location</td>
+</tr>
+<tr>
+<td><code>setperm &lt;hex&gt; &lt;perms&gt;</code></td>
+<td>Write</td>
+<td>N/A</td>
+<td>Hex pubkey + strict uint <code>0–255</code> (<code>parseUint32Strict</code>); updates <code>room_acl</code> (<code>room_dirty_contacts_expiry</code>)</td>
+<td>None</td>
+<td>Separate from Repeater ACL</td>
+</tr>
+<tr>
+<td><code>room.post &lt;msg&gt;</code></td>
+<td>Write (Admin)</td>
+<td>Via Repeater CLI</td>
+<td>Word-boundary checked (<code>room.post</code> + space); queued into <code>room_pending_posts</code>, committed &amp; verified in <code>roomLoop()</code></td>
+<td>None</td>
+<td>Non-admin read/write clients post via <code>TXT_TYPE_PLAIN</code></td>
+</tr>
+<tr>
+<td>Repeater-only mutators &amp; controls (<code>set owner.info</code>, <code>set repeat</code>, <code>set flood.max*</code>, <code>set loop.detect</code>, <code>set powersaving</code>, <code>powersaving</code>, <code>set adc.multiplier</code>, <code>set tx</code>, <code>set af</code>, <code>set dutycycle</code>, <code>set cad</code>, <code>set radio.rxgain</code>, <code>set int.thresh</code>, <code>set rxdelay</code>, <code>set agc.reset.interval</code>, <code>set path.hash.mode</code>, <code>set multi.acks</code>, <code>set txdelay</code>, <code>set direct.txdelay</code>, <code>neighbors</code>, <code>discover.neighbors</code>, <code>region</code>, <code>gps</code>, <code>sensor</code>, <code>log start/stop/erase</code>, <code>clear stats</code>, <code>poweroff</code>, <code>shutdown</code>, <code>clkreboot</code>, <code>start ota</code>)</td>
+<td><strong>Rejected</strong></td>
+<td>N/A</td>
+<td>Returns <code>Error: please set on Repeater</code> (<code>RoomCliCommand::RepeaterOnly</code>)</td>
+<td>None</td>
+<td>Must be configured on Repeater identity</td>
+</tr>
+<tr>
+<td>Local-only commands (<code>set radio</code>, <code>set freq</code>, <code>tempradio</code>, <code>set prv.key</code>, <code>get prv.key</code>, <code>get acl</code>, <code>erase</code>, <code>room.format</code>, <code>log</code>, <code>stats-*</code>, <code>diag ...</code>)</td>
+<td><strong>Rejected</strong></td>
+<td>N/A</td>
+<td>Returns <code>Error: command is available only through local USB serial</code> (<code>RoomCliCommand::LocalOnly</code>)</td>
+<td>None</td>
+<td>Local USB serial only</td>
+</tr>
+<tr>
+<td>Any other command</td>
+<td><strong>Rejected</strong></td>
+<td>N/A</td>
+<td>Fails closed with <code>Unknown Room command</code> (<code>RoomCliCommand::Unknown</code>)</td>
+<td>None</td>
+<td>Never falls through to Repeater <code>CommonCLI</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="room-binary-requests-plain-post-durability">Room binary requests &amp; plain post durability</h3>
+<ul>
+<li><code>PAYLOAD_TYPE_REQ</code> (<code>handleRoomRequest</code>): <code>0x01</code> stats, <code>0x03</code> telemetry (external sensor mask zeroed for <code>PERM_ACL_GUEST</code>), <code>0x05</code> admin-only access list (<code>sender-&gt;isAdmin()</code>), <code>0x02</code> direct keep-alive/sync (<code>sync_since</code> update).</li>
+<li><code>TXT_TYPE_PLAIN</code> posts (<code>onRoomPeerDataRecv</code> + <code>processRoomPostQueue</code>): non-guest posts (including equal-timestamp retries) enter <code>room_pending_posts</code>; <code>processRoomPostQueue()</code> commits to the two-slot Room journal and verifies readback before updating <code>client-&gt;last_timestamp</code> and sending an ACK. Equal-timestamp retries are acknowledged only if a matching committed post exists in retained Room history (<code>committed_match &gt; 0</code>), preventing false ACKs if a timestamp was previously used by login or CLI.</li>
+</ul>
+<h2 id="usb-serial-configuration">USB serial configuration</h2>
+<p>The custom interactive USB configuration menu was removed. USB serial configuration follows the upstream MeshCore CLI behavior; USB-only <code>diag</code> commands remain separate and are never remotely dispatched.</p>
+<h2 id="remaining-lab-validation">Remaining lab validation</h2>
+<ul>
+<li>Pure native tests (<code>test_remote_admin_core</code>) verify <code>parseOnOff</code>, <code>parseUint32Strict</code>, <code>isValidPassword</code>, <code>isRemoteCommandTimestampValid</code>, <code>isLocalConsoleOnlyCommand</code>, <code>stripCompanionPrefix</code>, <code>classifyRoomCliCommand</code> isolation, and <code>credentialState</code> redaction.</li>
+<li>Over-the-air official MeshCore app navigation, dual-identity remote admin routing, and on-device save-failure recovery still require operator lab confirmation.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
