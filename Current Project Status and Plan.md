@@ -52,9 +52,11 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. Collect firmware artifacts from the three one-shot all-device `main` runs (`Build Repeater Firmwares #2`, `Build Companion Firmwares #2`, `Build Room Server Firmwares #2`) once they complete for extended community testing.
-2. Monitor extended testing feedback and track any follow-up fixes on new branches against `BenBeg/MeshCore:main`.
-3. If submitting changes to the upstream MeshCore repository later, prepare a dedicated clean branch containing only upstream-scoped code/test changes (without fork-specific status/lab files).
+1. **Phase 2 (current branch `feature/all-devices-repeater-room`, PR #2):**
+   - Generalize combined Repeater + Room Server support in `examples/simple_repeater` across all supported MCU families (`nRF52840` via `SafeRoomExtraFS`, and `ESP32` / `RP2040` / `STM32` via non-colliding `/room_*` storage on the board filesystem).
+   - Enable the combined Repeater + Room service across all compatible `_repeater` targets in `platformio.ini` / `variants/*/platformio.ini`.
+   - Verify all native/Python unit tests and full CI cross-platform builds (`Build Repeater Firmwares`), then publish a release once all builds and tests pass.
+2. Collect firmware artifacts from the `main` baseline runs (`Build Repeater Firmwares #2`, `Build Companion Firmwares #2`, `Build Room Server Firmwares #2`) for community reference.
 
 ## Key project documents
 
