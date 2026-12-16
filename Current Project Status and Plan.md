@@ -2,14 +2,20 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `main` (merged from `feature/sensecap-repeater-room`)
-PR: [#1 — merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
+Branch: `main` (Phase 2 merged via PR #2)
+PR #1: [merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
+PR #2: [all-device Repeater + Room Server](https://github.com/BenBeg/MeshCore/pull/2)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
 ## Current checkpoint
 
-- **PR #1 merged into `BenBeg/MeshCore:main`:** Merge commit `be4a7047a9b25f961a6066e09f916c1d88e5ecae` completed after resolving the `.github/workflows/pr-build-check.yml` conflict with `origin/main` (`7097cdb9`). [PR Build Check #473](https://github.com/BenBeg/MeshCore/actions/runs/49736061545) passed on `main`.
+- **Phase 2 (`feature/all-devices-repeater-room`, commit `8924ca38`) — Cross-platform Repeater + Room Server verified:**
+  - Generalized `examples/simple_repeater/main.cpp` and `MyMesh.cpp` to support `ROOM_EXTRA_FS=1` on `nRF52840` (`SafeRoomExtraFS`, `0xD4000–0xED000`) and on `ESP32`, `RP2040`, and `STM32` (non-colliding `/room_*` files on the board filesystem with safe `formatSharedRoomFiles()` for `room.format confirm`).
+  - Enabled `ROOM_EXTRA_FS=1` across 155 repeater environments (`87` variant files, including `nrf52840_s140_v6_extrafs.ld` / `v7_extrafs.ld` for nRF52840 boards).
+  - **[PR Build Check #482](https://github.com/BenBeg/MeshCore/actions/runs/49789678189):** **21/21 jobs passed** (all native/Python unit tests + `ESP32`, `ESP32-C6`, `RP2040`, `STM32`, and `nRF52840` matrix builds).
+  - **[Build Repeater Firmwares #4](https://github.com/BenBeg/MeshCore/actions/runs/49789681761):** **100/100 jobs passed** (`99/99` Repeater device targets + matrix generator, **0 failures**).
+- **Published SenseCAP P1-Pro Release:** [sensecap-p1-pro-repeater-room-v1.18.0](https://github.com/BenBeg/MeshCore/releases/tag/sensecap-p1-pro-repeater-room-v1.18.0) on `main`.
 - **Test audit verified:** All active tests in [PR Build Check #470](https://github.com/BenBeg/MeshCore/actions/runs/49734170062) (`0ec24f66`) are genuine and passing (`test_stack_usage_report.py` **2/2**, `native` **150/150**, `native_crypto` **16/16**, `native_kiss_modem` **8/8**; only upstream `test_companion_node_prefs` is `#if 0` disabled upstream).
 - **One-shot all-device firmware builds dispatched on `main` (for extended testing):**
   - [Build Repeater Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736066671)
@@ -52,11 +58,8 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. **Phase 2 (current branch `feature/all-devices-repeater-room`, PR #2):**
-   - Generalize combined Repeater + Room Server support in `examples/simple_repeater` across all supported MCU families (`nRF52840` via `SafeRoomExtraFS`, and `ESP32` / `RP2040` / `STM32` via non-colliding `/room_*` storage on the board filesystem).
-   - Enable the combined Repeater + Room service across all compatible `_repeater` targets in `platformio.ini` / `variants/*/platformio.ini`.
-   - Verify all native/Python unit tests and full CI cross-platform builds (`Build Repeater Firmwares`), then publish a release once all builds and tests pass.
-2. Collect firmware artifacts from the `main` baseline runs (`Build Repeater Firmwares #2`, `Build Companion Firmwares #2`, `Build Room Server Firmwares #2`) for community reference.
+1. Merge PR #2 into `BenBeg/MeshCore:main` and tag `repeater-v1.18.0-room-all-devices` so `Build Repeater Firmwares` generates the multi-device GitHub Release with all 99 Repeater firmware packages attached.
+2. Monitor extended community testing feedback across `nRF52840`, `ESP32`, `RP2040`, and `STM32` targets.
 
 ## Key project documents
 
