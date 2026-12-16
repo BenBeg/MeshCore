@@ -524,3 +524,19 @@ The run #404 host artifact reports Room journal scans at 1.014 µs (0 retained p
 CI fetches full source history and sets `SOURCE_DATE_EPOCH` from the latest firmware-source commit, preventing wall-clock `__DATE__`/`__TIME__` strings from changing firmware hashes on documentation-only commits. This was empirically confirmed by documentation-only run [#405](https://github.com/BenBeg/MeshCore/actions/runs/49047989299): stock P1-Pro, combined P1-Pro, Room-only, resource-audit, vanilla M5, branch-standard M5 and diagnostic M5 BIN payload hashes matched run #404 exactly; the combined UF2 hash also matched. Build metadata can still differ because it records the documentation commit SHA.
 
 No P1-Pro or M5 hardware has been flashed. No RF, power, thermal, field-range or runtime stack/heap test has been performed.
+
+
+## Exact-head resource and stack audit — run #460 (2026-12-16)
+
+Source commit: `f01eecd1883d122747901595f7f01d4c2e81a2bb` (source code `94ef6a54`). [PR Build Check #460](https://github.com/BenBeg/MeshCore/actions/runs/49709057964) passed **21/21 jobs**. Downloaded and verified artifacts: [sensecap-fork-resource-reports](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16957904371), [sensecap-stock-repeater-resource-report](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16959271539), and [MeshCore-host-benchmarks](https://github.com/BenBeg/MeshCore/actions/runs/49709057964/artifacts/16957763589).
+
+| Image | BIN | `.text` + `.ARM.exidx` | `.data` | `.bss` | reserved `.heap` |
+|---|---:|---:|---:|---:|---:|
+| Stock P1-Pro Repeater (`75b04ef0`) | 365,396 B | 363,536 B | 1,860 B | 33,016 B | 200,644 B |
+| Room-only (`SenseCap_Solar_room_server`) | 362,868 B | 361,024 B | 1,844 B | 36,752 B | 196,924 B |
+| Combined Repeater + Room (`SenseCap_Solar_repeater`) | 397,816 B | 395,952 B | 1,864 B | 46,668 B | 186,988 B |
+| Combined resource-audit diagnostic | 401,256 B | 399,392 B | 1,864 B | 47,300 B | 186,356 B |
+
+- Combined production adds **32,420 B** BIN (+8.87%) and **13,656 B** static `.data + .bss` (`48,532` vs. `34,876 B`), leaving **310,792 B** BIN headroom against the `708,608 B` application flash region.
+- Top project-owned static `.su` frames (`project-stack-usage-top.txt`): `CommonCLI::loadPrefs` (712 B), `ClientACL::saveAtomic` (592 B), `ClientACL::loadAtomic` (528 B), `Mesh::onRecvPacket` (520 B), `setup` (448 B), `MyMesh::compactRoomPosts` (440 B), `MyMesh::saveRoomSettings` (440 B), `MyMesh::verifyRoomPostFile` (432 B), `MyMesh::handleRequest` (424 B), Room peer lambda (416 B).
+- Host benchmarks (`meshcore-host-benchmarks.txt`, fake in-memory storage): Room journal scans `0.885542 / 10.9918 / 41.2253 µs` (0 / 8 / 32 posts, 1,000 iterations), verified append `3.16492 µs` (1,000 records), ACL validation `0.104123 / 0.57117 / 7.46741 / 13.7801 µs` single-pass (`0.208245 / 1.14234 / 14.9348 / 27.5602 µs` two-pass) at 0 / 1 / 16 / 32 contacts (5,000 iterations). Runtime heap fragmentation, task stack high-water, queue peaks, RF latency, and sleep current remain unmeasured pending authorized physical bench testing.
