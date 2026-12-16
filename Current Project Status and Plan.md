@@ -2,15 +2,21 @@
 
 Updated: 2026-12-16 (America/Toronto)
 Repository: [BenBeg/MeshCore](https://github.com/BenBeg/MeshCore)
-Branch: `feature/sensecap-repeater-room`
-PR: [#1 — keep open and draft](https://github.com/BenBeg/MeshCore/pull/1)
+Branch: `main` (merged from `feature/sensecap-repeater-room`)
+PR: [#1 — merged into `BenBeg/MeshCore:main`](https://github.com/BenBeg/MeshCore/pull/1) (`be4a7047a9b25f961a6066e09f916c1d88e5ecae`)
 
 > **Resume from this page.** This is the current source of truth for project status and next actions. Verify the live branch and Actions status before relying on any recorded head.
 
 ## Current checkpoint
 
+- **PR #1 merged into `BenBeg/MeshCore:main`:** Merge commit `be4a7047a9b25f961a6066e09f916c1d88e5ecae` completed after resolving the `.github/workflows/pr-build-check.yml` conflict with `origin/main` (`7097cdb9`). [PR Build Check #473](https://github.com/BenBeg/MeshCore/actions/runs/49736061545) passed on `main`.
+- **Test audit verified:** All active tests in [PR Build Check #470](https://github.com/BenBeg/MeshCore/actions/runs/49734170062) (`0ec24f66`) are genuine and passing (`test_stack_usage_report.py` **2/2**, `native` **150/150**, `native_crypto` **16/16**, `native_kiss_modem` **8/8**; only upstream `test_companion_node_prefs` is `#if 0` disabled upstream).
+- **One-shot all-device firmware builds dispatched on `main` (for extended testing):**
+  - [Build Repeater Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736066671)
+  - [Build Companion Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736069698)
+  - [Build Room Server Firmwares #2](https://github.com/BenBeg/MeshCore/actions/runs/49736072052)
 - **Physical three-device lab validation passed** on SenseCAP P1-Pro (`BP1` / `BP1 Room`, Repeater identity `016154DF714F5C915BE947FBE3C679473E28CD78A4D9115AC80FA678CF2101D4`) paired with two ThinkNode M5 units running unmodified `ThinkNode_M5_companion_radio_ble` and the official MeshCore Android app on **910.525 MHz, 62.5 kHz, SF7, CR5**.
-- **Latest verified CI & flashed firmware:** [PR Build Check #469](https://github.com/BenBeg/MeshCore/actions/runs/49731877097) passed **21/21 jobs** on commit `06029b88360003094b5ad09f08074ef4c4758e5f` (artifacts downloaded to `C:\Dev\artifacts\ci-49731877097\`).
+- **Latest flashed & lab-verified firmware:** [PR Build Check #469](https://github.com/BenBeg/MeshCore/actions/runs/49731877097) passed **21/21 jobs** on commit `06029b88360003094b5ad09f08074ef4c4758e5f` (artifacts downloaded to `C:\Dev\artifacts\ci-49731877097\`).
 - **Key fixes validated during physical lab testing:**
   - `c37a0d27`: Added local-USB-only `room.format confirm` to initialize `RoomExtraFS` (`0xD4000–0xED000`) on devices previously running Meshtastic/stock Repeater while preserving `InternalFS` (`_main.id`, `/prefs.json`, `/s_contacts`).
   - `9bc7f1d5`: Fixed `roomStorageWindowOpen` RX check (`_radio->isInRecvMode() && !_radio->isReceiving()`) so queued Room posts commit cleanly (`room_ok:1 room_fail:0 storage_fail:0`) and documented the `room.format confirm` upgrade step.
@@ -19,7 +25,6 @@ PR: [#1 — keep open and draft](https://github.com/BenBeg/MeshCore/pull/1)
   - `7da846ea`: Added `/clock_floor` monotonic RTC persistence across `reboot` (cleared by `clkreboot`), verified on `COM14` (`05:47 - 16/12/2026 UTC` preserved across `reboot`).
   - `06029b88`: Decoupled Room `advert.interval` (`adv_int`) and `flood.advert.interval` (`flood_adv_int`) into `RoomServerPrefs` with dedicated `updateRoomAdvertTimer()` / `updateRoomFloodAdvertTimer()` schedules.
 - **Post-test device state:** Repeater (`BP1`) defaults restored over USB (`COM14`: `set advert.interval 0`, `set flood.advert.interval 47`).
-- **PR #1** remains open and draft awaiting final documentation/review sign-off.
 
 ## Mission and operating boundaries
 
@@ -47,9 +52,9 @@ Run `#469` ([Actions summary](https://github.com/BenBeg/MeshCore/actions/runs/49
 
 ## Plan / next actions
 
-1. Run a final documentation-only CI check (or verify PR #1 branch status) after updating project docs.
-2. Perform final PR review on `BenBeg/MeshCore#1` (`feature/sensecap-repeater-room`).
-3. Mark PR #1 ready for review and merge **only upon explicit user approval**.
+1. Collect firmware artifacts from the three one-shot all-device `main` runs (`Build Repeater Firmwares #2`, `Build Companion Firmwares #2`, `Build Room Server Firmwares #2`) once they complete for extended community testing.
+2. Monitor extended testing feedback and track any follow-up fixes on new branches against `BenBeg/MeshCore:main`.
+3. If submitting changes to the upstream MeshCore repository later, prepare a dedicated clean branch containing only upstream-scoped code/test changes (without fork-specific status/lab files).
 
 ## Key project documents
 
