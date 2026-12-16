@@ -1091,6 +1091,8 @@ bool MyMesh::loadRoomSettings() {
   StrHelper::strncpy(room_prefs.admin_password, _prefs.password, sizeof(room_prefs.admin_password));
   StrHelper::strncpy(room_prefs.guest_password, _prefs.guest_password, sizeof(room_prefs.guest_password));
   room_prefs.allow_read_only = _prefs.allow_read_only ? 1 : 0;
+  room_prefs.advert_interval = _prefs.advert_interval;
+  room_prefs.flood_advert_interval = _prefs.flood_advert_interval;
   return saveRoomSettings();
 }
 
@@ -1133,7 +1135,9 @@ bool MyMesh::saveRoomSettings() {
       memcmp(verified.room_name, room_prefs.room_name, sizeof(room_prefs.room_name)) != 0 ||
       memcmp(verified.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) != 0 ||
       memcmp(verified.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) != 0 ||
-      verified.allow_read_only != room_prefs.allow_read_only) {
+      verified.allow_read_only != room_prefs.allow_read_only ||
+      verified.advert_interval != room_prefs.advert_interval ||
+      verified.flood_advert_interval != room_prefs.flood_advert_interval) {
     _room_fs->remove(temp_path);
     return false;
   }
@@ -1167,7 +1171,9 @@ bool MyMesh::saveRoomSettings() {
       memcmp(final_check.room_name, room_prefs.room_name, sizeof(room_prefs.room_name)) == 0 &&
       memcmp(final_check.admin_password, room_prefs.admin_password, sizeof(room_prefs.admin_password)) == 0 &&
       memcmp(final_check.guest_password, room_prefs.guest_password, sizeof(room_prefs.guest_password)) == 0 &&
-      final_check.allow_read_only == room_prefs.allow_read_only;
+      final_check.allow_read_only == room_prefs.allow_read_only &&
+      final_check.advert_interval == room_prefs.advert_interval &&
+      final_check.flood_advert_interval == room_prefs.flood_advert_interval;
   if (!final_ok) {
     _room_fs->remove(path);
     if (had_previous) _room_fs->rename(backup_path, path);
@@ -1524,6 +1530,50 @@ void MyMesh::handleRoomCommand(uint32_t timestamp, char* command, char* reply) {
       sendRoomSelfAdvertisement(1500, false);
       strcpy(reply, "OK - zerohop advert sent");
       return;
+    case RoomCliCommand::GetAdvertInterval:
+      sprintf(reply, "> %d", ((uint32_t)room_prefs.advert_interval) * 2);
+      return;
+    case RoomCliCommand::SetAdvertInterval: {
+      uint32_t mins = 0;
+      if (!meshcore::remote_admin::parseUint32Strict(command + 20, mins) ||
+          (mins > 0 && mins < 60) || mins > 240) {
+        strcpy(reply, "Error: interval range is 60-240 minutes");
+        return;
+      }
+      RoomServerPrefs previous;
+      previous.copyValuesFrom(room_prefs);
+      room_prefs.advert_interval = (uint8_t)(mins / 2);
+      if (saveRoomSettings()) {
+        updateRoomAdvertTimer();
+        strcpy(reply, "OK");
+      } else {
+        room_prefs.copyValuesFrom(previous);
+        strcpy(reply, "ERR Room settings save failed; previous values retained");
+      }
+      return;
+    }
+    case RoomCliCommand::GetFloodAdvertInterval:
+      sprintf(reply, "> %d", (uint32_t)room_prefs.flood_advert_interval);
+      return;
+    case RoomCliCommand::SetFloodAdvertInterval: {
+      uint32_t hours = 0;
+      if (!meshcore::remote_admin::parseUint32Strict(command + 26, hours) ||
+          (hours > 0 && hours < 3) || hours > 168) {
+        strcpy(reply, "Error: interval range is 3-168 hours");
+        return;
+      }
+      RoomServerPrefs previous;
+      previous.copyValuesFrom(room_prefs);
+      room_prefs.flood_advert_interval = (uint8_t)hours;
+      if (saveRoomSettings()) {
+        updateRoomFloodAdvertTimer();
+        strcpy(reply, "OK");
+      } else {
+        room_prefs.copyValuesFrom(previous);
+        strcpy(reply, "ERR Room settings save failed; previous values retained");
+      }
+      return;
+    }
     case RoomCliCommand::SafeCommonReadOrOp:
       if (memcmp(command, "reboot", 6) == 0) {
         persistClockFloor(getRTCClock()->getCurrentTime(), true);
@@ -2390,6 +2440,8 @@ void MyMesh::begin(FILESYSTEM *fs, FILESYSTEM *room_fs) {
 
   updateAdvertTimer();
   updateFloodAdvertTimer();
+  updateRoomAdvertTimer();
+  updateRoomFloodAdvertTimer();
 
   board.setAdcMultiplier(_prefs.adc_multiplier);
 
@@ -2487,31 +2539,38 @@ void MyMesh::updateAdvertTimer() {
   const uint8_t advert_interval_minutes = (uint8_t)(_prefs.advert_interval * 2);
   if (advert_interval_minutes > 0) {
     next_local_advert = futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000);
-#if defined(ROOM_EXTRA_FS)
-    room_next_local_advert = room_service_enabled
-      ? futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000) : 0;
-#else
-    room_next_local_advert = 0;
-#endif
   } else {
     next_local_advert = 0;
-    room_next_local_advert = 0;
   }
 }
 
 void MyMesh::updateFloodAdvertTimer() {
   if (_prefs.flood_advert_interval > 0) {
     next_flood_advert = futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000);
-#if defined(ROOM_EXTRA_FS)
-    room_next_flood_advert = room_service_enabled
-      ? futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000) : 0;
-#else
-    room_next_flood_advert = 0;
-#endif
   } else {
     next_flood_advert = 0;
-    room_next_flood_advert = 0;
   }
+}
+
+void MyMesh::updateRoomAdvertTimer() {
+#if defined(ROOM_EXTRA_FS)
+  const uint8_t advert_interval_minutes = (uint8_t)(room_prefs.advert_interval * 2);
+  if (room_service_enabled && advert_interval_minutes > 0) {
+    room_next_local_advert = futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000);
+    return;
+  }
+#endif
+  room_next_local_advert = 0;
+}
+
+void MyMesh::updateRoomFloodAdvertTimer() {
+#if defined(ROOM_EXTRA_FS)
+  if (room_service_enabled && room_prefs.flood_advert_interval > 0) {
+    room_next_flood_advert = futureMillis(((uint32_t)room_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000);
+    return;
+  }
+#endif
+  room_next_flood_advert = 0;
 }
 
 void MyMesh::dumpLogFile() {
@@ -2938,17 +2997,12 @@ void MyMesh::loop() {
   if (room_service_enabled && room_next_flood_advert && millisHasNowPassed(room_next_flood_advert)) {
     mesh::Packet* pkt = createRoomAdvert();
     if (pkt) sendRoomFloodScoped(default_scope, pkt, 0, _prefs.path_hash_mode + 1);
-    room_next_flood_advert = _prefs.flood_advert_interval > 0
-      ? futureMillis(((uint32_t)_prefs.flood_advert_interval) * 60 * 60 * 1000 + 60000) : 0;
-    const uint8_t advert_interval_minutes = ((uint8_t)(_prefs.advert_interval * 2));
-    room_next_local_advert = advert_interval_minutes > 0
-      ? futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000) : 0;
+    updateRoomFloodAdvertTimer();
+    updateRoomAdvertTimer();
   } else if (room_next_local_advert && millisHasNowPassed(room_next_local_advert)) {
     mesh::Packet* pkt = createRoomAdvert();
     if (pkt) sendRoomZeroHopPriority(pkt, 0, ROOM_TX_PRIORITY);
-    const uint8_t advert_interval_minutes = ((uint8_t)(_prefs.advert_interval * 2));
-    room_next_local_advert = advert_interval_minutes > 0
-      ? futureMillis(((uint32_t)advert_interval_minutes) * 60 * 1000 + 30000) : 0;
+    updateRoomAdvertTimer();
   }
 #endif
 

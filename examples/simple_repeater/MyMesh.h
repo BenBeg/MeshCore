@@ -99,6 +99,8 @@ public:
   char admin_password[16];
   char guest_password[16];
   uint8_t allow_read_only;
+  uint8_t advert_interval;
+  uint8_t flood_advert_interval;
 
 protected:
   void structure() override {
@@ -106,10 +108,16 @@ protected:
     def("admin", admin_password, sizeof(admin_password));
     def("guest", guest_password, sizeof(guest_password));
     def("read_only", allow_read_only);
+    def("adv_int", advert_interval);
+    def("flood_adv_int", flood_advert_interval);
   }
 
 public:
-  RoomServerPrefs() : ConfigSerializer(), allow_read_only(0) {
+  RoomServerPrefs()
+      : ConfigSerializer(),
+        allow_read_only(0),
+        advert_interval(0),
+        flood_advert_interval(47) {
     memset(room_name, 0, sizeof(room_name));
     memset(admin_password, 0, sizeof(admin_password));
     memset(guest_password, 0, sizeof(guest_password));
@@ -119,7 +127,9 @@ public:
            admin_password[0] != 0 &&
            memchr(admin_password, 0, sizeof(admin_password)) != NULL &&
            memchr(guest_password, 0, sizeof(guest_password)) != NULL &&
-           allow_read_only <= 1;
+           allow_read_only <= 1 &&
+           advert_interval <= 120 &&
+           flood_advert_interval <= 168;
   }
   void markChanged() { markDirty(); }
   void copyValuesFrom(const RoomServerPrefs& src) {
@@ -127,6 +137,8 @@ public:
     memcpy(admin_password, src.admin_password, sizeof(admin_password));
     memcpy(guest_password, src.guest_password, sizeof(guest_password));
     allow_read_only = src.allow_read_only;
+    advert_interval = src.advert_interval;
+    flood_advert_interval = src.flood_advert_interval;
     clearDirty();
   }
 };
@@ -230,6 +242,8 @@ class MyMesh : public mesh::Mesh, public CommonCLICallbacks {
   void onRoomPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_idx, const uint8_t* secret, uint8_t* data, size_t len);
   bool onRoomPeerPathRecv(mesh::Packet* packet, int sender_idx, const uint8_t* secret, uint8_t* path, uint8_t path_len, uint8_t extra_type, uint8_t* extra, uint8_t extra_len);
   void roomLoop();
+  void updateRoomAdvertTimer();
+  void updateRoomFloodAdvertTimer();
   void restoreClockFloor();
   void persistClockFloor(uint32_t epoch, bool force = false);
   void clearClockFloor();

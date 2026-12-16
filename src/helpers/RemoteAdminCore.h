@@ -23,6 +23,10 @@ enum class RoomCliCommand : uint8_t {
   SetName,
   Advert,
   AdvertZeroHop,
+  GetAdvertInterval,
+  SetAdvertInterval,
+  GetFloodAdvertInterval,
+  SetFloodAdvertInterval,
   SafeCommonReadOrOp,
   RepeaterOnly,
   LocalOnly
@@ -135,6 +139,10 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
   if (strncmp(command, "set name ", 9) == 0) return RoomCliCommand::SetName;
   if (strcmp(command, "advert") == 0) return RoomCliCommand::Advert;
   if (strcmp(command, "advert.zerohop") == 0) return RoomCliCommand::AdvertZeroHop;
+  if (strcmp(command, "get advert.interval") == 0) return RoomCliCommand::GetAdvertInterval;
+  if (strncmp(command, "set advert.interval ", 20) == 0) return RoomCliCommand::SetAdvertInterval;
+  if (strcmp(command, "get flood.advert.interval") == 0) return RoomCliCommand::GetFloodAdvertInterval;
+  if (strncmp(command, "set flood.advert.interval ", 26) == 0) return RoomCliCommand::SetFloodAdvertInterval;
 
   static const char* const safe_exact[] = {
     "ver", "board", "power", "clock", "clock sync", "reboot",
@@ -142,8 +150,8 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
     "get int.thresh", "get cad", "get radio.rxgain", "get rxdelay",
     "get agc.reset.interval", "get path.hash.mode", "get multi.acks",
     "get txdelay", "get direct.txdelay",
-    "get lat", "get lon", "get owner.info", "get advert.interval",
-    "get flood.advert.interval", "get repeat", "get loop.detect",
+    "get lat", "get lon", "get owner.info",
+    "get repeat", "get loop.detect",
     "get powersaving", "get bootloader.ver",
     "get flood.max", "get flood.max.unscoped", "get flood.max.advert",
     "get adc.multiplier", "get pwrmgt.support", "get pwrmgt.source",
@@ -153,8 +161,7 @@ inline RoomCliCommand classifyRoomCliCommand(const char* command) {
     if (strcmp(command, safe_exact[i]) == 0) return RoomCliCommand::SafeCommonReadOrOp;
   }
   static const char* const safe_prefixes[] = {
-    "clock sync ", "time ", "set lat ", "set lon ",
-    "set advert.interval ", "set flood.advert.interval "
+    "clock sync ", "time ", "set lat ", "set lon "
   };
   for (size_t i = 0; i < sizeof(safe_prefixes) / sizeof(safe_prefixes[0]); ++i) {
     if (strncmp(command, safe_prefixes[i], strlen(safe_prefixes[i])) == 0) {

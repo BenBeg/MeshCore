@@ -103,8 +103,10 @@ TEST(RemoteAdminCore, RoomCommandSurfaceIsolatesRepeaterCommands) {
   EXPECT_EQ(classifyRoomCliCommand("time 1765840000"), RoomCliCommand::SafeCommonReadOrOp);
   EXPECT_EQ(classifyRoomCliCommand("set lat 45.5"), RoomCliCommand::SafeCommonReadOrOp);
   EXPECT_EQ(classifyRoomCliCommand("set lon -73.5"), RoomCliCommand::SafeCommonReadOrOp);
-  EXPECT_EQ(classifyRoomCliCommand("set advert.interval 60"), RoomCliCommand::SafeCommonReadOrOp);
-  EXPECT_EQ(classifyRoomCliCommand("set flood.advert.interval 24"), RoomCliCommand::SafeCommonReadOrOp);
+  EXPECT_EQ(classifyRoomCliCommand("get advert.interval"), RoomCliCommand::GetAdvertInterval);
+  EXPECT_EQ(classifyRoomCliCommand("set advert.interval 60"), RoomCliCommand::SetAdvertInterval);
+  EXPECT_EQ(classifyRoomCliCommand("get flood.advert.interval"), RoomCliCommand::GetFloodAdvertInterval);
+  EXPECT_EQ(classifyRoomCliCommand("set flood.advert.interval 24"), RoomCliCommand::SetFloodAdvertInterval);
   EXPECT_EQ(classifyRoomCliCommand("reboot"), RoomCliCommand::SafeCommonReadOrOp);
 
   // Repeater-only mutators/commands must return RepeaterOnly ("Error: please set on Repeater").
