@@ -421,6 +421,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#multi-device-platform-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-device platform support
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stock-meshcore-compatibility-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1080,6 +1091,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#multi-device-platform-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-device platform support
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stock-meshcore-compatibility-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1299,8 +1321,36 @@
 
 <h1 id="sensecap-solar-repeater-room-server-integration">SenseCAP Solar Repeater + Room Server Integration</h1>
 <blockquote>
-<p><strong>Current status &amp; CI checkpoint:</strong> see <a href="../Current%20Project%20Status%20and%20Plan.md">Current Project Status and Plan.md</a> for the live branch head, PR #1 status, and latest CI run summary. Hardware flashing and physical RF testing remain separate operator-run gates.</p>
+<p><strong>Current status &amp; CI checkpoint:</strong> see <a href="../Current%20Project%20Status%20and%20Plan.md">Current Project Status and Plan.md</a> for the live branch head, PR status, and latest CI run summary. Hardware RF testing is completed on SenseCAP P1-Pro and ready for extended community testing on other boards.</p>
 </blockquote>
+<h3 id="multi-device-platform-support">Multi-device platform support</h3>
+<table>
+<thead>
+<tr>
+<th>MCU Family</th>
+<th>Room Storage</th>
+<th>Shared Repeater FS?</th>
+<th><code>room.format confirm</code> Effect</th>
+<th>Verification Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>nRF52840</strong> (<code>SenseCap_Solar_repeater</code>, S140 v6/v7 boards)</td>
+<td>Dedicated <code>SafeRoomExtraFS</code> (<code>0xD4000–0xED000</code>)</td>
+<td>No (isolated 100 KiB LFS region)</td>
+<td>Formats <code>0xD4000–0xED000</code> only; leaves <code>InternalFS</code> (<code>_main.id</code>, <code>/prefs.json</code>, <code>/s_contacts</code>) untouched</td>
+<td>SenseCAP P1-Pro 3-device RF lab validated; other nRF52840 targets CI-compiled and ready for community hardware testing</td>
+</tr>
+<tr>
+<td><strong>ESP32 / S3 / C3 / C6 / RP2040 / STM32</strong></td>
+<td>Non-colliding <code>/room_*</code> files on <code>SPIFFS</code> / <code>LittleFS</code> / <code>InternalFS</code></td>
+<td>Yes</td>
+<td>Removes only the 8 Room files (<code>/room_prefs.*</code>, <code>/room_contacts*</code>, <code>/room_posts.*</code>); leaves Repeater identity, prefs, contacts, and regions untouched</td>
+<td>CI-compiled and unit-tested (<code>clearSharedRoomFiles</code>); ready for community hardware testing</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Bench protocol:</strong> see <a href="../THREE_DEVICE_LAB_PROTOCOL/">Three-Device Lab Protocol</a> for the complete stock-versus-combined test plan using one SenseCAP P1-Pro and two vanilla MeshCore ThinkNode M5 clients, including setup, logs, expected behavior and pass/fail scorecard.</p>
 <p>Target branch: <code>feature/sensecap-repeater-room</code>
 Target PlatformIO environment: <code>SenseCap_Solar_repeater</code>
